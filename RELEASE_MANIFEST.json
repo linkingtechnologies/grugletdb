@@ -70,7 +70,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "89de53dd9bfdbd6bcc98c82f9afe7915bbc2b1b2582700575debef6120dd6257",
+      "sha256": "63a2da49061ad6410ed95095513f558df44765c48d5b4f543fa6f2d14aebc779",
       "mode": 420
     },
     {
@@ -1420,7 +1420,7 @@
     },
     {
       "path": "python/grugletdb/storage/writer.py",
-      "sha256": "d1e8d6c30ecc8136403eb33bbbd48ee5222c974c2f7cb68d7c5635c15017fba2",
+      "sha256": "d35608561d9179b151cb3325344fc4f76c7ade6b27047c61d8ab81897fd7cba0",
       "mode": 420
     },
     {
@@ -1885,17 +1885,17 @@
     },
     {
       "path": "python/grugletdb/sql/integrity.py",
-      "sha256": "d836bb4efa814cc30539ff5fdd36d630d246da8102000f01b8daf68ced0c9fc9",
+      "sha256": "37e84303b833cdda3deb1e007bd34241ae17ef6a106ff45a9e576ea8dbc43694",
       "mode": 420
     },
     {
       "path": "spec/conformance/integrity_cross.py",
-      "sha256": "7454de6b84952342fadba310e70df132835deca75b837a5137dd949b425e1217",
+      "sha256": "6a886c48949cbb6e5ad7da41bf7138094818a12698546a13d1cff82e22c13329",
       "mode": 420
     },
     {
       "path": "spec/conformance/integrity_php.php",
-      "sha256": "b1544eaff623de64365e86f0053efa82e726700c8ee81b321ac71a00ef0a2f45",
+      "sha256": "9105aa3358dd796649e0f2c5266992355aa8330dac9566f896a3bfebe0410523",
       "mode": 420
     },
     {

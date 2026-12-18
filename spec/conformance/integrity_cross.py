@@ -8,6 +8,7 @@ logical fault must be rejected by both with an error containing the same reason.
 Usage: integrity_cross.py [--php PATH] [--php-arg ARG]...
 """
 import argparse
+import base64
 import json
 import os
 import shutil
@@ -22,7 +23,7 @@ sys.path.insert(0, str(ROOT / 'python'))
 from grugletdb.sql import integrity  # noqa: E402
 from grugletdb.sql import values as Values  # noqa: E402
 from grugletdb.sql.connection import Connection  # noqa: E402
-from grugletdb.storage import writer  # noqa: E402
+from grugletdb.storage import canonical_json, writer  # noqa: E402
 
 FAULTS = [('missing_entry', 'Missing index entry'), ('missing_guard', 'Missing index entry'),
           ('orphan', 'Orphan row'), ('mapping', 'Missing index name'), ('bad_tuple', 'Index tuple mismatch'),
@@ -75,6 +76,31 @@ def inject(db, fault):
     t.commit()
 
 
+def corrupt_run(db, fault):
+    """Rewrite the first run descriptor of HEAD with one physical fault (the PHP test's rewrite())."""
+    store = db.store
+    head = store.head()
+    m = json.loads(store.get(head))
+    desc = json.loads(store.get(m['state']['run_refs'][0]))
+    r = desc['run']
+    if fault == 'count':
+        r['count'] += 1
+    elif fault == 'bounds':
+        r['min'] = '00'
+    elif fault == 'bloom':
+        r['bloom'] = base64.b64encode(b'\0' * 8).decode()
+    elif fault == 'block_bounds':
+        r['blocks'][0]['max'] = 'ff'
+    elif fault == 'block_magic':
+        r['blocks'][0]['id'] = store.put(b'BROKEN')
+    m['state']['run_refs'][0] = store.put(canonical_json.encode_bytes(desc))
+    store.compare_and_swap(head, store.put(canonical_json.encode_bytes(m)))
+
+
+PHYSICAL = [('count', 'Run bounds/count'), ('bounds', 'Run bounds/count'), ('bloom', 'Bloom false negative'),
+            ('block_bounds', 'Block bounds'), ('block_magic', 'Block magic')]
+
+
 def php_report(php, path):
     out = subprocess.run([*php, str(HERE / 'integrity_php.php'), path], capture_output=True, text=True, check=True)
     return json.loads(out.stdout.strip().splitlines()[-1])
@@ -86,7 +112,6 @@ def py_report(db):
     except writer.StorageError as e:
         return {'ok': False, 'error': str(e)}
     r.pop('seconds')
-    r.pop('physical')
     return r
 
 
@@ -104,10 +129,10 @@ def main():
         if got != want or not got['ok'] or got['rows'] < 6:
             raise AssertionError('healthy store: python %s != php %s' % (got, want))
         print('PASS healthy store', got)
-        for fault, reason in FAULTS:
+        for fault, reason in FAULTS + PHYSICAL:
             path = str(work / fault)
             db = fixture(path)
-            inject(db, fault)
+            (inject if (fault, reason) in FAULTS else corrupt_run)(db, fault)
             got, want = py_report(db), php_report(php, path)
             if got['ok'] or want['ok'] or reason not in got['error'] or reason not in want['error']:
                 raise AssertionError('%s: python %s, php %s' % (fault, got, want))
@@ -117,7 +142,7 @@ def main():
         sys.exit(1)
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    print('PASS integrity cross: python and php agree on %d scenarios' % (len(FAULTS) + 1))
+    print('PASS integrity cross: python and php agree on %d scenarios' % (len(FAULTS) + len(PHYSICAL) + 1))
 
 
 if __name__ == '__main__':

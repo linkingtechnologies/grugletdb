@@ -8,7 +8,7 @@ use function GrugletDB\openDatabase;
 
 try {
     $r = Integrity::check(openDatabase('lsm-o1', new LocalStore($argv[1])), true);
-    unset($r['seconds'], $r['physical']);
+    unset($r['seconds']);
     echo json_encode(['ok' => true] + $r), "\n";
 } catch (StorageError $e) {
     echo json_encode(['ok' => false, 'error' => $e->getMessage()]), "\n";
