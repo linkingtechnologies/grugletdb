@@ -1,5 +1,7 @@
 ## Unreleased
 
+- **Performance (Python):** an LRU cache of block and pack bytes (16 MiB, `BinaryLsm(cache_bytes=...)`), a cache of the last 8 snapshot states, a faster `decode_block` and an early stop of range reads. On 20,000 rows indexed point reads went from 17/s to about 540/s and reads by primary key from 510/s to 850/s. Formats are unchanged.
+
 - **Added (Python):** `grugletdb.sql.integrity.check`, a port of `Integrity::check` (cross-checked against PHP, with injected faults, by `spec/conformance/integrity_cross.py`); portable backup verification now uses it. The Python S3 `get` refuses objects scheduled for online GC, like PHP. New `experimental/examples/s3.py`. New `BinaryLsm.verify_state` (physical check of runs, blocks, Bloom filters and packs, as PHP `verifyState`).
 
 - **Removed (experimental, PHP):** all S3 protocol versions except v9 (`GrugletDB-s3-v9`, `grugletdb-control-v6`). The constructor flags `coordination`, `queue`, `automaticReaderPins`, `retainedHistory`, `writerAdmission`, `recoverableGc`, `generationAware` and `onlineGc` are gone (always on), as are the raw object cache, fence-based rebuild/evacuation, the v1-v8 tools (`s3-barrier`, `s3-retention`, old `s3-gc`) and their tests; `s3-gc-v9` is now `s3-gc`. Older stores are rejected, with no migration.

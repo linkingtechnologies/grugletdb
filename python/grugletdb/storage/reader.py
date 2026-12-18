@@ -34,18 +34,21 @@ def u32(b, p):
     return struct.unpack_from('>I', b, p)[0]
 
 
+_HEADER = struct.Struct('>II')
+
+
 def decode_block(raw):
     """Yield (key, value-or-None) in strictly increasing key order from one GDB3 block."""
     if raw[:4] != b'GDB3':
         raise FormatError('block magic')
-    p, prev = 4, None
-    while p < len(raw):
-        if len(raw) - p < 8:
+    p, prev, n = 4, None, len(raw)
+    while p < n:
+        if n - p < 8:
             raise FormatError('truncated header')
-        klen, vlen = u32(raw, p), u32(raw, p + 4)
+        klen, vlen = _HEADER.unpack_from(raw, p)
         p += 8
         null = vlen == TOMBSTONE
-        if klen > MAX_BLOCK or (not null and vlen > 16777216) or klen + (0 if null else vlen) > len(raw) - p:
+        if klen > MAX_BLOCK or (not null and vlen > 16777216) or klen + (0 if null else vlen) > n - p:
             raise FormatError('invalid record length')
         key = raw[p:p + klen]
         p += klen
