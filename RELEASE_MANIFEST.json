@@ -70,7 +70,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "0796d8b8bee703647748ffda3aff0922790e2962e5534dd8a89d25a0314e682c",
+      "sha256": "75ba7e01e7f2d5bd0b0a20c1b5dc93fda9ed76dc4c04347b0a9eba37f464b03a",
       "mode": 420
     },
     {
@@ -255,7 +255,7 @@
     },
     {
       "path": "docs/CONFORMANCE.md",
-      "sha256": "0aebcf7808c9b8f50683e40c1973b2219c4db7e16bba499d32de0fab1b96a0b3",
+      "sha256": "4f8018330502951285dbd3b8493b9f1d4bafc10538150d1eaa2c3e39c6b81071",
       "mode": 420
     },
     {
@@ -3069,6 +3069,26 @@
       "mode": 420
     },
     {
+      "path": "tests/sql/case_runner.py",
+      "sha256": "9f5db51aae79ad0e50b31d28a294c233680579c8c95f2d60e3f5f3c08da8ec91",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/py_adapter.py",
+      "sha256": "6ab08198df396aa71e841cb0f778d64773a89ab0a2b56293755e7cc81d8d873e",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/python_engine/sitecustomize.py",
+      "sha256": "38515397965bbb4b2dd82ac7e81066f652109c6401b22ede8ac54014379d1da5",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/runner.py",
+      "sha256": "5252c2ffef27be323c2f593ef4917bdac76f4dcfcaeb8a8d012225bdc1f29367",
+      "mode": 420
+    },
+    {
       "path": "tests/sql/runner.php",
       "sha256": "84b258863498935f5816eb340f7280a5a1f1fea86cd9e26553e83b18e065b355",
       "mode": 420
@@ -3469,6 +3489,11 @@
       "mode": 420
     },
     {
+      "path": "tools/run-sql-on-python.py",
+      "sha256": "bfc4c62a1725cd6b055ebb87f962e0c8d82b2376fabd43a0ab3277a82fdf46a9",
+      "mode": 420
+    },
+    {
       "path": "tools/check-baseline.py",
       "mode": 420,
       "sha256": "d9be09db4ecef8a05c4229af158b34e9678ea24185852e6a5e064110810d5137"
@@ -3515,7 +3540,7 @@
     },
     {
       "path": "tools/test-windows.py",
-      "sha256": "3149be7ccea203d6c8812f48e73a72f018017f2fc708b5e7026535131ad7bd6c",
+      "sha256": "692e59c4edb7e29bb30eea022198b8658021da702ebe71cf0c8676fd1c24b987",
       "mode": 420
     },
     {
