@@ -1,0 +1,1432 @@
+{
+ "oracle": "SQLite",
+ "sqlite_version": "3.40.1",
+ "cases_file": "tests/sql/frozen/indexes.cases.json",
+ "note": "Frozen results of the SQLite oracle (tests/sql/oracle.py) for the case file; the engine output is checked against them without running SQLite again.",
+ "cases": [
+  {
+   "id": "range_pk",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY, v TEXT)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(-9223372036854775808,'min'),(-2,'a'),(0,'b'),(2,'c'),(5,'d'),(9223372036854775807,'max')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 6
+     }
+    },
+    {
+     "sql": "SELECT * FROM t WHERE id BETWEEN -2 AND 5 ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "-2"
+        ],
+        [
+         "t",
+         "YQ=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "Yg=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Yw=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "5"
+        ],
+        [
+         "t",
+         "ZA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE 0 < id AND id < 9223372036854775807 ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "5"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE id > 9223372036854775807",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE id <= -9223372036854775808",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "-9223372036854775808"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE id > 5 AND id < 0",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE id < 2.5 ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "-9223372036854775808"
+        ]
+       ],
+       [
+        [
+         "i",
+         "-2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "0"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE id < 'text' ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "-9223372036854775808"
+        ]
+       ],
+       [
+        [
+         "i",
+         "-2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "0"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "5"
+        ]
+       ],
+       [
+        [
+         "i",
+         "9223372036854775807"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET v='changed' WHERE id >= 0 AND id < 5",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id BETWEEN -2 AND 0",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "-9223372036854775808"
+        ],
+        [
+         "t",
+         "bWlu"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Y2hhbmdlZA=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "5"
+        ],
+        [
+         "t",
+         "ZA=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "9223372036854775807"
+        ],
+        [
+         "t",
+         "bWF4"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "secondary",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, score NUMERIC)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES (1,'a',1),(2,'b',2),(3,'a',1.5),(4,'a',2),(5,NULL,NULL)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 5
+     }
+    },
+    {
+     "sql": "CREATE INDEX ix ON t(name,score)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE name='a' ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE name='a' AND score=2 ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "4"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE score=2 ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE name='a' AND score=1.5 ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "3"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET name='b',score=3 WHERE id=1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "UPDATE t SET id=11 WHERE id=2",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE name='b' ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "11"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE name='a' AND score=2",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "Yg=="
+        ],
+        [
+         "i",
+         "3"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "r",
+         "3ff8000000000000"
+        ]
+       ],
+       [
+        [
+         "i",
+         "5"
+        ],
+        [
+         "n"
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "11"
+        ],
+        [
+         "t",
+         "Yg=="
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DROP INDEX ix",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE name='b' ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "11"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE INDEX ix ON t(score)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DROP TABLE t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY, score NUMERIC)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE INDEX ix ON t(score)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "unique",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY, a NUMERIC UNIQUE, b TEXT)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,1,'a'),(2,NULL,'b'),(3,NULL,'c')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 3
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(4,1.0,'d')",
+     "sqlite": {
+      "status": "error",
+      "message": "UNIQUE constraint failed: t.a"
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(4,'1','d')",
+     "sqlite": {
+      "status": "error",
+      "message": "UNIQUE constraint failed: t.a"
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(4,2,'d')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "CREATE UNIQUE INDEX ux ON t(b,a)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(5,NULL,'a')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "UPDATE t SET a=1 WHERE id=4",
+     "sqlite": {
+      "status": "error",
+      "message": "UNIQUE constraint failed: t.a"
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "n"
+        ],
+        [
+         "t",
+         "Yg=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "n"
+        ],
+        [
+         "t",
+         "Yw=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ],
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "ZA=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "5"
+        ],
+        [
+         "n"
+        ],
+        [
+         "t",
+         "YQ=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "BEGIN",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET a=3 WHERE id=4",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(6,4,'f'),(7,3,'g')",
+     "sqlite": {
+      "status": "error",
+      "message": "UNIQUE constraint failed: t.a"
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "n"
+        ],
+        [
+         "t",
+         "Yg=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "n"
+        ],
+        [
+         "t",
+         "Yw=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ],
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "ZA=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "5"
+        ],
+        [
+         "n"
+        ],
+        [
+         "t",
+         "YQ=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "ROLLBACK",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(8,1,'x')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "n"
+        ],
+        [
+         "t",
+         "Yg=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "n"
+        ],
+        [
+         "t",
+         "Yw=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ],
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "ZA=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "5"
+        ],
+        [
+         "n"
+        ],
+        [
+         "t",
+         "YQ=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "8"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "eA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "unique_build",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY, a TEXT, b INTEGER)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,'x',1),(2,'x',1),(3,'x',NULL),(4,'x',NULL)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 4
+     }
+    },
+    {
+     "sql": "CREATE UNIQUE INDEX ux ON t(a,b)",
+     "sqlite": {
+      "status": "error",
+      "message": "UNIQUE constraint failed: t.a, t.b"
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=2",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "CREATE UNIQUE INDEX ux ON t(a,b)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(5,'x',1)",
+     "sqlite": {
+      "status": "error",
+      "message": "UNIQUE constraint failed: t.a, t.b"
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(5,'x',2)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(6,'x',NULL)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM t WHERE a='x' ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "eA=="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "eA=="
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ],
+        [
+         "t",
+         "eA=="
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "5"
+        ],
+        [
+         "t",
+         "eA=="
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "6"
+        ],
+        [
+         "t",
+         "eA=="
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DROP INDEX ux",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(7,'x',1)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "eA=="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "eA=="
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ],
+        [
+         "t",
+         "eA=="
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "5"
+        ],
+        [
+         "t",
+         "eA=="
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "6"
+        ],
+        [
+         "t",
+         "eA=="
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "7"
+        ],
+        [
+         "t",
+         "eA=="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "numeric_and_blob",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY, v BLOB)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE INDEX ix ON t(v)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,1),(2,1.0),(3,'1'),(4,x'31'),(5,-0.0),(6,0),(7,9007199254740993),(8,9007199254740992.0)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 8
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE v=1 ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE v=1.0 ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE v='1' ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "3"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE v=x'31' ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "4"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE v=0 ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "5"
+        ]
+       ],
+       [
+        [
+         "i",
+         "6"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE v=9007199254740993 ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "7"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE v=9007199254740992.0 ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "8"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "affinity",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY, a TEXT, b REAL, c NUMERIC)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE INDEX ia ON t(a)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE INDEX ib ON t(b)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE INDEX ic ON t(c)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,1,1,1),(2,1.0,1.5,1.5),(3,'1',NULL,'foo')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 3
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE a=1 ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE a=1.0 ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE b='1' ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE b=1 ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE c='1.5' ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE c='foo' ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "3"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  }
+ ]
+}

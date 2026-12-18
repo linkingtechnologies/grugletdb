@@ -1,0 +1,197 @@
+[
+  {
+    "id": "sqlite-check-1",
+    "steps": [
+      "CREATE TABLE t1(x INTEGER CHECK(x<5), y REAL CHECK(y>x))",
+      "INSERT INTO t1 VALUES(3,4)",
+      "SELECT * FROM t1",
+      "INSERT INTO t1 VALUES(6,7)",
+      "SELECT * FROM t1",
+      "INSERT INTO t1 VALUES(4,3)",
+      "SELECT * FROM t1",
+      "INSERT INTO t1 VALUES(NULL,6)",
+      "INSERT INTO t1 VALUES(2,NULL)",
+      "SELECT * FROM t1 ORDER BY rowid",
+      "DELETE FROM t1 WHERE x IS NULL OR x!=3",
+      "UPDATE t1 SET x=2 WHERE x==3",
+      "SELECT * FROM t1",
+      "UPDATE t1 SET x=7 WHERE x==2",
+      "UPDATE t1 SET x=5 WHERE x==2",
+      "SELECT * FROM t1"
+    ]
+  },
+  {
+    "id": "sqlite-upsert1-100-120",
+    "steps": [
+      "CREATE TABLE t1(a INTEGER PRIMARY KEY, b TEXT, c DEFAULT 0)",
+      "CREATE UNIQUE INDEX t1x1 ON t1(b)",
+      "INSERT INTO t1(a,b) VALUES(1,2) ON CONFLICT DO NOTHING",
+      "INSERT INTO t1(a,b) VALUES(1,99),(99,2) ON CONFLICT DO NOTHING",
+      "SELECT * FROM t1",
+      "DELETE FROM t1",
+      "INSERT INTO t1(a,b) VALUES(2,3) ON CONFLICT(a) DO NOTHING",
+      "INSERT INTO t1(a,b) VALUES(2,99) ON CONFLICT(a) DO NOTHING",
+      "SELECT * FROM t1",
+      "DELETE FROM t1",
+      "INSERT INTO t1(a,b) VALUES(3,4) ON CONFLICT(b) DO NOTHING",
+      "INSERT INTO t1(a,b) VALUES(99,4) ON CONFLICT(b) DO NOTHING",
+      "SELECT * FROM t1",
+      "INSERT INTO t1(a,b) VALUES(5,6) ON CONFLICT(x) DO NOTHING",
+      "INSERT INTO t1(a,b) VALUES(5,6) ON CONFLICT(c) DO NOTHING"
+    ]
+  },
+  {
+    "id": "check-atomic",
+    "steps": [
+      "CREATE TABLE t(id INTEGER PRIMARY KEY, a INT, b INT, CHECK(a<b))",
+      "CREATE INDEX ix ON t(a)",
+      "INSERT INTO t VALUES(1,1,2),(2,2,3)",
+      "INSERT INTO t VALUES(3,1,9),(4,5,4)",
+      "SELECT * FROM t ORDER BY id",
+      "UPDATE t SET b=2",
+      "SELECT * FROM t ORDER BY id",
+      "BEGIN",
+      "UPDATE t SET b=10 WHERE id=1",
+      "SAVEPOINT s",
+      "UPDATE t SET a=20 WHERE id=1",
+      "SELECT * FROM t WHERE a=1",
+      "ROLLBACK TO s",
+      "RELEASE s",
+      "COMMIT",
+      "SELECT * FROM t ORDER BY id",
+      "CREATE TABLE invalid(a CHECK(no_such>1))",
+      "CREATE TABLE invalid(a CHECK(a>?))"
+    ]
+  },
+  {
+    "id": "upsert-update",
+    "steps": [
+      "CREATE TABLE t(id INTEGER PRIMARY KEY, v TEXT UNIQUE, n INTEGER CHECK(n>=0))",
+      "INSERT INTO t VALUES(1,'a',2),(2,'b',4)",
+      "INSERT INTO t VALUES(3,'a',5) ON CONFLICT(v) DO UPDATE SET n=n+excluded.n",
+      "SELECT * FROM t ORDER BY id",
+      "INSERT INTO t VALUES(1,'x',7) ON CONFLICT(id) DO UPDATE SET v=excluded.v,n=excluded.n WHERE n<excluded.n",
+      "SELECT * FROM t ORDER BY id",
+      "INSERT INTO t VALUES(1,'y',2) ON CONFLICT(id) DO UPDATE SET n=excluded.n WHERE n<excluded.n",
+      "SELECT * FROM t ORDER BY id",
+      "INSERT INTO t VALUES(1,'b',8) ON CONFLICT(id) DO UPDATE SET v=excluded.v",
+      "SELECT * FROM t ORDER BY id",
+      "INSERT INTO t VALUES(4,'z',2),(1,'q',1) ON CONFLICT(id) DO UPDATE SET n=-1",
+      "SELECT * FROM t ORDER BY id",
+      "INSERT INTO t VALUES(5,'x',-1) ON CONFLICT(v) DO NOTHING",
+      "INSERT INTO t VALUES(1,'b',0) ON CONFLICT DO NOTHING",
+      "SELECT * FROM t ORDER BY id"
+    ]
+  },
+  {
+    "id": "compound",
+    "steps": [
+      "CREATE TABLE t(id INTEGER PRIMARY KEY, a TEXT,b INT,c INT)",
+      "CREATE UNIQUE INDEX u ON t(a,b)",
+      "INSERT INTO t VALUES(1,'a',1,2),(2,'a',NULL,3)",
+      "INSERT INTO t VALUES(3,'a',1,4) ON CONFLICT(b,a) DO UPDATE SET c=excluded.c",
+      "INSERT INTO t VALUES(4,'a',NULL,5) ON CONFLICT(a,b) DO NOTHING",
+      "SELECT * FROM t ORDER BY id",
+      "INSERT INTO t VALUES(5,'a',1,6) ON CONFLICT(a) DO NOTHING",
+      "SELECT * FROM t ORDER BY id"
+    ]
+  },
+  {
+    "id": "fk",
+    "steps": [
+      "CREATE TABLE p(id INTEGER PRIMARY KEY, name TEXT)",
+      "CREATE TABLE c(id INTEGER PRIMARY KEY, pid TEXT REFERENCES p(id), v INT)",
+      "INSERT INTO p VALUES(1,'p'),(2,'q')",
+      "INSERT INTO c VALUES(1,'01',1),(2,NULL,2)",
+      "INSERT INTO c VALUES(3,99,1)",
+      "INSERT INTO c VALUES(3,2,1),(4,99,1)",
+      "SELECT * FROM c ORDER BY id",
+      "UPDATE c SET pid=99 WHERE id=1",
+      "DELETE FROM p WHERE id=1",
+      "UPDATE p SET id=3 WHERE id=1",
+      "UPDATE p SET name='new' WHERE id=1",
+      "INSERT INTO c VALUES(1,2,8) ON CONFLICT(id) DO UPDATE SET pid=excluded.pid,v=excluded.v",
+      "DELETE FROM p WHERE id=1",
+      "SELECT * FROM c ORDER BY id",
+      "SELECT * FROM p ORDER BY id",
+      "BEGIN",
+      "DELETE FROM c WHERE id=1",
+      "DELETE FROM p WHERE id=2",
+      "ROLLBACK",
+      "SELECT * FROM p ORDER BY id",
+      "SELECT * FROM c ORDER BY id"
+    ]
+  },
+  {
+    "id": "fk-self",
+    "steps": [
+      "CREATE TABLE t(id INTEGER PRIMARY KEY, pid INT, FOREIGN KEY(pid) REFERENCES t(id) ON DELETE NO ACTION)",
+      "INSERT INTO t VALUES(1,2),(2,NULL)",
+      "SELECT * FROM t ORDER BY id",
+      "DELETE FROM t WHERE id=2",
+      "DELETE FROM t",
+      "SELECT * FROM t",
+      "INSERT INTO t VALUES(1,1)",
+      "UPDATE t SET id=2,pid=2 WHERE id=1",
+      "SELECT * FROM t",
+      "DROP TABLE t"
+    ]
+  },
+  {
+    "id": "rowid-upsert",
+    "steps": [
+      "CREATE TABLE t(id INTEGER PRIMARY KEY, v TEXT UNIQUE)",
+      "INSERT INTO t(v) VALUES('a')",
+      "INSERT INTO t(v) VALUES('a'),('b') ON CONFLICT(v) DO NOTHING",
+      "INSERT INTO t(v) VALUES('a'),('c') ON CONFLICT(v) DO UPDATE SET v=excluded.v",
+      "SELECT * FROM t ORDER BY id"
+    ]
+  },
+  {
+    "id": "sqlite-fkey1-2.1",
+    "steps": [
+      "CREATE TABLE t4(a integer primary key)",
+      "CREATE TABLE t5(x references t4)",
+      "CREATE TABLE t6(x references t4)",
+      "CREATE TABLE t7(x references t4)",
+      "CREATE TABLE t8(x references t4)",
+      "CREATE TABLE t9(x references t4)",
+      "CREATE TABLE t10(x references t4)",
+      "DROP TABLE t7",
+      "DROP TABLE t9",
+      "DROP TABLE t5",
+      "DROP TABLE t8",
+      "DROP TABLE t6",
+      "DROP TABLE t10",
+      "DROP TABLE t4"
+    ]
+  },
+  {
+    "id": "autoincrement",
+    "steps": [
+      "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT, v TEXT UNIQUE, n INT CHECK(n>=0))",
+      "INSERT INTO t VALUES(-3,'a',1)",
+      "INSERT INTO t(v,n) VALUES('a',1) ON CONFLICT(v) DO NOTHING",
+      "INSERT INTO t(v,n) VALUES('b',1)",
+      "SELECT * FROM t ORDER BY id",
+      "DELETE FROM t WHERE id=2",
+      "INSERT INTO t(v,n) VALUES('c',1)",
+      "INSERT INTO t VALUES(99,'c',1) ON CONFLICT(v) DO NOTHING",
+      "INSERT INTO t(v,n) VALUES('d',1)",
+      "SELECT * FROM t ORDER BY id",
+      "BEGIN",
+      "INSERT INTO t(v,n) VALUES('e',1)",
+      "ROLLBACK",
+      "INSERT INTO t(v,n) VALUES('f',1)",
+      "INSERT INTO t(v,n) VALUES('bad',-1)",
+      "INSERT INTO t(v,n) VALUES('g',1)",
+      "UPDATE t SET id=150 WHERE v='g'",
+      "INSERT INTO t(v,n) VALUES('h',1)",
+      "SELECT * FROM t ORDER BY id",
+      "DROP TABLE t",
+      "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT, v TEXT)",
+      "INSERT INTO t(v) VALUES('new')",
+      "SELECT * FROM t"
+    ]
+  }
+]

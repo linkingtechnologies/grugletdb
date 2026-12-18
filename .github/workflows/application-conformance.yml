@@ -1,0 +1,58 @@
+name: Application conformance
+on:
+  push:
+    paths:
+      - 'docs/IMPLEMENTATION_CONTRACT.md'
+      - 'docs/SUPPORT_MATRIX.md'
+      - 'tools/check-baseline.py'
+      - 'src/**'
+      - 'tests/sql/**'
+      - 'tests/conformance/**'
+      - 'tools/*sqlite-reference.sh'
+      - '.github/workflows/application-conformance.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '15 3 * * *'
+permissions:
+  contents: read
+jobs:
+  application:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: openssl
+          coverage: none
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build pinned SQLite reference
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tcl
+          sh tools/ci-sqlite-reference.sh "$RUNNER_TEMP/sqlite-reference/libsqlite3.so"
+      - name: Run all application seeds
+        env:
+          LD_PRELOAD: ${{ runner.temp }}/sqlite-reference/libsqlite3.so
+          TZ: UTC
+        run: |
+          python3 -c 'import sqlite3; assert sqlite3.sqlite_version == "3.40.1"'
+          mkdir -p "$RUNNER_TEMP/application"
+          status=0
+          for seed in 1 17 2026; do
+            python3 tests/sql/application.py --seed "$seed" --require-encrypted --commit "$GITHUB_SHA" --report "$RUNNER_TEMP/application/application-$seed.json" || status=1
+          done
+          exit "$status"
+      - name: Consolidated application qualification gate
+        if: always()
+        run: python3 tests/conformance/qualify_application.py --directory "$RUNNER_TEMP/application" --commit "$GITHUB_SHA"
+      - name: Preserve application evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: application-conformance-${{ github.sha }}
+          path: ${{ runner.temp }}/application
+          if-no-files-found: warn

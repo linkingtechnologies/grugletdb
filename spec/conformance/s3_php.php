@@ -1,0 +1,50 @@
+<?php
+declare(strict_types=1);
+// PHP side of s3_cross.py (S3Store, storage mode v9). Endpoint in GRUGLETDB_M7_ENDPOINT; GRUGLETDB_S3_FRAMED=1 selects framed range packs.
+// Usage: s3_php.php <action> <prefix> <keyfile|-> [args]
+//   init | add <worker> <n> | verify | sql-init | sql-add | sql-verify | open | head | control | pin <name> | unpin <name> | barrier <token> | barrier-release <epoch> <token>
+require __DIR__ . '/../../src/Sql.php';
+require __DIR__ . '/../../experimental/src/S3Store.php';
+use GrugletDB\{S3Signer, S3HttpTransport, S3Store, Aes256Gcm};
+use function GrugletDB\{openDatabase, openSql};
+
+[, $action, $prefix, $keyfile] = $argv;
+$enc = $keyfile === '-' ? null : Aes256Gcm::fromKeyFile($keyfile);
+$http = new S3HttpTransport(
+    new S3Signer('TESTACCESS', 'test-secret-not-a-real-key', getenv('GRUGLETDB_S3_NO_TOKEN') ? null : 'test-session', 'us-east-1'),
+    getenv('GRUGLETDB_M7_ENDPOINT'), 'test-bucket', 10, true
+);
+$s = new S3Store($http, $prefix, $enc, in_array($action, ['init', 'sql-init'], true), rangePacks: (bool) getenv('GRUGLETDB_S3_FRAMED'));
+if ($action === 'control') { echo json_encode($s->control()), "\n"; exit; }
+if ($action === 'pin') { echo $s->pin($argv[4]), "\n"; exit; }
+if ($action === 'unpin') { $c = $s->control(); $s->unpin($argv[4], $c['pins']['cp:' . $argv[4]]['manifest_id'], $c['revision']); echo "ok\n"; exit; }
+if ($action === 'barrier') { echo $s->acquireGcBarrier($argv[4]), "\n"; exit; }
+if ($action === 'barrier-release') { $s->releaseGcBarrier((int) $argv[4], $argv[5]); echo "ok\n"; exit; }
+if ($action === 'open') { echo "ok\n"; exit; }
+if ($action === 'head') { echo $s->head(), "\n"; exit; }
+if (str_starts_with($action, 'sql')) {
+    $db = openSql($s, compactThreshold: 0);
+    if ($action === 'sql-init') {
+        $db->execute('CREATE TABLE t(id INTEGER PRIMARY KEY, v TEXT UNIQUE)');
+        $db->execute('INSERT INTO t VALUES(?,?)', [1, 'from-php']);
+    } elseif ($action === 'sql-add') {
+        $db->execute('INSERT INTO t VALUES(?,?)', [(int) $argv[4], 'php-' . $argv[4]]);
+    } else {
+        echo json_encode($db->query('SELECT id, v FROM t ORDER BY id')->rows), "\n";
+    }
+    exit;
+}
+$db = openDatabase('lsm-o1', $s, 0);
+if ($action === 'init') {
+    $t = $db->begin(); $t->put('init', '1'); $t->commit();
+} elseif ($action === 'add') {
+    for ($i = 0; $i < (int) $argv[5]; $i++) {
+        $t = $db->begin(); $t->put('w' . $argv[4] . ':' . $i, '1'); $t->commit();
+    }
+} else {
+    $t = $db->begin();
+    $out = [];
+    foreach ($t->rows() as $k => $v) $out[bin2hex((string) $k)] = md5((string) $v);
+    $t->rollback();
+    echo json_encode($out), "\n";
+}

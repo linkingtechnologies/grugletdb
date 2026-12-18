@@ -1,0 +1,775 @@
+{
+  "sources": [
+    {
+      "project": "bolt",
+      "archive": "bolt-master.zip",
+      "archive_sha256": "68f89d8014b14fcfcacda6eb0f07650d284815c5f808c6a85305f4303f9e963e",
+      "revision": "fd01fc79c553a8e99d512a07e8e0c63d4a3ccfc5",
+      "files": [
+        {
+          "path": "reference/bolt/LICENSE",
+          "member": "LICENSE",
+          "sha256": "c15d721c37e277a11584547de6d618541501f7aa10c4e32a945a4f9ff36cb0f6",
+          "bytes": 1078
+        },
+        {
+          "path": "reference/bolt/db.go",
+          "member": "db.go",
+          "sha256": "acfcf7fb2692489b6727cc031946ce83c88c512ff1539f6414a87d1e8f0b07ac",
+          "bytes": 28244
+        },
+        {
+          "path": "reference/bolt/tx.go",
+          "member": "tx.go",
+          "sha256": "f1161e7a4e5f53e61d2db4a416568d1cbd575b10bcc8916df8a2b79cca15b93a",
+          "bytes": 18683
+        }
+      ],
+      "uses": [
+        {
+          "milestone": "M6",
+          "files": [
+            "reference/bolt/LICENSE",
+            "reference/bolt/tx.go"
+          ]
+        },
+        {
+          "milestone": "M7.1c",
+          "usage": "DB.Batch / batch.run inspected for freeze-and-collect behavior; design reference only, no direct port.",
+          "files": [
+            "reference/bolt/LICENSE",
+            "reference/bolt/db.go"
+          ]
+        },
+        {
+          "milestone": "M9b",
+          "files": [
+            "reference/bolt/LICENSE",
+            "reference/bolt/db.go"
+          ]
+        }
+      ]
+    },
+    {
+      "project": "hctree",
+      "archive": "hctree.zip",
+      "archive_sha256": "f3e79f09d2427d31f1628e2971ae1e635787db2eed79e2c6bfacc723fb4d6446",
+      "revision": null,
+      "files": [
+        {
+          "path": "reference/hctree/test/hct_conflict1.test",
+          "member": "test/hct_conflict1.test",
+          "sha256": "369433439f1938e4fa5b9d36cddc34608457ca5c50c0a55e4e731d14c45d6b00",
+          "bytes": 5953
+        },
+        {
+          "path": "reference/hctree/test/hct_conflict2.test",
+          "member": "hctree/test/hct_conflict2.test",
+          "sha256": "fffe912b252d3574c6ca4895371e94bc64bf44d569b990d6ca95a7a37d810916",
+          "bytes": 9100
+        }
+      ],
+      "uses": [
+        {
+          "milestone": "M9e.2",
+          "files": [
+            "reference/hctree/test/hct_conflict1.test"
+          ]
+        },
+        {
+          "milestone": "M9f",
+          "license": "Public-domain copyright disclaimer",
+          "files": [
+            "reference/hctree/test/hct_conflict2.test"
+          ]
+        }
+      ]
+    },
+    {
+      "project": "jdbm3",
+      "archive": "JDBM3-master.zip",
+      "archive_sha256": "941667080c220f36a84e4cd017063ed251c7b63afe48fb461e42772a85e7dde0",
+      "revision": "f50c92afe8ffe80b6925d36a717da3118468b8ba",
+      "files": [
+        {
+          "path": "licenses/JDBM3-Apache-2.0.html",
+          "member": "JDBM3-master/LICENSE-2.0.html",
+          "sha256": "904caa501dd16f6326b70b7bf47f567fb2c69891879e986300014000a1d36508",
+          "bytes": 10998
+        },
+        {
+          "path": "reference/jdbm3/pom.xml",
+          "member": "JDBM3-master/pom.xml",
+          "sha256": "5c76b3f95dec349a31a939e5b6ecec5f9e0b30815c2b0ef396d3ee6828c6726f",
+          "bytes": 3412
+        },
+        {
+          "path": "reference/jdbm3/src/main/java/org/apache/jdbm/DBCacheMRU.java",
+          "member": "JDBM3-master/src/main/java/org/apache/jdbm/DBCacheMRU.java",
+          "sha256": "8e646361e71a7473504f545dd8f8a73ee4c50f32f58e4bca7bd114c87acae559",
+          "bytes": 8763
+        },
+        {
+          "path": "reference/jdbm3/src/test/java/org/apache/jdbm/DBCacheMRUTest.java",
+          "member": "JDBM3-master/src/test/java/org/apache/jdbm/DBCacheMRUTest.java",
+          "sha256": "5868647175607e49aac0cd229af933a394f2f5960e394c2ddfedc1dfe85dc608",
+          "bytes": 1054
+        }
+      ],
+      "uses": [
+        {
+          "milestone": "M11.3c",
+          "license": "Apache-2.0: archive license, POM, DBCacheMRU.java header; test has no separate header",
+          "files": [
+            "licenses/JDBM3-Apache-2.0.html",
+            "reference/jdbm3/pom.xml",
+            "reference/jdbm3/src/main/java/org/apache/jdbm/DBCacheMRU.java",
+            "reference/jdbm3/src/test/java/org/apache/jdbm/DBCacheMRUTest.java"
+          ]
+        }
+      ]
+    },
+    {
+      "project": "posql",
+      "archive": "Posql-master.zip",
+      "archive_sha256": "065e77adda78174b924947dbe98a70693f97017a392e3c4e189733810fa4c149",
+      "revision": "4c0961a96ec05a56d5d60d1a7e3d72571ed41abf",
+      "files": [
+        {
+          "path": "reference/posql/LICENSE-MIT",
+          "member": "Posql-master/LICENSE-MIT",
+          "sha256": "15977ee1bfe6360862a3c5750bee02b1521116b92727cab74300e5fd3fe18f56",
+          "bytes": 1076
+        },
+        {
+          "path": "reference/posql/PEAR/DB/posql.php",
+          "member": "Posql-master/PEAR/DB/posql.php",
+          "sha256": "8b1dc5a85b9e8109ebc16f9c339d7cf6a98818590e1eaf31525e3dcc4f73cfba",
+          "bytes": 20841
+        },
+        {
+          "path": "reference/posql/README.md",
+          "member": "Posql-master/README.md",
+          "sha256": "dcd19cc5819bd1e6e0c9462c62124e70efd82da73cb8a42726b4af52a3be63eb",
+          "bytes": 2558
+        },
+        {
+          "path": "reference/posql/src/method.php",
+          "member": "Posql-master/src/method.php",
+          "sha256": "2892af38105fba6a4b96ed3774e4763a2c2d38d7e0c5099335da240043f9292d",
+          "bytes": 23967
+        }
+      ],
+      "uses": [
+        {
+          "milestone": "M5",
+          "license": "MIT (dual-license election)",
+          "files": [
+            "reference/posql/LICENSE-MIT",
+            "reference/posql/README.md",
+            "reference/posql/src/method.php"
+          ]
+        },
+        {
+          "milestone": "M8",
+          "files": [
+            "reference/posql/PEAR/DB/posql.php"
+          ],
+          "license": "MIT (dual-license election)",
+          "original_method": "DB_posql::modifyLimitQuery",
+          "source_lines": "715-719",
+          "destination": "drivers/adodb/PosqlPagination.php",
+          "treatment": "identical two executable method-body lines; static wrapper, validated pagination bounds",
+          "adodb_reference": {
+            "version": "v5.22.12",
+            "source": "https://github.com/ADOdb/ADOdb/blob/v5.22.12/adodb.inc.php",
+            "blob_sha": "1087acfa13bb6e460d23125c65dafc61d7b9349c",
+            "treatment": "source contract inspection; not bundled, not runtime tested"
+          },
+          "research_only": [
+            "ADOdb Lite 1.42",
+            "Gladius DB 0.8.1"
+          ]
+        }
+      ]
+    },
+    {
+      "project": "rqlite-sql",
+      "archive": "sql-master.zip",
+      "archive_sha256": "46e130066d5c24d22a6f1a03babb215fdbbb14a79c41a8097cedf7ef660b1b9c",
+      "revision": "5c0832fea6e181e88826f212bff8107fa0a6947e",
+      "files": [
+        {
+          "path": "reference/rqlite-sql/LICENSE",
+          "member": "sql-master/LICENSE",
+          "sha256": "30364cd71656839f9bddeebc791e4eba6ef87b31fe7eb25371baee380f2b62ea",
+          "bytes": 1068
+        },
+        {
+          "path": "reference/rqlite-sql/parser.go",
+          "member": "sql-master/parser.go",
+          "sha256": "7acda413f4b0239dbeb37632d75ac7683165c23d5fd85c1fb5592a1189a6d8e8",
+          "bytes": 98244
+        },
+        {
+          "path": "reference/rqlite-sql/scanner.go",
+          "member": "sql-master/scanner.go",
+          "sha256": "79d75984469b5414290ec14d872fe99a36082fe33a3858443e7d9798b1d9ec56",
+          "bytes": 10048
+        },
+        {
+          "path": "reference/rqlite-sql/scanner_test.go",
+          "member": "sql-master/scanner_test.go",
+          "sha256": "eea70488e78feb7dd5bc06edf3f1448e222101cbf96211ef74c2458ca2a1c62f",
+          "bytes": 8460
+        },
+        {
+          "path": "reference/rqlite-sql/token.go",
+          "member": "sql-master/token.go",
+          "sha256": "1f569d252594af54a4d4966dc2f5cb5fbce8c9378d1ebe89039afb12ddcc4acb",
+          "bytes": 14434
+        }
+      ],
+      "uses": [
+        {
+          "milestone": "M5",
+          "license": "MIT",
+          "files": [
+            "reference/rqlite-sql/LICENSE",
+            "reference/rqlite-sql/parser.go",
+            "reference/rqlite-sql/scanner.go",
+            "reference/rqlite-sql/scanner_test.go",
+            "reference/rqlite-sql/token.go"
+          ]
+        }
+      ]
+    },
+    {
+      "project": "simple-s3",
+      "archive": "simple-s3-main.zip",
+      "archive_sha256": "86cfd10800e2a8a7352068e7e3c468bbf40fdbc24886f1ef2c6e3e77cb09c6ee",
+      "revision": "1dcb740603510a01cce057346c14087531b688be",
+      "files": [
+        {
+          "path": "reference/simple-s3/LICENSE",
+          "member": "LICENSE",
+          "sha256": "621be583294945c581fa965ca4de32f7424235e19d0293dd7aaff55c0d69350d",
+          "bytes": 1082
+        },
+        {
+          "path": "reference/simple-s3/src/SimpleS3.php",
+          "member": "src/SimpleS3.php",
+          "sha256": "40ed27d4714ed287dec3b4e7c3eb6687a5692af327fb5259646f027ba4134025",
+          "bytes": 12533
+        }
+      ],
+      "uses": [
+        {
+          "milestone": "M7",
+          "files": [
+            "reference/simple-s3/LICENSE",
+            "reference/simple-s3/src/SimpleS3.php"
+          ],
+          "license": "MIT",
+          "license_file": "licenses/simple-s3-MIT.txt",
+          "destination": "src/S3Signer.php",
+          "methods": [
+            "signRequest (286–339)",
+            "sortHeadersByName (366–370)"
+          ],
+          "treatment": "direct PHP extraction, visibility and deterministic date changes; no cURL/DOM code copied"
+        }
+      ],
+      "url": "https://github.com/mnapoli/simple-s3"
+    },
+    {
+      "project": "slatedb",
+      "archive": "slatedb-main.zip",
+      "archive_sha256": "22e9b64995237c8111f8e84b3c1ca9e42836e837ecaf8aa51e37ca01e4e57ede",
+      "revision": "b44a85cc22bf225d88758d58f38b81c1eead94b6",
+      "files": [
+        {
+          "path": "reference/slatedb/LICENSE",
+          "member": "LICENSE",
+          "sha256": "002e10992711d002a5edb5516006a3fa95dd133ab075d634670bc30d4fc024e1",
+          "bytes": 11345
+        },
+        {
+          "path": "reference/slatedb/rfcs/0026-garbage-collector-boundary.md",
+          "member": "rfcs/0026-garbage-collector-boundary.md",
+          "sha256": "317e1f86cff02751e90136fbf6d53dba001a585c91e8026a810f0655f80eaf7c",
+          "bytes": 12892
+        },
+        {
+          "path": "reference/slatedb/schemas/manifest.fbs",
+          "member": "schemas/manifest.fbs",
+          "sha256": "aac86064ea72bbc3822c3ef2e0a34b142a14c2dc8d72a91927569801836d4d33",
+          "bytes": 8228
+        },
+        {
+          "path": "reference/slatedb/slatedb-txn-obj/src/lib.rs",
+          "member": "slatedb-txn-obj/src/lib.rs",
+          "sha256": "6e670d31bc77b510e86713e508d490e1e109512a27a8d0657f12e531144d1444",
+          "bytes": 58099
+        },
+        {
+          "path": "reference/slatedb/slatedb/src/block_cache_policy.rs",
+          "member": "slatedb/src/block_cache_policy.rs",
+          "sha256": "603c9433b5cfd70279753705efe302269a8276547f8876b1e13ade12cdf7d07e",
+          "bytes": 4657
+        },
+        {
+          "path": "reference/slatedb/slatedb/src/checkpoint.rs",
+          "member": "slatedb/src/checkpoint.rs",
+          "sha256": "58fb562b6742e16b6e6fed1634c8e2d8b21f73bd833c63ce809f605bb00e7d5f",
+          "bytes": 52001
+        },
+        {
+          "path": "reference/slatedb/slatedb/src/db_cache/foyer_hybrid.rs",
+          "member": "slatedb/src/db_cache/foyer_hybrid.rs",
+          "sha256": "fee8b0f99ed3ef1d7133345d9482c8ef02d151bd8d637fa2c73797ab73abee93",
+          "bytes": 14653
+        },
+        {
+          "path": "reference/slatedb/slatedb/src/format/block.rs",
+          "member": "slatedb/src/format/block.rs",
+          "sha256": "dd8aae1edb4cdc804110601c7db4bc259ccc1bd5e7fd9a7212b8ed2b7fb3fe7e",
+          "bytes": 15755
+        },
+        {
+          "path": "reference/slatedb/slatedb/src/format/sst.rs",
+          "member": "slatedb/src/format/sst.rs",
+          "sha256": "d84aeb5d23f70c2060265273674c3d8c275044f5a3d156aed8cd4bdc59bf274c",
+          "bytes": 49622
+        },
+        {
+          "path": "reference/slatedb/slatedb/src/garbage_collector/compacted_gc.rs",
+          "member": "slatedb/src/garbage_collector/compacted_gc.rs",
+          "sha256": "f3f1ab424bd35cc764d66edb34fc3f68cd7bfe5b1b3c4e4bf380f3ab77eb0215",
+          "bytes": 32405
+        },
+        {
+          "path": "reference/slatedb/slatedb/src/garbage_collector/manifest_gc.rs",
+          "member": "slatedb/src/garbage_collector/manifest_gc.rs",
+          "sha256": "b82d4e52206255c3e3028950f474f280a6231617f2b47b10de52f4e08fead5d1",
+          "bytes": 19727
+        },
+        {
+          "path": "reference/slatedb/slatedb/src/manifest/mod.rs",
+          "member": "slatedb/src/manifest/mod.rs",
+          "sha256": "1e604474fb9d00b64d6c860f850d1892a66f07fe521c18f664baeea71adf03a3",
+          "bytes": 233996
+        },
+        {
+          "path": "reference/slatedb/slatedb/src/manifest/store.rs",
+          "member": "slatedb/src/manifest/store.rs",
+          "sha256": "4782a7eb40d8e3c6814927073d3e4859673189022437f27a8267478b17bbc6cd",
+          "bytes": 63290
+        },
+        {
+          "path": "reference/slatedb/slatedb/src/size_tiered_compaction.rs",
+          "member": "slatedb/src/size_tiered_compaction.rs",
+          "sha256": "0fa32d6c968eb2cf85f0f2f874d6d0e2c46f178eed02b71b63ce0535ba28081c",
+          "bytes": 71801
+        },
+        {
+          "path": "reference/slatedb/slatedb/src/sst_io.rs",
+          "member": "slatedb/src/sst_io.rs",
+          "sha256": "86b3a599fa8209a83afca6444c618d678c2c53804fda8692dea5f8f5b1495c45",
+          "bytes": 3609
+        },
+        {
+          "path": "reference/slatedb/slatedb/src/wal/slatedb/resource_limiter.rs",
+          "member": "slatedb/src/wal/slatedb/resource_limiter.rs",
+          "sha256": "4c312949a42787a7d448d74f2a82389f53644dcca6d234599cad2b97263e0ecd",
+          "bytes": 2676
+        }
+      ],
+      "uses": [
+        {
+          "milestone": "M6",
+          "files": [
+            "reference/slatedb/LICENSE",
+            "reference/slatedb/slatedb/src/checkpoint.rs",
+            "reference/slatedb/slatedb/src/garbage_collector/manifest_gc.rs",
+            "reference/slatedb/slatedb/src/manifest/store.rs"
+          ]
+        },
+        {
+          "milestone": "M7.1",
+          "usage": "design reference only; cache implementation is original PHP",
+          "files": [
+            "reference/slatedb/LICENSE",
+            "reference/slatedb/slatedb/src/block_cache_policy.rs",
+            "reference/slatedb/slatedb/src/db_cache/foyer_hybrid.rs"
+          ]
+        },
+        {
+          "milestone": "M7.1b",
+          "usage": "Selective adaptation of checked epoch increment and check_epoch from FenceableTransactionalObject; new S3 control protocol; existing CheckpointRoots adaptation reused.",
+          "files": [
+            "reference/slatedb/LICENSE",
+            "reference/slatedb/slatedb-txn-obj/src/lib.rs"
+          ]
+        },
+        {
+          "milestone": "M7.1c",
+          "usage": "Selective adaptation of ResourceLimiterInner::can_allocate to overflow-safe PHP bounded queue admission; no Rust guard or async code.",
+          "files": [
+            "reference/slatedb/LICENSE",
+            "reference/slatedb/slatedb/src/wal/slatedb/resource_limiter.rs"
+          ]
+        },
+        {
+          "milestone": "M7.1d",
+          "usage": "collect_active_ssts and GC boundary RFC studied as design reference for union of reachable objects and fail-closed evacuation. No deletion algorithm ported.",
+          "files": [
+            "reference/slatedb/LICENSE",
+            "reference/slatedb/rfcs/0026-garbage-collector-boundary.md",
+            "reference/slatedb/slatedb/src/garbage_collector/compacted_gc.rs"
+          ]
+        },
+        {
+          "milestone": "M9b",
+          "files": [
+            "reference/slatedb/LICENSE",
+            "reference/slatedb/slatedb/src/size_tiered_compaction.rs"
+          ]
+        },
+        {
+          "milestone": "M9c.3",
+          "files": [
+            "reference/slatedb/LICENSE",
+            "reference/slatedb/schemas/manifest.fbs",
+            "reference/slatedb/slatedb/src/manifest/mod.rs"
+          ]
+        },
+        {
+          "milestone": "M9e.1",
+          "files": [
+            "reference/slatedb/LICENSE",
+            "reference/slatedb/slatedb/src/format/block.rs",
+            "reference/slatedb/slatedb/src/format/sst.rs"
+          ]
+        },
+        {
+          "milestone": "M9e.2",
+          "files": [
+            "reference/slatedb/LICENSE",
+            "reference/slatedb/slatedb/src/sst_io.rs"
+          ]
+        }
+      ]
+    },
+    {
+      "project": "sqlite",
+      "archive": "sqlite-src-3400100.zip",
+      "archive_sha256": "5064126aa50db20c35578b612b56c3129425c0506ed4d1610efa4a0f01bdf8d0",
+      "revision": "df5c253c0b3dd24916e4ec7cf77d3db5294cc9fd45ae7b9c5e82ad8197f38a24",
+      "files": [
+        {
+          "path": "reference/sqlite/LICENSE.md",
+          "member": "sqlite-src-3400100/LICENSE.md",
+          "sha256": "9c6479123f32a1ed50d9a0af203dfe8972e65035b0cdeef436b5f8d0924517fe",
+          "bytes": 263
+        },
+        {
+          "path": "reference/sqlite/manifest.uuid",
+          "member": "sqlite-src-3400100/manifest.uuid",
+          "sha256": "200c17d103714bebc72cafea39868b9e2dc660943eceb7348b5e214973c2007b",
+          "bytes": 65
+        },
+        {
+          "path": "reference/sqlite/src/analyze.c",
+          "member": "sqlite-src-3400100/src/analyze.c",
+          "sha256": "ec048020cefd2916346482effc8d967688b75951f1ef33952785b31a2c576e05",
+          "bytes": 67837
+        },
+        {
+          "path": "reference/sqlite/src/build.c",
+          "member": "sqlite-src-3400100/src/build.c",
+          "sha256": "4a39fee8e9c831218ae44c9122770a423610505497ed6d40ae9289b67305abb9",
+          "bytes": 190624
+        },
+        {
+          "path": "reference/sqlite/src/date.c",
+          "member": "sqlite-src-3400100/src/date.c",
+          "sha256": "609def05f82dcc8e945a5524df1d0c9bbc52159ead8c44bb71602879548a6b01",
+          "bytes": 36495
+        },
+        {
+          "path": "reference/sqlite/src/func.c",
+          "member": "sqlite-src-3400100/src/func.c",
+          "sha256": "df6fdcb98c62d5c380b59b5251fa6b8eb7fcd96c9239ee7273af8c58d4820901",
+          "bytes": 75720
+        },
+        {
+          "path": "reference/sqlite/src/pragma.c",
+          "member": "sqlite-src-3400100/src/pragma.c",
+          "sha256": "1a930d26e80913b18c1d8f04d440b451c2007957c37aaf079f06219d007fc431",
+          "bytes": 100035
+        },
+        {
+          "path": "reference/sqlite/src/printf.c",
+          "member": "sqlite-src-3400100/src/printf.c",
+          "sha256": "d8e5b0782cb30db91f970e27481fce2e8cb75de64dba2748f58a2c9792d817ae",
+          "bytes": 44705
+        },
+        {
+          "path": "reference/sqlite/src/select.c",
+          "member": "sqlite-src-3400100/src/select.c",
+          "sha256": "e7a58326aafe9a3814c8f72b3a6d05d285a847dcb7ef21769f063e2d8b0e9472",
+          "bytes": 293690
+        },
+        {
+          "path": "reference/sqlite/src/where.c",
+          "member": "sqlite-src-3400100/src/where.c",
+          "sha256": "7ef061e8cb2d2bcfda2cb7153536f7b47bae055bb6c42e2f7de7e5292e12d991",
+          "bytes": 246829
+        },
+        {
+          "path": "reference/sqlite/test/affinity2.test",
+          "member": "sqlite-src-3400100/test/affinity2.test",
+          "sha256": "c3f6321d014829d3d8efb67697fb2a9c5c36df406abeb3b9f0c4fd0c7eff7637",
+          "bytes": 4202
+        },
+        {
+          "path": "reference/sqlite/test/alter.test",
+          "member": "sqlite-src-3400100/test/alter.test",
+          "sha256": "a3823592ca580e1c7b3437b76f59c1db7afe5bb1f0cb592afa384e16a752a583",
+          "bytes": 25557
+        },
+        {
+          "path": "reference/sqlite/test/analyze.test",
+          "member": "sqlite-src-3400100/test/analyze.test",
+          "sha256": "3fcf53f0411a74f73ad39b4ca7fe299098e8f9a01fd797c6e3d9b98007ebfb0e",
+          "bytes": 9616
+        },
+        {
+          "path": "reference/sqlite/test/check.test",
+          "member": "sqlite-src-3400100/test/check.test",
+          "sha256": "91d02971b9b5ca83756b18b79b1c4ac852ff1221e42e26ddcd57e54cc9fbe2cb",
+          "bytes": 14059
+        },
+        {
+          "path": "reference/sqlite/test/date.test",
+          "member": "sqlite-src-3400100/test/date.test",
+          "sha256": "062253d5d752698aa3a6047017a4de4cb851f7c21c0597fbf651c61cf5920d65",
+          "bytes": 25141
+        },
+        {
+          "path": "reference/sqlite/test/eqp.test",
+          "member": "sqlite-src-3400100/test/eqp.test",
+          "sha256": "33428f54c59278b2a3aedddf0bb93c222b56f27137e014005f16d5b354674a8b",
+          "bytes": 20958
+        },
+        {
+          "path": "reference/sqlite/test/fkey1.test",
+          "member": "sqlite-src-3400100/test/fkey1.test",
+          "sha256": "fdebaf65c187c226a89b148dab3ba11daf26962e75cea15cae3f74bab1f47dcb",
+          "bytes": 8148
+        },
+        {
+          "path": "reference/sqlite/test/fkey2.test",
+          "member": "sqlite-src-3400100/test/fkey2.test",
+          "sha256": "64a6f3f0f7f26967bda21657293d41c362baa7493ae958e627036a436834f3af",
+          "bytes": 62240
+        },
+        {
+          "path": "reference/sqlite/test/fuzz.test",
+          "member": "sqlite-src-3400100/test/fuzz.test",
+          "sha256": "5f17f497e89ac755068991e3e9be83b07af31b636234ded5318a06a886d6179a",
+          "bytes": 10324
+        },
+        {
+          "path": "reference/sqlite/test/in.test",
+          "member": "sqlite-src-3400100/test/in.test",
+          "sha256": "c13fbf0c5d6158f21675b52c495ff7c780890922177bdd4fb7290dbf8dd69993",
+          "bytes": 20650
+        },
+        {
+          "path": "reference/sqlite/test/ioerr.test",
+          "member": "sqlite-src-3400100/test/ioerr.test",
+          "sha256": "07de0fccb2de9ba86a88ab856b5796e5c0c3c5adefd9b51ca9305a1e09a3857e",
+          "bytes": 15265
+        },
+        {
+          "path": "reference/sqlite/test/ioerr2.test",
+          "member": "sqlite-src-3400100/test/ioerr2.test",
+          "sha256": "96bbcf10703aa2785eeac8331c7803a9b0d807248c1e4e9e82d551d1ae67d2a4",
+          "bytes": 5606
+        },
+        {
+          "path": "reference/sqlite/test/limit.test",
+          "member": "sqlite-src-3400100/test/limit.test",
+          "sha256": "7eea17c5da9de5e0e50e7b1009a38a738016e6096b8c1aacd59b107696e7ce0f",
+          "bytes": 17407
+        },
+        {
+          "path": "reference/sqlite/test/minmax.test",
+          "member": "sqlite-src-3400100/test/minmax.test",
+          "sha256": "5c717a59bb682010fadef9461b0fd5fb5c0fc6216a34ff387f5d21bfacde6cb3",
+          "bytes": 14921
+        },
+        {
+          "path": "reference/sqlite/test/printf.test",
+          "member": "sqlite-src-3400100/test/printf.test",
+          "sha256": "92ee367309e6c557afd11951c640d7f55ad9cd0d4fd0e514e3ff29690165637e",
+          "bytes": 142770
+        },
+        {
+          "path": "reference/sqlite/test/printf2.test",
+          "member": "sqlite-src-3400100/test/printf2.test",
+          "sha256": "ee2376745c42aa55cef167326aac51d0da4ebfc4299e2d8b42bd42156fe99f63",
+          "bytes": 7107
+        },
+        {
+          "path": "reference/sqlite/test/savepoint.test",
+          "member": "sqlite-src-3400100/test/savepoint.test",
+          "sha256": "0a3f77c5067a3c71593e6cbd95e77dcef4b1bbd70f28a69df6b04b8ddfa0eba9",
+          "bytes": 26175
+        },
+        {
+          "path": "reference/sqlite/test/select1.test",
+          "member": "sqlite-src-3400100/test/select1.test",
+          "sha256": "d4d18eee37ac4bfbb8240ef59cc4c6b55db78655488da4eb4640ed497485713f",
+          "bytes": 31973
+        },
+        {
+          "path": "reference/sqlite/test/trans.test",
+          "member": "sqlite-src-3400100/test/trans.test",
+          "sha256": "372c4b5533b02c6e32232878a3468df12c1be6e281393f4fb3968428261ef19e",
+          "bytes": 22115
+        },
+        {
+          "path": "reference/sqlite/test/upsert1.test",
+          "member": "sqlite-src-3400100/test/upsert1.test",
+          "sha256": "74779f1ba365a029573c1be2b0af7e4ce889e5a41df27e197c55935e9f014502",
+          "bytes": 8858
+        },
+        {
+          "path": "reference/sqlite/test/where9.test",
+          "member": "sqlite-src-3400100/test/where9.test",
+          "sha256": "e63a2693797ec934fa636263c55a7d305af1b70e1d560bac94cac08ce8231b15",
+          "bytes": 32298
+        },
+        {
+          "path": "reference/sqlite/src/whereexpr.c",
+          "member": "sqlite-src-3400100/src/whereexpr.c",
+          "sha256": "5805c847e8e39e097d97d950601feb5907981eaa53e7b7b247023f8cb214ab3d",
+          "bytes": 69522
+        }
+      ],
+      "uses": [
+        {
+          "milestone": "M11.1",
+          "license": "Public-domain copyright disclaimer",
+          "files": [
+            "reference/sqlite/test/ioerr.test",
+            "reference/sqlite/test/ioerr2.test"
+          ]
+        },
+        {
+          "milestone": "M11.2",
+          "license": "Public-domain copyright disclaimer",
+          "files": [
+            "reference/sqlite/test/fuzz.test",
+            "reference/sqlite/test/limit.test"
+          ]
+        },
+        {
+          "milestone": "M11.3",
+          "license": "Public-domain copyright disclaimer",
+          "files": [
+            "reference/sqlite/src/where.c",
+            "reference/sqlite/test/eqp.test"
+          ]
+        },
+        {
+          "milestone": "M11.3b",
+          "license": "Public-domain copyright disclaimer",
+          "files": [
+            "reference/sqlite/src/analyze.c",
+            "reference/sqlite/test/analyze.test"
+          ]
+        },
+        {
+          "milestone": "M5",
+          "license": "Public domain (these core files)",
+          "files": [
+            "reference/sqlite/LICENSE.md",
+            "reference/sqlite/manifest.uuid",
+            "reference/sqlite/src/build.c",
+            "reference/sqlite/src/func.c"
+          ]
+        },
+        {
+          "milestone": "M9a",
+          "license": "Public-domain source; copyright disclaimer in both preserved files",
+          "files": [
+            "reference/sqlite/src/pragma.c",
+            "reference/sqlite/test/affinity2.test"
+          ],
+          "treatment": {
+            "reference/sqlite/src/pragma.c": "Design reference only: integrity_check and quick_check; no C implementation port",
+            "reference/sqlite/test/affinity2.test": "SQL recovered directly: setup and 9 regression queries, Tcl harness adapted to Python"
+          }
+        },
+        {
+          "milestone": "M9c",
+          "license": "Public-domain copyright disclaimer",
+          "files": [
+            "reference/sqlite/test/check.test",
+            "reference/sqlite/test/fkey1.test",
+            "reference/sqlite/test/upsert1.test"
+          ],
+          "treatment": {
+            "reference/sqlite/test/check.test": "Selected check-1.x SQL, transcribed and split into individual statements for differential runner",
+            "reference/sqlite/test/fkey1.test": "fkey1-2.1 extracted verbatim, SQL split at semicolons",
+            "reference/sqlite/test/upsert1.test": "Selected upsert1-100..120 SQL, transcribed and split into individual statements"
+          }
+        },
+        {
+          "milestone": "M9c.2",
+          "license": "Public-domain copyright disclaimer",
+          "files": [
+            "reference/sqlite/test/alter.test",
+            "reference/sqlite/test/fkey2.test",
+            "reference/sqlite/test/select1.test"
+          ],
+          "treatment": {
+            "reference/sqlite/test/alter.test": "alter-8.1 and alter-8.2 SQL adapted by adding deterministic ORDER BY",
+            "reference/sqlite/test/fkey2.test": "fkey2-4.1/4.2 adapted to INTEGER PRIMARY KEY, omit triggers and t2; tree data, deletion and rollback",
+            "reference/sqlite/test/select1.test": "select1-15.1/15.3 recovered setup and scalar IN query, omit external connection and DROP INDEX"
+          }
+        },
+        {
+          "milestone": "M9f",
+          "license": "Public-domain copyright disclaimer",
+          "files": [
+            "reference/sqlite/test/savepoint.test",
+            "reference/sqlite/test/trans.test"
+          ]
+        }
+      ]
+    }
+  ],
+  "external_dependencies": [
+    {
+      "milestone": "M8.1",
+      "source": "User-provided official ADOdb v5.22.12 distribution ZIP",
+      "archive_sha256": "cf782c1ef38627e93d33506e7e74e4241268dd8453cedbf9423c72b47b4c4646",
+      "archive_commit_comment": "19de7b799ac1cd06f839aa3618b85d64425c9aac",
+      "license": "BSD-3-Clause OR LGPL-2.1-or-later",
+      "treatment": "External unmodified test dependency; no new donor code incorporated or redistributed.",
+      "file_sha256": {
+        "adodb.inc.php": "fd245820435ba73d43f1e782951927133088c944e9f87ed08389022dc3660d4c",
+        "adodb-active-record.inc.php": "98b533abca4e22d4c315088b580360af1eee42fd7ee9c0f983a4459ea0ab845c",
+        "adodb-lib.inc.php": "8a57a3533621f2a95f3c9c1e8dd997068a053f41e1505e2b94eb176ab9f8c02b",
+        "adodb-datadict.inc.php": "37f8c4edbddf129f81bc336cf71e454fa5e5b9afa655c6120a51fd466935f348",
+        "datadict/datadict-sqlite.inc.php": "5c95bf0fa2778bd29149a002bfcb48304c73560b4e6b939ae1ad53e05e755bec",
+        "LICENSE.md": "43d5443be4b472e5c776fc72248aa6e201ef1d8b72261f28c283a91ad90469e9"
+      }
+    }
+  ]
+}

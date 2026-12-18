@@ -1,0 +1,63 @@
+name: Distribution qualification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.4', '8.5']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: openssl
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check approved release manifest
+        run: python3 tools/refresh-release-manifest.py --check
+      - name: Check reference baseline
+        run: python3 tools/check-baseline.py
+      - name: Fetch test-only official ADOdb
+        run: |
+          mkdir -p "$RUNNER_TEMP/grugletdb-deps"
+          composer --working-dir="$RUNNER_TEMP/grugletdb-deps" require adodb/adodb-php:5.22.12 --no-interaction --prefer-dist --no-plugins --no-scripts
+      - name: Build and verify two reproducible distributions
+        run: |
+          composer validate --strict
+          python3 tools/build-distribution.py --output "$RUNNER_TEMP/dist-a"
+          python3 tools/build-distribution.py --output "$RUNNER_TEMP/dist-b"
+          diff -r "$RUNNER_TEMP/dist-a" "$RUNNER_TEMP/dist-b"
+          python3 tools/public-release-preflight.py --source "$RUNNER_TEMP/dist-a/grugletdb-$(cat VERSION)-source.zip" \
+            --php "$RUNNER_TEMP/dist-a/grugletdb-$(cat VERSION)-php.zip" --output "$RUNNER_TEMP/public-preflight.json"
+      - name: Isolated dependency installation and vendor binaries
+        run: |
+          set -o pipefail
+          python3 tests/package/packaging.py --composer \
+            --dist "$RUNNER_TEMP/dist-a/grugletdb-$(cat VERSION)-php.zip" \
+            --adodb "$RUNNER_TEMP/grugletdb-deps/vendor/adodb/adodb-php/adodb.inc.php" | tee "$RUNNER_TEMP/distribution.log"
+      - name: Local candidate evidence gate
+        run: |
+          python3 tools/verify-reference.py --json > "$RUNNER_TEMP/provenance.json"
+          python3 tools/release-readiness.py --directory "$RUNNER_TEMP" --commit "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: distribution-php-${{ matrix.php }}
+          path: |
+            ${{ runner.temp }}/dist-a
+            ${{ runner.temp }}/distribution.log
+            ${{ runner.temp }}/public-preflight.json
+            ${{ runner.temp }}/provenance.json
+            ${{ runner.temp }}/release-readiness.json
+          if-no-files-found: warn

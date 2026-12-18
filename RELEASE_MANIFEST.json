@@ -1,0 +1,3482 @@
+{
+  "version": "0.1.0-alpha.35",
+  "base": "GrugletDB 0.1.0-alpha.34",
+  "milestone": "SQLite-compatible SQL for Camila, clean reference (unpublished)",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "sha256": "b0729d9469357755100e1a95877b6ae000787273a7797049ca3f8ab0174abf1e",
+      "mode": 420
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/bug_report.md",
+      "sha256": "0c78f4ccf59b9a8d9c9ca380f41a9ff3a73fe611f9f9f1b2ac65c0590fbee133",
+      "mode": 420
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/feature_request.md",
+      "sha256": "5883ecd62eae58768939ff84d3f3381d5f25e315cb1d8b4917f5cf19a581974a",
+      "mode": 420
+    },
+    {
+      "path": ".github/workflows/application-conformance.yml",
+      "mode": 420,
+      "sha256": "ff5098efd975b5a96a132475a2c21434e51fa3184df3417415f20343027a3278"
+    },
+    {
+      "path": ".github/workflows/camila-performance.yml",
+      "mode": 420,
+      "sha256": "bc27297c2d8a5f29a679303667b1486dc9ef6a032e28575f131916d2ed0fe381"
+    },
+    {
+      "path": ".github/workflows/core-qualification.yml",
+      "sha256": "2f5a82baf3ad8e4daf176ef82f18f46bfaaba899cdc0878876d117ea3762e8a0",
+      "mode": 420
+    },
+    {
+      "path": ".github/workflows/distribution.yml",
+      "sha256": "639fe7bee2d38a3b9c23b7c4845fd6756eff68c0304bfc8092c5fa9b6fa84d41",
+      "mode": 420
+    },
+    {
+      "path": ".github/workflows/profile-comparison.yml",
+      "mode": 420,
+      "sha256": "11843bb25c09c6066ed082fbebd4fc2985401b0f2df23363d74af83d339a685b"
+    },
+    {
+      "path": ".github/workflows/release-qualification.yml",
+      "sha256": "7aa723f3e333ec70afbf42ad192ad112580286419f8037d726083895699ef38d",
+      "mode": 420
+    },
+    {
+      "path": ".github/workflows/sql-conformance.yml",
+      "sha256": "acffddabbb2b5cf78b2dc56fbf21dbed5d78b45522c2d9246493099ed34fb8ae",
+      "mode": 420
+    },
+    {
+      "path": ".github/workflows/storage-performance.yml",
+      "mode": 420,
+      "sha256": "a3efcd02b6c2c011caf9937de19f62b20b990b66a0db4f2b242d9f17646910d5"
+    },
+    {
+      "path": ".github/workflows/windows-check.yml",
+      "sha256": "1bd4535df08c87d739204a37f84fd87baab5f7ee4b12e99922d66a017a995ac1",
+      "mode": 420
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "bb45e59d652471d62950a72bb958d1f06285721eea2693c15596d207e41fc8ae",
+      "mode": 420
+    },
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "b5617686168f13fc6288e9b547c76fa288b419ab5d44925d2cee2705bcd1bbe0",
+      "mode": 420
+    },
+    {
+      "path": "CODE_PROVENANCE.md",
+      "sha256": "38bc5307006b9c0076b87f2c958379823c14bb551673716d848b990a952d1a99",
+      "mode": 420
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "a672c685fc352a8dc92490c94b95b41e1f1a852c2781fcb30d2513fbf95fef2a",
+      "mode": 420
+    },
+    {
+      "path": "COPYING",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "mode": 420
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118",
+      "mode": 420
+    },
+    {
+      "path": "README.md",
+      "sha256": "34ad09feb49c14fae9da559f6496ccb0f103e038623a02d8664bc2406f36a10c",
+      "mode": 420
+    },
+    {
+      "path": "SECURITY.md",
+      "sha256": "18902a07f476adbe471ca95fe44ae0221ac8ea8f5c16bae561d3ca21e010ae21",
+      "mode": 420
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "sha256": "47961df26cb218d937cd8640130381a668c5e389d8d521c6cab13670158edc78",
+      "mode": 420
+    },
+    {
+      "path": "VERSION",
+      "sha256": "80296b95e62cb7666b30f353f0799e1fc58c261ebc45c255b9b827dd330c6bd1",
+      "mode": 420
+    },
+    {
+      "path": "benchmarks/application.py",
+      "sha256": "a8a1374e8b9df512aab5d2aaf6228e58f2492aee01063094236aaeca7d248988",
+      "mode": 420
+    },
+    {
+      "path": "benchmarks/application_results.txt",
+      "sha256": "8f85c7c8f448304b7e5fa8089ba7f65d166eb778130c5680efd57ec380cd0a3a",
+      "mode": 420
+    },
+    {
+      "path": "benchmarks/application_worker.php",
+      "sha256": "76d6885dfdc6f595ac0fcee8a8b0c853b0a8cc4ba9a8b13313242ee9eb325e71",
+      "mode": 420
+    },
+    {
+      "path": "benchmarks/camila.py",
+      "mode": 420,
+      "sha256": "0ad3520afaf9935b62191fd519a1166366a9681b3394bad5f823a3164b994b56"
+    },
+    {
+      "path": "benchmarks/camila_http.py",
+      "mode": 420,
+      "sha256": "9d840cfdaaa02b02a37531333e10a68b9b601af67baaad6863e29d36ab211682"
+    },
+    {
+      "path": "benchmarks/camila_worker.php",
+      "mode": 420,
+      "sha256": "54842ab15fff9154607ed71b22d3b94d5d94a22ca44efa9389cfa04ac41568c9"
+    },
+    {
+      "path": "benchmarks/compare.py",
+      "sha256": "70d96e4c451cbf90e40b7056b88de22e62788c4c107bbed0042ea6cbb2851e23",
+      "mode": 420
+    },
+    {
+      "path": "benchmarks/maintenance.py",
+      "sha256": "e3062c3a85daf1aec8d6ba7198fce8214097c37ec961956c4a8a16a558521bf5",
+      "mode": 420
+    },
+    {
+      "path": "benchmarks/point.php",
+      "sha256": "9d4033b8d66b81e197df1c98794ee5222b11e9f367a789918ac58d234de3f01d",
+      "mode": 420
+    },
+    {
+      "path": "benchmarks/profiles.py",
+      "sha256": "fdef668ae80ae6753cffd9b80eb7df9949602740749af84b4fea426d6b554c0a",
+      "mode": 420
+    },
+    {
+      "path": "benchmarks/profiles_results.md",
+      "sha256": "7ed389013d00a09618fbe2ce627e4552a4c838320dded6457d0fbd9e09c0c790",
+      "mode": 420
+    },
+    {
+      "path": "benchmarks/profiles_worker.php",
+      "sha256": "a55e0a7858dd875a6408d85042abd95606517b9f9f698de85fdcb8ff04921125",
+      "mode": 420
+    },
+    {
+      "path": "benchmarks/run.py",
+      "sha256": "8a23e32369aabf12ed22b06f50490b4e55bc608839fc68af92f4b60ff8eda074",
+      "mode": 420
+    },
+    {
+      "path": "benchmarks/sql_features.py",
+      "sha256": "fd5eb827a611596c1fdadbc21ea7f42ff117e618d0b9919dd99651424742e687",
+      "mode": 420
+    },
+    {
+      "path": "benchmarks/sql_features_results.txt",
+      "sha256": "14a2cda84eafcd6ee517ad9980e8236fa9018ff441d76714ecf78d28bd8487dc",
+      "mode": 420
+    },
+    {
+      "path": "benchmarks/sql_features_worker.php",
+      "sha256": "304628e477a2c47e222baccfec463ee9bbc96f162d4018936939c7bd377ea6f8",
+      "mode": 420
+    },
+    {
+      "path": "benchmarks/sqlite_worker.py",
+      "sha256": "7e3ef716d667672aa206a7a653776b032e6f7b96fdd2e216dad325405544747c",
+      "mode": 420
+    },
+    {
+      "path": "benchmarks/storage_regression.py",
+      "mode": 420,
+      "sha256": "5a55f94adaca65f4990992ef905141cfb5c0d00e079990032ba8d1defcbf756f"
+    },
+    {
+      "path": "benchmarks/worker.php",
+      "sha256": "dd88d71f191ac5c0db4fcbacf73df053949c95a969eb19754c9197a1e08dcaca",
+      "mode": 420
+    },
+    {
+      "path": "bin/backup.php",
+      "sha256": "d868f46d2f2170ecb3dff692ff074edd5642f54c3904c9926a4cff03716e4730",
+      "mode": 420
+    },
+    {
+      "path": "bin/gcm-budget.php",
+      "sha256": "b01f28c048cfffb967d98f4e168fabf6f5669ce0c69de72b59fd114c0eb74c09",
+      "mode": 420
+    },
+    {
+      "path": "bin/grugletdb",
+      "sha256": "330eb9106d16fc13a1b1203d14a76d9a5f2f92501ee35f617958747b321efddb",
+      "mode": 493
+    },
+    {
+      "path": "bin/grugletdb.php",
+      "sha256": "acd8f6a39255ddaa7c77cb55ba8cdf3283bc014b0f65513dd510ff61033cd19a",
+      "mode": 420
+    },
+    {
+      "path": "bin/key.php",
+      "sha256": "40150ebd03cfef1c62e85d23ced6999a5ff72dfed1a716d4818925d52542563b",
+      "mode": 420
+    },
+    {
+      "path": "bin/operations.php",
+      "sha256": "9037210e01b38e062b378536af3bf42e749757100ae2631ce66e8dbfa873bfa4",
+      "mode": 420
+    },
+    {
+      "path": "bin/rekey.php",
+      "sha256": "b8766d5dcd917e558e4b4bf526900f94dd4bf075d602ab18b7edf38284a32abd",
+      "mode": 420
+    },
+    {
+      "path": "composer.json",
+      "sha256": "a838619476f9e15136d39a17552e06114cdb5a9731da19796c37864831c26451",
+      "mode": 420
+    },
+    {
+      "path": "docs/API.md",
+      "sha256": "94639d655a7f029b12a6114d18e6f28fc5712dada035fd04e8bb86c93fe0c0f0",
+      "mode": 420
+    },
+    {
+      "path": "docs/CONFORMANCE.md",
+      "sha256": "8b19228875c10f934522d3cc7f0f191ac9c017768defa9d0767ce040a5a267f5",
+      "mode": 420
+    },
+    {
+      "path": "docs/DISTRIBUTION.md",
+      "sha256": "ceea2783c5d4a2761ace85647179b9f3d284bb432b925a1f9f9079a2d31c0e63",
+      "mode": 420
+    },
+    {
+      "path": "docs/IMPLEMENTATION_CONTRACT.md",
+      "mode": 420,
+      "sha256": "8c01fcf5483ec582a0711ed1576591b3bd497a3ff45fdb30836940ee8c10f6c2"
+    },
+    {
+      "path": "docs/LOCAL_QUALIFICATION.md",
+      "sha256": "905c45fee9c5e39ce14c3e94c207b8037edf513faf26e9a68687e115e31994d8",
+      "mode": 420
+    },
+    {
+      "path": "docs/MAINTAINER_RELEASE.md",
+      "sha256": "43608aaac38a9d4e455b7d7fef350da6375b8971b844d8628049cea705a95987",
+      "mode": 420
+    },
+    {
+      "path": "docs/OPERATIONS.md",
+      "sha256": "ba340b0093aca091006a515e707b02b104402e348372fbcc3436206a209cfe6b",
+      "mode": 420
+    },
+    {
+      "path": "docs/POWER_LOSS_TEST.md",
+      "sha256": "9910e9dab55f91f2ed43b36400ef5abdea9d50d2636d7aec8a774128a88fd7f5",
+      "mode": 420
+    },
+    {
+      "path": "docs/PUBLIC_RELEASE_NOTES.md",
+      "sha256": "32d42e1ece0a89605049d5907b75d9b85be829d821c50462d663702f498e7bd1",
+      "mode": 420
+    },
+    {
+      "path": "docs/QUICKSTART.md",
+      "sha256": "613355f97a5ef392fb354ca8e6c5b394c8cddcb922b5599df44e78a5bb6370f1",
+      "mode": 420
+    },
+    {
+      "path": "docs/README.md",
+      "sha256": "5801908ad4bfadc320b8b9024e46503ac51ad9d5667990876a68337994a7ac4d",
+      "mode": 420
+    },
+    {
+      "path": "docs/RELEASE_CHECKLIST.md",
+      "sha256": "f6fe86f26ce4ee31302553ca95b883e1e38a0b6cf6dec01c63a115ce1f9236c0",
+      "mode": 420
+    },
+    {
+      "path": "docs/RELEASE_READINESS.md",
+      "sha256": "16a87cc7bb7afafcbac804d3e676b89e46f8d4ccb4d29e4c87ff8cc0d1ae13a5",
+      "mode": 420
+    },
+    {
+      "path": "docs/SPECIFICATION.md",
+      "sha256": "79c10282fe8e9935b6a78c969a944058559a0da4ff134f1365f510648729b451",
+      "mode": 420
+    },
+    {
+      "path": "docs/SQL_COMPATIBILITY.md",
+      "sha256": "f13462282b8c3069b4e18333838076d2612b9ff2fe08d0d37cf751e0a71e6a2c",
+      "mode": 420
+    },
+    {
+      "path": "docs/STORAGE_FORMAT.md",
+      "sha256": "367333ef0c62a76d178557a4bb4df465e9f84365650ab6f8b014782b8f316271",
+      "mode": 420
+    },
+    {
+      "path": "docs/SUPPORT_MATRIX.md",
+      "mode": 420,
+      "sha256": "6b73bb9516886c5a7550edd46758714beb9597ad6bd2964abac27f66f25806d1"
+    },
+    {
+      "path": "docs/THREAT_MODEL.md",
+      "sha256": "0c611086dc77e8ee399b5032edeef6cf620f6af02945807e228b89e9e6dd3589",
+      "mode": 420
+    },
+    {
+      "path": "docs/TRANSACTION_PROTOCOL.md",
+      "sha256": "1931b22756d8fa0d89529a1714d69978b4f4f4f02bfe348e7fa5b0d55c6ef0cf",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-001.md",
+      "sha256": "f59e69298e59eb171ee7ac14405340ba82a6074d191374cf1633a81b1fe12b4c",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-002.md",
+      "sha256": "5463bb538cabc0a996fcccf2301eb70facdf0aed3c3183aa826f1d7583243cb8",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-003.md",
+      "sha256": "1c7195b77eb40ccc03728d6840ec291097c5432c9d2779ef6158f23cb7f5d217",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-004.md",
+      "sha256": "30bf11d0d92ead26b2f2fe35dc201084f7f44455a0918e707967e04848feb026",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-005.md",
+      "sha256": "5c3c417b337d97f72f0783942e417830023a53023702d9288614abc1e11da3a9",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-006.md",
+      "sha256": "82ee7dc28a878fca6ee3fa5b65cc6d376890accb8d23463dc1d519ace63464ae",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-007.md",
+      "sha256": "1af9a00ac89a819ec14f55fb6aa6e920a22de9a02cd5419717bd492887715e28",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-008.md",
+      "sha256": "3d7f375c5a5cbc71cd1f100dd14759205f8aa6d426bbfe71a668c51b1796bb63",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-009.md",
+      "sha256": "7873fc9fb57e082f7b773214e44df16a4e96cbf9ddb85d592ce32b9299ea606d",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-010.md",
+      "sha256": "a9c570c659868b609c2302161784756fcdaaabbad1820de36bc8bcc8f023bd5d",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-011.md",
+      "sha256": "28a7e45a6925baac73b5fe640c50b2c4e78d63dc64e6e94a2a9fbb7f2843d64b",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-012.md",
+      "sha256": "4fc63362ae920abf98ba3b5e12aae09972f7a52ab580726a21e4a97edf9d5c64",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-013.md",
+      "sha256": "0ecd62c3a734dc4fb8d56698e2eb65e653c97df792a75fd261aa9b586e86413a",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-014.md",
+      "sha256": "0a47703dca37e3fcedead9d2b862db07d5042b0bd735a4858023fdffe4ffec02",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-015.md",
+      "sha256": "756fba6a078f7b05aeaafa3aebd7b393b6ccbf6368db2fd451f1842ed3dcf7f3",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-016.md",
+      "sha256": "01d98d29f21d04456c31518604232af832874fc0462bec3c76a553d9f041bc7e",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-017.md",
+      "sha256": "6a5b8931fa66c9730beb04a8c4f2dc42d2615cb9598a36b4b705d49917c072d6",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-018.md",
+      "sha256": "889e31719ee8cd2007c813ac20809dd2a50dd5414bf6d0426adbf0dce96d85c5",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-019.md",
+      "sha256": "b2b7915e95cfb00827ce7c3d387285691061d89a93d4351e5721360863d23a3d",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-020.md",
+      "sha256": "0387c7fb1e09a4939549a51df4c4bc41b3951190c5b14517c8e8a622dee9e911",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-021.md",
+      "sha256": "41780956431434c82cccfaddf6854d3eb564aabe660f3ebc75b536d4d6a74c28",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-022.md",
+      "sha256": "4a5d2f65f387fd9e157920a8b137aaf85f2e3690e724406621c818a6eceaf43a",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-023.md",
+      "sha256": "6424ff0640da5c7026144560fa1a64d77b7080f62bceeb6f3066437eb8225bdc",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-024.md",
+      "sha256": "4ce11faf45ac0aa7e0e2a57cae9d558ad78b8fe18704a256c998e4043789646f",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-025.md",
+      "sha256": "fde3b5d107bf7111baa2b88d8f4594641e2a3e617be50993e7547a29c7b30731",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-026.md",
+      "sha256": "21e23c41934cfe466d417d9ca8388f122f25ef2928acfbe4522031317599f884",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-027.md",
+      "sha256": "f488b8c1625f6feaa6d53a87e5e5d8365545573e46eae9214b60c70ea5d47074",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-028.md",
+      "sha256": "41a0fb72145d5a4ac79be60a358d2eafa768084e681ebc9219555977e6814b69",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-029.md",
+      "sha256": "5d0f1525b390dbf267683db9398d889e5697c4396dc8695b5215fb2d0ec3fed9",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-030.md",
+      "sha256": "8d4cb59658b666ebbb4a3bd62f7fbc459914aa2b21fb962eb31a4257e32ce7ad",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-031.md",
+      "sha256": "f1f91a595b85c157d3691b1164fe4207e6536f12ad73136797b400586597aeff",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-032.md",
+      "sha256": "04151417e31fbcba8b463edf1666929b835e498ad4ad96e8a0283fb6444ff694",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-033.md",
+      "sha256": "6dd68799bdbddb1c071e66bebf429f547303f6b763d56b9e6a6b64d763894a7d",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-034.md",
+      "sha256": "1b73bd853f4ea7586eb7a252a72bcbc9aaf1d08f28616f88b71eef869b4f1dd7",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-035.md",
+      "sha256": "3b8176e33b450137ab0e6ea2020d9b359a0535d01c34b124ea7fe7183fa1741e",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-036.md",
+      "sha256": "58865609bba34cd9a829c383e5063076d9e353165a35566d24aea6b21ff80904",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-037.md",
+      "sha256": "34d9ec0ce9dd7709236e5886536f523adf7f1111b423a971b8f8c1d0f7662383",
+      "mode": 420
+    },
+    {
+      "path": "docs/adr/ADR-038.md",
+      "sha256": "ff73387dff6f8de30393620b4d46348822d80eb4c1ddc7ad70d28f622007b684",
+      "mode": 420
+    },
+    {
+      "path": "docs/history/ARCHAEOLOGY.md",
+      "sha256": "6ba44cab73da9032b4cbf67432bf3fd3ee91c9552637c9a07d930c08d65229b1",
+      "mode": 420
+    },
+    {
+      "path": "docs/history/DEVELOPMENT_TIMELINE.md",
+      "mode": 420,
+      "sha256": "90de2fc7d7df86c69fdbbfd942f062ff0492e01a6dbcbe07b4d4c4948f1dfaee"
+    },
+    {
+      "path": "docs/history/DONORS.md",
+      "sha256": "c9593d25efea836f3ef680e3eaf7401da5abfcb9b350aa3c1bac82ad42f61415",
+      "mode": 420
+    },
+    {
+      "path": "docs/history/GENEALOGY.md",
+      "sha256": "c2400a28b05cea69a6f95e869c5143af67f56b3e203e616e6206e5dabec2b7fb",
+      "mode": 420
+    },
+    {
+      "path": "docs/history/README.md",
+      "sha256": "325a1fa10c27e09c99de589744e6e49267fcb115de3264087d4d2964745a6356",
+      "mode": 420
+    },
+    {
+      "path": "docs/history/audits/APPLICATION_WORKLOADS.md",
+      "mode": 420,
+      "sha256": "8774748206f074aed0c1f30352ae55f2a127a8fa39ab020ccd2cbbb7dd7b672d"
+    },
+    {
+      "path": "docs/history/audits/ARCHAEOLOGICAL_REFACTORING.md",
+      "sha256": "8186e149ff887793eef6b9f2a8f6fd01a2fafd299de6edb0b870ac905e733a38",
+      "mode": 420
+    },
+    {
+      "path": "docs/history/audits/CAMILA_FRAMEWORK_CRUD_API.md",
+      "mode": 420,
+      "sha256": "5a075a75330b133861a682ab6b766b10c228c46bab6177218dbe65cbfd8829f1"
+    },
+    {
+      "path": "docs/history/audits/ORDERED_INDEX_AND_DEVELOPMENT.md",
+      "mode": 420,
+      "sha256": "15c2ff20d9101425721316c7082016b04efaa7d6b3c3b8b85120cc725612f0f0"
+    },
+    {
+      "path": "docs/history/audits/SQL_BASELINE.md",
+      "mode": 420,
+      "sha256": "f39881ed55047af438d88a6d8365cc74652f7a12b37b66b0efb746142a3da7da"
+    },
+    {
+      "path": "docs/history/m5-reuse-metrics.json",
+      "sha256": "09b2a0bfe985105d2569e508a234efb133253a73c3583f8c639f71755582bb7c",
+      "mode": 420
+    },
+    {
+      "path": "docs/history/milestones/M0-acquisition.md",
+      "sha256": "52fcb0b4615cd09fd48beb96a0986efee30f7f6c2c49dd8d0ce4212d5ff93f55",
+      "mode": 420
+    },
+    {
+      "path": "docs/history/milestones/M0-cross-language.md",
+      "sha256": "a53b49c30e92251a0ae9f412f3b5fd650c05de959136b8652322050ecd34eca5",
+      "mode": 420
+    },
+    {
+      "path": "docs/history/milestones/M0-storage-abstraction.md",
+      "sha256": "ad60997efce2b5e63e2065a6c344c74107e973e61243aa2b9bed43fc8409f1c0",
+      "mode": 420
+    },
+    {
+      "path": "docs/history/milestones/M0.md",
+      "sha256": "d83e627b52c8b59b12c4740d66aef80c57a95a81d035ed85f4eb1e74cc4816f0",
+      "mode": 420
+    },
+    {
+      "path": "docs/history/milestones/M11.7.md",
+      "sha256": "f98378f00937820b098f4a1e3e14809e60080aa0d452e6d7410832ad228d42d2",
+      "mode": 420
+    },
+    {
+      "path": "docs/history/milestones/M12.5.md",
+      "sha256": "d58769ff950165cfb9d4624bcebbd798093e37a750b89ab1a17211130cec45f9",
+      "mode": 420
+    },
+    {
+      "path": "docs/history/milestones/M7.1c.md",
+      "sha256": "23872d8a6697a3f407e15d3113a8816b8552b292321f19c3feab0357a4bc4e2e",
+      "mode": 420
+    },
+    {
+      "path": "docs/history/milestones/M7.1d.md",
+      "sha256": "a0efb05d02a6c7b23abc977dfcf3d40787ccfc00bdd72c1ebaab148ef8f14eb2",
+      "mode": 420
+    },
+    {
+      "path": "drivers/adodb/PosqlPagination.php",
+      "sha256": "9be0f023dd3a6f4db36211f5322af5e34f4be4325daaf77129e0c3c7f46dca1a",
+      "mode": 420
+    },
+    {
+      "path": "drivers/adodb/SchemaXml.php",
+      "sha256": "4e52c44a0c0700a0fc812c17456a3e59643ec14c9efeabef851c70715ba03752",
+      "mode": 420
+    },
+    {
+      "path": "drivers/adodb/TypeMap.php",
+      "sha256": "530dd85d03b0fd52b6c396540634cadd5807406515cfa8e7a253cd7a1c563006",
+      "mode": 420
+    },
+    {
+      "path": "drivers/adodb/adodb-grugletdb.inc.php",
+      "sha256": "5f053fc0234a9e514074f4287f9ad0fa016cc1755e36a12b012d49cf45e918eb",
+      "mode": 420
+    },
+    {
+      "path": "drivers/adodb/datadict-grugletdb.inc.php",
+      "sha256": "739a8b4eab5da0dc3ddf4a4beff49e5b5a480007ea93fc76044331166923b646",
+      "mode": 420
+    },
+    {
+      "path": "drivers/adodb/register.php",
+      "sha256": "0e4e2d8aca87a8063779c29e005045ebfb1ff0176f7238b7fedbbadbbcdd8038",
+      "mode": 420
+    },
+    {
+      "path": "examples/adodb.php",
+      "sha256": "7c1f78b47999198d79119aa8c2c48edd20ab8db4868adf190bac2ab588c61822",
+      "mode": 420
+    },
+    {
+      "path": "examples/encrypted.php",
+      "sha256": "09f654bdba4e7eb4a0fcf82e78e0c5e926abc12c3a86f938777403cd428ad448",
+      "mode": 420
+    },
+    {
+      "path": "examples/quickstart.php",
+      "sha256": "791800561a1928f35c80abd20038a165178a29ab95a8fb6100610135451f9a31",
+      "mode": 420
+    },
+    {
+      "path": "examples/sql.php",
+      "sha256": "951b87a6b3241c04f75d6e0f1a412e564543f2e385d46114f0f3f02f50c4150c",
+      "mode": 420
+    },
+    {
+      "path": "experimental/README.md",
+      "sha256": "ef98231d50b292f0b9c6d5cec009d991967ed266b64f04d3cbd2fb79027cc3f8",
+      "mode": 420
+    },
+    {
+      "path": "experimental/bin/kms-key.php",
+      "sha256": "cd3cd643543963ee6f9429b84781057f22e84ac3d1b353de77d418ca5f5173d5",
+      "mode": 420
+    },
+    {
+      "path": "experimental/bin/s3-gc-probe.php",
+      "sha256": "ec26869e8530393a307a7893d9dc5a9a4b4718ab1e08424f5f3327bf3b822685",
+      "mode": 420
+    },
+    {
+      "path": "experimental/bin/s3-gc.php",
+      "sha256": "e6607893714ddcfe6a4a9cef6ae5b37c68c74a5de71033d0366ee95879130efb",
+      "mode": 420
+    },
+    {
+      "path": "experimental/bin/s3-lifecycle.php",
+      "sha256": "58deebc373f947cc90528be427e8b50feb4e110168ce896b7f4b0328a3fb2e3a",
+      "mode": 420
+    },
+    {
+      "path": "experimental/bin/s3-portable-backup.php",
+      "sha256": "fb76b30067bfceef7ba7765c190ef106e4ed04ec64059db76259201c16b79ec3",
+      "mode": 420
+    },
+    {
+      "path": "experimental/bin/s3-queue.php",
+      "sha256": "fae817ef963d5a482276e590ec00a726e99f0817e15189575e71b920c552a7ce",
+      "mode": 420
+    },
+    {
+      "path": "experimental/bin/s3-recovery-witness.php",
+      "sha256": "884367bf63c3148c62602109db2dfae5e7ec84c6cd66a37329515498b4398bb5",
+      "mode": 420
+    },
+    {
+      "path": "experimental/bin/s3-smoke.php",
+      "sha256": "9601c613da52018d72d27aee109523c85b034df22df48b68f63ab823d9f2e408",
+      "mode": 420
+    },
+    {
+      "path": "experimental/distributed.php",
+      "sha256": "2876ff45b004afc3841cb06640664f8b525b54eb1850a343f5a8f12483c4fdcb",
+      "mode": 420
+    },
+    {
+      "path": "experimental/docs/ADAPTIVE_GROUP_COMMIT.md",
+      "sha256": "61f6a88e71a0c28eda08a066158335c02597b0a7771d97bd90424a394d7948b9",
+      "mode": 420
+    },
+    {
+      "path": "experimental/docs/ADAPTIVE_POLLING.md",
+      "sha256": "0b61d75e5f54090aedebe6e8f93a72319214acce6ca9911f5b5f19dcadfb1d99",
+      "mode": 420
+    },
+    {
+      "path": "experimental/docs/API.md",
+      "sha256": "06d35c7953796a4941dddd3ff6ae289c33090da09fb631e90054351936c9335c",
+      "mode": 420
+    },
+    {
+      "path": "experimental/docs/CLOUD_QUALIFICATION.md",
+      "sha256": "1c2a0bdd4d0b2c72dd918a1a0a7ce17fd69070951b55503185218fc652ac9f0b",
+      "mode": 420
+    },
+    {
+      "path": "experimental/docs/CONTROL_CONTENTION.md",
+      "sha256": "70fe5729241c35af6cd9465c800af119049ca72e9855db7dd2dbddfb4aaaa469",
+      "mode": 420
+    },
+    {
+      "path": "experimental/docs/ENDURANCE_QUALIFICATION.md",
+      "sha256": "c16b9f46a01c423a37a016fdfbda76e5accb8e4152fb1885b633108391a959b4",
+      "mode": 420
+    },
+    {
+      "path": "experimental/docs/NFS_EFS_LAB.md",
+      "sha256": "fdba387a146bcbdfa1fc8a2536f16073aeaa39a7b02c5120329e0eaffa4fafa2",
+      "mode": 420
+    },
+    {
+      "path": "experimental/docs/NFS_QUALIFICATION.md",
+      "sha256": "8e904a50eae944a1a4c78b443c29582e7442ace893c9887e26fa784eec4cce94",
+      "mode": 420
+    },
+    {
+      "path": "experimental/docs/OBJECT_STORAGE_QUALIFICATION.md",
+      "sha256": "60325aa11ccb5a6dfc28fcc15ce393a57c525555c57c23765bc66bb51e8f475e",
+      "mode": 420
+    },
+    {
+      "path": "experimental/docs/OPERATIONS.md",
+      "sha256": "5ec4dd3802bdbd9963274f699dcfa5b3915965d93bce4a0bdd3c7d027baa607c",
+      "mode": 420
+    },
+    {
+      "path": "experimental/docs/PORTABLE_BACKUP.md",
+      "sha256": "6d7413d50d50ef790f4a0cb7e8cf97d22c1b160998491b44fc94dac8bf61243c",
+      "mode": 420
+    },
+    {
+      "path": "experimental/docs/RECEIPT_CLEANUP.md",
+      "sha256": "1d48ee0fa393454a864073adb1d6f8a6b510b67a93a6c2d181dd0b7ef97c7ec9",
+      "mode": 420
+    },
+    {
+      "path": "experimental/docs/RECOVERY_WITNESS.md",
+      "sha256": "d41b6fb0b9b1d14e877b2b6bb5dd65b4dbfa21421a39210e6cd170bbe0846f3d",
+      "mode": 420
+    },
+    {
+      "path": "experimental/docs/REMOTE_ADMISSION.md",
+      "sha256": "3e1e8cddf012afad908e499ac88726bc6fe3fe4b24df2c720558c0d89a6c3ce3",
+      "mode": 420
+    },
+    {
+      "path": "experimental/docs/REMOTE_GC_V9.md",
+      "sha256": "56ca3bb71748cd249e8ae52817de96ca02fb0f9b1b670a383f3120476622fedd",
+      "mode": 420
+    },
+    {
+      "path": "experimental/docs/REMOTE_LIFECYCLE.md",
+      "sha256": "a3bfa8afb37c8baa2995f55343b8019d515c64b44923936d542f0e23155357f4",
+      "mode": 420
+    },
+    {
+      "path": "experimental/docs/REQUEST_AMPLIFICATION.md",
+      "sha256": "4a8c5e7a4646c0672b1a410736ada0a368018c3e2eba96e5b6eeaef5ac30556c",
+      "mode": 420
+    },
+    {
+      "path": "experimental/docs/S3_MINIO_LAB.md",
+      "sha256": "559da371d1d337a096f44bbd350910bdd67b065152a2a77596f5a8767bb73beb",
+      "mode": 420
+    },
+    {
+      "path": "experimental/examples/s3.php",
+      "sha256": "373e01cf41273282ed33d85adf5de1c656e03de1dc23cb9e56aae28729f0150f",
+      "mode": 420
+    },
+    {
+      "path": "experimental/src/AwsCloud.php",
+      "sha256": "66004e5c4e8a949e38d4bccaacf4fb1b74c1be09b65904aa9ea836946a1f6f9f",
+      "mode": 420
+    },
+    {
+      "path": "experimental/src/DistributedControl.php",
+      "sha256": "4cb892077d9106d0fa0b907606cd1b9adb234b4e366cbef8ed0d450adbe00f42",
+      "mode": 420
+    },
+    {
+      "path": "experimental/src/DistributedQueue.php",
+      "sha256": "fb2f2b6d042615ac62bf6fe27f61842c9010af1fa7278d4eb748c392d728fb97",
+      "mode": 420
+    },
+    {
+      "path": "experimental/src/PortableBackup.php",
+      "sha256": "7baca32728df41b5cd41208b2065edcf1ea6ab2ffd73a89f82be63e27a909493",
+      "mode": 420
+    },
+    {
+      "path": "experimental/src/RecoveryWitness.php",
+      "sha256": "a68ebc3578927ac484db52358338f09cfe7052423cfad80d4ac15261f6fd5563",
+      "mode": 420
+    },
+    {
+      "path": "experimental/src/RemoteGarbageCollector.php",
+      "sha256": "e51cf07de300d105432c2c7ace16d20fa98b4128c96391d4d8c1814b0358cbdb",
+      "mode": 420
+    },
+    {
+      "path": "experimental/src/S3Signer.php",
+      "sha256": "d2c5e9073b85a54319f10f334d090e2880f183e0e1e63506d6c969ce4430febf",
+      "mode": 420
+    },
+    {
+      "path": "experimental/src/S3Store.php",
+      "sha256": "8c1160fc2b5714348fd454a23de2c986e2b68d7081924a0e2288de3a8a83fcc9",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/adaptive_polling_client.php",
+      "sha256": "e83007d78572e28245e1b7e0ec53d5beabf0d93a38826109c1802b39cfd7f79b",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/adaptive_polling_loopback.py",
+      "sha256": "22766737f781982edac427f2cdae16cc6c726887b07c104b29ca3647e43ae0b2",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/admission.php",
+      "sha256": "0d489d5f486c0d8526dbdcf5a2b95b5d84bdf87716b46b32bc87e155f1fd5041",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/admission.py",
+      "sha256": "8ac1079442b07df3ce989372f2afe4e4fca7e9a8385e831e5ebe1dc5861c371e",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/adodb_remote.php",
+      "sha256": "77dba01e760de55fcab96f405099154c8d43d6b1f9685b204e1a961d7fc56e9d",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/adodb_remote.py",
+      "sha256": "d08e0ec62deacc760fd1ba7ade32a84f2a3e48b32cafbe8816a16d9986973f07",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/adodb_remote_queue.php",
+      "sha256": "588e05acc0764e280caa6a07847039c758f9a3639b4d54864e346a13f7b6d73b",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/adodb_remote_queue.py",
+      "sha256": "a955bca16d6349dbab87ac6e54791b9a717df4d6ebbef30dbcabb32fad87c4c4",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/aws_cloud.php",
+      "sha256": "29fc2d8aa6fe1a4fc64ec41f92c4e989584f69bb410621c3a3641bd8202e54f9",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/aws_cloud.py",
+      "sha256": "aaa96fcc920541d30737bb74a72c2ac7bf3cda34a6cccbca69a3989e51f5c7c3",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/contention_client.php",
+      "sha256": "97adced03fadc56fd9c8e9990b577c3650eb227bc4b0d78bd6d565c157eb022b",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/contention_loopback.py",
+      "sha256": "a5c51b550b0f58ef796adb43e9c5b3a36ecdbf94367654c566c48066e5c54786",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/control_fuzz.php",
+      "sha256": "0b9ef6c5cfc27970c0b6c8175836fbac1218f1d355b406622b756acc7ebd405c",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/coordination_sql.py",
+      "sha256": "1c6770ac8e82135dbd4e37b787194ff911a6b0a0c6d129e2e3be191f989453ef",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/endurance.py",
+      "sha256": "6ebb424dd95361a6dfedb9693d9a94f63bb92b255f8e6a139cf46a02bbfe484a",
+      "mode": 493
+    },
+    {
+      "path": "experimental/tests/endurance_replay.py",
+      "sha256": "de2b155a53d7f080f2d505061d98b4b6c7ec9288a8e40ea29fe3d567d9755540",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/endurance_safety.py",
+      "sha256": "e3c09cccd3d3e1b92cefae2136db5f29bb59cfc4c85838d31a4201a7677e847d",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/endurance_worker.php",
+      "sha256": "0863c9f843097b8c1dcf10b29b0f8e346d03c04017c8fcfc9e8cdde796fd1590",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/fencing_client.php",
+      "sha256": "cabc85a7e7b16a9bf7a677a2592f597da89bb0f71d4c6217f8caa66219693502",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/fencing_loopback.py",
+      "sha256": "f9167d2c0183c2c5c6a539728d533faa2244bea611d397623886c68a0f3d9092",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/gc_online_client.php",
+      "sha256": "7e0f8b03683ceaab5c36b14b30e127c9cf8360541897e84036064547a3058d4a",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/gc_online_loopback.py",
+      "sha256": "9c1316303e3da9e54bc796216eba73e9f3d37d890d65471cc4a05b650b8eb6f8",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/lab_static_checks.py",
+      "sha256": "7b507b2270c8a34ac32538871077210051d892f52f055c59c58d038be0b1f579",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/lifecycle_client.php",
+      "sha256": "7f85115218fe93200bf2333e45922c1ab04d8abc9fc4d169fcb618d188a2dcf8",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/lifecycle_loopback.py",
+      "sha256": "db592e26f3f38a5c7efa4673b3dd3e65ae257c10ca5f13785f3a5478bbf21696",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/mock_s3.py",
+      "sha256": "8c6576aeb712c528b0c45c1ab1b13231d2ca189a39c3a2154e9b3beb923df27b",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/nfs_agent.py",
+      "sha256": "410eb7d206c21561c368a8bc3895c899a339fbc2d1c51f7732c787fa4fc18cac",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/nfs_campaign.py",
+      "sha256": "2d1f5530e96ab410ff984f046b6a50281f62aff72b80866ec507e9b7ef0beec5",
+      "mode": 493
+    },
+    {
+      "path": "experimental/tests/nfs_fault_probe.php",
+      "sha256": "4339b21337c7dc452dbaeff6cde851aec5c342427ebc65b62b320d47e59bd9db",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/nfs_faults.php",
+      "sha256": "f88abf2d36200ed1195cbfaf1150fe4d16dfc22188f189483636eb7bd63e3193",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/nfs_faults.py",
+      "sha256": "5ff30bdb0d10ce9a696632d34c2c76174993a1500f170e60fd4b049c4bb498f3",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/nfs_ledger_worker.php",
+      "sha256": "bfe424fd7dc0f05f7bf00c6f6481fd66c2366c974bab56fc5d3405b13e7cd315",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/nfs_preflight.py",
+      "sha256": "d2e4f8dc5f068fa34fbebc8ce2d6d75dd8a417aef5d4427701f3f5dc6b066f73",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/nfs_probe.php",
+      "sha256": "74ec3a97040933d095f674528db08ec56d8d77a8be5182bbeaa156026d81b3aa",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/nfs_qualify.py",
+      "sha256": "f34aa1f87395fc8b427e18af008b3cdcb54c1b47c49df3f8392cfdde7987e057",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/nfs_qualify_faults.py",
+      "sha256": "0bd64e17ccbd9fa4cddcc203b621138fbb92ffaa8c963404edf24b8ab48e1525",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/nfs_semantics.c",
+      "sha256": "c479956f92a6ff9d0644ca23d75cf8a2f6390a651f28cd08c9fd0dbdbc014d37",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/portable_backup_client.php",
+      "sha256": "0cbdd1126b14a99e880024631707aa8a8237c573e4b3d19bb02fb15051d68238",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/portable_backup_loopback.py",
+      "sha256": "0a481c410e7e682fc134d79b43c05647e86583c23538e91d370723e09392799b",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/provider_client.php",
+      "sha256": "3486f19438416f1a9fc802129665b710e5adc97e718c04568bf5521fbfb66f03",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/provider_loopback.py",
+      "sha256": "37155b9047dd8d44c191c180ff11e5a2121e92c6dfa505e2d74125ba28e8d99c",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/provider_qualify.py",
+      "sha256": "a6e705bd2ca8374be73158884a0aa4d6d79893c353ea34bb4f9fcbd78b80ccce",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/receipts_client.php",
+      "sha256": "12baf02deaf7b16c70f254aaac28ef1fc70db52769075463feb47cf95da9e04f",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/receipts_loopback.py",
+      "sha256": "8e848a5f4c178c3fc252566f09a1c355fcd494d4930053aabf91630bf57352ae",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/request_guards.php",
+      "sha256": "9855b55fb49379c533b475bcc03ac9daca71ec49d062f3f259c8f39f3c5a1185",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/request_guards.py",
+      "sha256": "a42dc5cb7083e88a00ee4c021c38e2e5e21abf1c0ae40712eb77924c7db3cd95",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/rollback_client.php",
+      "sha256": "59a3b5e3e2bfb8ea02cb9cb799646a6b384dbf49bee121c7330e4b0bf2f39413",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/rollback_loopback.py",
+      "sha256": "c6d5cd482c1191f455565e152c617f391c150e67d1386ad6ee768edba46310d6",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/s3_endpoint.php",
+      "sha256": "ee06e7bea11667f0fe081d68811c477faff3b0313f645e2d02d180c8e9d682f5",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/s3_endpoint_loopback.py",
+      "sha256": "f8ad8e5b6049158e1d29d3669b707c402d2cc2d0027bb398a1c4e1f4db9e03ce",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/s3_probe.php",
+      "sha256": "6a670dce5dbc9869148e76a93f9eabb180427b3513f98f6ebe099042899e2417",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/s3_qualify.py",
+      "sha256": "9acde29d66bc1bf4519bfc3d26bd2e4e8b0d969f8feff61059e4f2e3ea5479f7",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/s3_safety.py",
+      "sha256": "8feb137ca19c035bd7374837ff37ed8f1e531c780ab7a8bdb1d360ea3d8c25dd",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/s3_smoke_loopback.py",
+      "sha256": "465839384296f7cf66c0e774c04fd2cbeb65d62dfa511602c6a773774dab06b4",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/s3_sql_runner.php",
+      "sha256": "18e0da5a94ec48eed02c99bde7e52d35380306bd09bb0e6322f33f3b43f46e52",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/s3_workload.php",
+      "sha256": "9f3ceb213dbc291b3fd62931b9508ced095fafda2bf2a3ad96217c3711a7d81b",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/write_queue.php",
+      "sha256": "3f17770c79668eeb4b2cb6ceacfa3e561e41961a8c7cfc5038df7c6e4c83757e",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/write_queue.py",
+      "sha256": "dffc7cca76b12301a4df3eb47b2075fcda0fd12bd3d4fceb84cbe27ca9aa4e12",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/write_queue_benchmark.py",
+      "sha256": "dba00eab873d50c0678aaf88c9fd5679df8a430d2fea97c3bab35f9070492c1b",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/write_queue_cli.py",
+      "sha256": "019ba08481b03bcf8858fcc54e4bf63a3bc414b6c8ad518109f65cee98ab418d",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tests/write_queue_sql.py",
+      "sha256": "709c96760372ce0025f15cddf437d81e4a758382fda23609f88e89e554123b48",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tools/nfs-lab/mount-lab.sh",
+      "sha256": "8a8710cbc9ecf508862b858c3a18ef6bfc170075f4b27c82bf04e1bf846b397a",
+      "mode": 493
+    },
+    {
+      "path": "experimental/tools/nfs-lab/terraform/client.sh",
+      "sha256": "f62b7bfd4659057aee9ee0c6a3f3a2412967096e5bb3decbc029c8eb1385eaa0",
+      "mode": 493
+    },
+    {
+      "path": "experimental/tools/nfs-lab/terraform/main.tf.json",
+      "sha256": "516d6648df2b7c7a93e80cd234ac8d46444d92d8f7bd6a8432266892921d9770",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tools/nfs-lab/terraform/nfs-server.sh",
+      "sha256": "71740da8d70d745110a3be09ed5eeae7e640e7a7f36e8f301780d229440e33b3",
+      "mode": 493
+    },
+    {
+      "path": "experimental/tools/s3-gc-inventory.py",
+      "sha256": "7c9d92b9277ec247ad6f0b1a644e7dc152a6ffffe6588dba9f0643b541ca27b0",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tools/s3-lab/minio-compose.yaml",
+      "sha256": "c2c7ff09e72202a2b70772aa6947694c896e8fa4748d6f612aa9668bd2336323",
+      "mode": 420
+    },
+    {
+      "path": "experimental/tools/s3-lab/minio-start.sh",
+      "sha256": "35338ac71ba163ed01b24e98cd1d72b22c5554c34a74258168f47ac80cdd904c",
+      "mode": 493
+    },
+    {
+      "path": "experimental/tools/s3-lab/terraform/main.tf.json",
+      "sha256": "d815afb5cbee9f2acd46a32302a47ccbfa756523d65a41fa3733712cc90fc235",
+      "mode": 420
+    },
+    {
+      "path": "licenses/BoltDB-MIT.txt",
+      "sha256": "c15d721c37e277a11584547de6d618541501f7aa10c4e32a945a4f9ff36cb0f6",
+      "mode": 420
+    },
+    {
+      "path": "licenses/JDBM3-Apache-2.0.html",
+      "sha256": "904caa501dd16f6326b70b7bf47f567fb2c69891879e986300014000a1d36508",
+      "mode": 420
+    },
+    {
+      "path": "licenses/Posql-MIT.txt",
+      "sha256": "15977ee1bfe6360862a3c5750bee02b1521116b92727cab74300e5fd3fe18f56",
+      "mode": 420
+    },
+    {
+      "path": "licenses/SQLite-public-domain.txt",
+      "sha256": "9c6479123f32a1ed50d9a0af203dfe8972e65035b0cdeef436b5f8d0924517fe",
+      "mode": 420
+    },
+    {
+      "path": "licenses/SlateDB-Apache-2.0.txt",
+      "sha256": "002e10992711d002a5edb5516006a3fa95dd133ab075d634670bc30d4fc024e1",
+      "mode": 420
+    },
+    {
+      "path": "licenses/rqlite-sql-MIT.txt",
+      "sha256": "30364cd71656839f9bddeebc791e4eba6ef87b31fe7eb25371baee380f2b62ea",
+      "mode": 420
+    },
+    {
+      "path": "licenses/simple-s3-MIT.txt",
+      "sha256": "621be583294945c581fa965ca4de32f7424235e19d0293dd7aaff55c0d69350d",
+      "mode": 420
+    },
+    {
+      "path": "python/README.md",
+      "sha256": "4acd86b3bcd7be8959d7fd1b35620df313d46d057ef45b354c58b2998d186d2f",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/advancedselect.py",
+      "sha256": "e1e2a45df446166b8b3bf98107186e3c2ccedf2ce7cdc630dfac29ad8ba86ac5",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/catalog.py",
+      "sha256": "dbd17b9865d6ded65f035f1279d834b544e680972c6d416c062dc0d359bac91f",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/codec.py",
+      "sha256": "35f8818143d564fc70c2fdfe218ec970e905a05e27aeaab3239ff8b7af0189fe",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/connection.py",
+      "sha256": "28a45a1aad758f40923dc8a5ee7add6bfda0dac7d37b2884a4700611d1a9ea47",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/connection_run.py",
+      "sha256": "d9eac9f16feee875888ecbf0f387ffd0ad98397b0aa0957227258692426e65a2",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/constraints.py",
+      "sha256": "70eedccd0ff76feeb5793ce94a08377968383cb9f5d412c7b51b04e49c8cd726",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/evaluator.py",
+      "sha256": "1b3d96165aaea46a11681b49c73130358bf3285394d841cb986a508738b82b06",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/extended.py",
+      "sha256": "dc6d263682d38ae0d241fe2d54b4124fce946d12123eed532dc0e1d66d3b7605",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/functions.py",
+      "sha256": "07dde086d87879d37da46991a508338069e91e075701a77f71023ef481ead7f5",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/lexer.py",
+      "sha256": "5319e8df81bf4f29fb7e29a37fe51c24d4048bc8cd909fb2f9f53dc3b6eb33a1",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/orderedkey.py",
+      "sha256": "5953058dd1b3ec044f58d04be4770b357c680f81a549f02a7831e9cbb503edbe",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/parser.py",
+      "sha256": "54e038fe47b3cefd5949402bbf414bc440c7a02ce5dcde936ba4765f0a763ccd",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/plannerstatistics.py",
+      "sha256": "1429abf67c95651658274dcac7fbc7751796b5c585a7fd88f23d01c7173699b3",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/printf.py",
+      "sha256": "477845a365dde8d1ab69e98f0e6c042b7c673b87f7cce2831edd7e4dcaa160c8",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/queries.py",
+      "sha256": "a6cd5a76f9f6db3f03ddd0c2c11505b6beca7a25d51d88d11a17febf83db7d62",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/result.py",
+      "sha256": "528350e5ed0cc68a8f9ed4dcf04fc39581a0bd5e96f417544da37bc86c73897d",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/semantic_profile.py",
+      "sha256": "2b5665c1a36d2f85b3ce1585eccea40b434915f2eeca941c5aebce2f2a6d1f9b",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/sequencetable.py",
+      "sha256": "360db7f30f25eddb9ffc5528b28e2cb30dcb44c7ec8d7bca54c64030245a5f26",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/sqldate.py",
+      "sha256": "ebdca4911f91df9d3170ab8729a6393d09c8994410b61107457e0dc18f5172c8",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/statementir.py",
+      "sha256": "f51562602936d5e25743e078b9fd8b380d8ff433ed12b062a487da4e63d62008",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/strs.py",
+      "sha256": "6499b0ea0aec1608dd1ebce38f1e1984c4cfd0099fea028bcb2d8bacc69414ce",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/topn.py",
+      "sha256": "7e8859bebc8177ab6074c26cc5af4f35b0beef9600b8b5241aef6b5fe777649f",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/txn.py",
+      "sha256": "4b09f071e73df9601987087cba8274b874c345fa110782ceeacc63655960fd15",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/values.py",
+      "sha256": "7c9c87c5f8ce4dd957780b7aa712b61eee829e15529864ba635e1960479d582e",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/sql/views.py",
+      "sha256": "e7a822482cf1a1d4286fcac39ef0b86acf134b48b9a0cc83242a236efedaa127",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/storage/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/storage/canonical_json.py",
+      "sha256": "cadea596e373a55f11667d6d638518b3ff4ba249df6cb920486304f14d33975b",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/storage/encryption.py",
+      "sha256": "57a8b7c7407ac0b7353dec47f6a49ee764ab378b847a4e83d1cbbab8b967f7a7",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/storage/reader.py",
+      "sha256": "8f76e3aa4c7c399f8b921956e29986aac85050348c99385c54dd7194d3f55232",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/storage/s3.py",
+      "sha256": "d56cc6b4276191689f52816956b0164f3234c7892217d47ca064fba9dc3946b6",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/storage/sqlreader.py",
+      "sha256": "61c4a261591a2f0ef2996f73a00fc9e13e197aed900502db0d42cdd5d800223c",
+      "mode": 420
+    },
+    {
+      "path": "python/grugletdb/storage/writer.py",
+      "sha256": "bb5520ddf615d85c3a97da94b8c148bb81843d8961a1c17d864c4291e2f1f4ca",
+      "mode": 420
+    },
+    {
+      "path": "python/pyproject.toml",
+      "sha256": "98fac5bbf5a30721634edfcccb2615aa290c12ea534d14a626def9aaeb149148",
+      "mode": 420
+    },
+    {
+      "path": "reference/README.md",
+      "sha256": "f037eae1ca0fbe7f23046a9eccc833c0807db40d1ce8b839cdaa620d67008359",
+      "mode": 420
+    },
+    {
+      "path": "reference/bolt/LICENSE",
+      "sha256": "c15d721c37e277a11584547de6d618541501f7aa10c4e32a945a4f9ff36cb0f6",
+      "mode": 420
+    },
+    {
+      "path": "reference/bolt/db.go",
+      "sha256": "acfcf7fb2692489b6727cc031946ce83c88c512ff1539f6414a87d1e8f0b07ac",
+      "mode": 420
+    },
+    {
+      "path": "reference/bolt/tx.go",
+      "sha256": "f1161e7a4e5f53e61d2db4a416568d1cbd575b10bcc8916df8a2b79cca15b93a",
+      "mode": 420
+    },
+    {
+      "path": "reference/cross-language-manifest.json",
+      "sha256": "092a71f47c086aa84112ea3f9b6b53b71a2552531039e741bfea7389c00469d7",
+      "mode": 420
+    },
+    {
+      "path": "reference/hctree/test/hct_conflict1.test",
+      "sha256": "369433439f1938e4fa5b9d36cddc34608457ca5c50c0a55e4e731d14c45d6b00",
+      "mode": 420
+    },
+    {
+      "path": "reference/hctree/test/hct_conflict2.test",
+      "sha256": "fffe912b252d3574c6ca4895371e94bc64bf44d569b990d6ca95a7a37d810916",
+      "mode": 420
+    },
+    {
+      "path": "reference/jdbm3/pom.xml",
+      "sha256": "5c76b3f95dec349a31a939e5b6ecec5f9e0b30815c2b0ef396d3ee6828c6726f",
+      "mode": 420
+    },
+    {
+      "path": "reference/jdbm3/src/main/java/org/apache/jdbm/DBCacheMRU.java",
+      "sha256": "8e646361e71a7473504f545dd8f8a73ee4c50f32f58e4bca7bd114c87acae559",
+      "mode": 420
+    },
+    {
+      "path": "reference/jdbm3/src/test/java/org/apache/jdbm/DBCacheMRUTest.java",
+      "sha256": "5868647175607e49aac0cd229af933a394f2f5960e394c2ddfedc1dfe85dc608",
+      "mode": 420
+    },
+    {
+      "path": "reference/manifest.json",
+      "sha256": "28a90f4ffa0448ce9630d712b525648865654e52e6347c170b680bb3cf1c24a3",
+      "mode": 420
+    },
+    {
+      "path": "reference/posql/LICENSE-MIT",
+      "sha256": "15977ee1bfe6360862a3c5750bee02b1521116b92727cab74300e5fd3fe18f56",
+      "mode": 420
+    },
+    {
+      "path": "reference/posql/PEAR/DB/posql.php",
+      "sha256": "8b1dc5a85b9e8109ebc16f9c339d7cf6a98818590e1eaf31525e3dcc4f73cfba",
+      "mode": 420
+    },
+    {
+      "path": "reference/posql/README.md",
+      "sha256": "dcd19cc5819bd1e6e0c9462c62124e70efd82da73cb8a42726b4af52a3be63eb",
+      "mode": 420
+    },
+    {
+      "path": "reference/posql/src/method.php",
+      "sha256": "2892af38105fba6a4b96ed3774e4763a2c2d38d7e0c5099335da240043f9292d",
+      "mode": 420
+    },
+    {
+      "path": "reference/provenance.json",
+      "sha256": "5f435a3739bb025c93c909df8d209aabb176febc0273296052d19d4ff50940e1",
+      "mode": 420
+    },
+    {
+      "path": "reference/rqlite-sql/LICENSE",
+      "sha256": "30364cd71656839f9bddeebc791e4eba6ef87b31fe7eb25371baee380f2b62ea",
+      "mode": 420
+    },
+    {
+      "path": "reference/rqlite-sql/parser.go",
+      "sha256": "7acda413f4b0239dbeb37632d75ac7683165c23d5fd85c1fb5592a1189a6d8e8",
+      "mode": 420
+    },
+    {
+      "path": "reference/rqlite-sql/scanner.go",
+      "sha256": "79d75984469b5414290ec14d872fe99a36082fe33a3858443e7d9798b1d9ec56",
+      "mode": 420
+    },
+    {
+      "path": "reference/rqlite-sql/scanner_test.go",
+      "sha256": "eea70488e78feb7dd5bc06edf3f1448e222101cbf96211ef74c2458ca2a1c62f",
+      "mode": 420
+    },
+    {
+      "path": "reference/rqlite-sql/token.go",
+      "sha256": "1f569d252594af54a4d4966dc2f5cb5fbce8c9378d1ebe89039afb12ddcc4acb",
+      "mode": 420
+    },
+    {
+      "path": "reference/simple-s3/LICENSE",
+      "sha256": "621be583294945c581fa965ca4de32f7424235e19d0293dd7aaff55c0d69350d",
+      "mode": 420
+    },
+    {
+      "path": "reference/simple-s3/src/SimpleS3.php",
+      "sha256": "40ed27d4714ed287dec3b4e7c3eb6687a5692af327fb5259646f027ba4134025",
+      "mode": 420
+    },
+    {
+      "path": "reference/slatedb/LICENSE",
+      "sha256": "002e10992711d002a5edb5516006a3fa95dd133ab075d634670bc30d4fc024e1",
+      "mode": 420
+    },
+    {
+      "path": "reference/slatedb/rfcs/0026-garbage-collector-boundary.md",
+      "sha256": "317e1f86cff02751e90136fbf6d53dba001a585c91e8026a810f0655f80eaf7c",
+      "mode": 420
+    },
+    {
+      "path": "reference/slatedb/schemas/manifest.fbs",
+      "sha256": "aac86064ea72bbc3822c3ef2e0a34b142a14c2dc8d72a91927569801836d4d33",
+      "mode": 420
+    },
+    {
+      "path": "reference/slatedb/slatedb-txn-obj/src/lib.rs",
+      "sha256": "6e670d31bc77b510e86713e508d490e1e109512a27a8d0657f12e531144d1444",
+      "mode": 420
+    },
+    {
+      "path": "reference/slatedb/slatedb/src/block_cache_policy.rs",
+      "sha256": "603c9433b5cfd70279753705efe302269a8276547f8876b1e13ade12cdf7d07e",
+      "mode": 420
+    },
+    {
+      "path": "reference/slatedb/slatedb/src/checkpoint.rs",
+      "sha256": "58fb562b6742e16b6e6fed1634c8e2d8b21f73bd833c63ce809f605bb00e7d5f",
+      "mode": 420
+    },
+    {
+      "path": "reference/slatedb/slatedb/src/db_cache/foyer_hybrid.rs",
+      "sha256": "fee8b0f99ed3ef1d7133345d9482c8ef02d151bd8d637fa2c73797ab73abee93",
+      "mode": 420
+    },
+    {
+      "path": "reference/slatedb/slatedb/src/format/block.rs",
+      "sha256": "dd8aae1edb4cdc804110601c7db4bc259ccc1bd5e7fd9a7212b8ed2b7fb3fe7e",
+      "mode": 420
+    },
+    {
+      "path": "reference/slatedb/slatedb/src/format/sst.rs",
+      "sha256": "d84aeb5d23f70c2060265273674c3d8c275044f5a3d156aed8cd4bdc59bf274c",
+      "mode": 420
+    },
+    {
+      "path": "reference/slatedb/slatedb/src/garbage_collector/compacted_gc.rs",
+      "sha256": "f3f1ab424bd35cc764d66edb34fc3f68cd7bfe5b1b3c4e4bf380f3ab77eb0215",
+      "mode": 420
+    },
+    {
+      "path": "reference/slatedb/slatedb/src/garbage_collector/manifest_gc.rs",
+      "sha256": "b82d4e52206255c3e3028950f474f280a6231617f2b47b10de52f4e08fead5d1",
+      "mode": 420
+    },
+    {
+      "path": "reference/slatedb/slatedb/src/manifest/mod.rs",
+      "sha256": "1e604474fb9d00b64d6c860f850d1892a66f07fe521c18f664baeea71adf03a3",
+      "mode": 420
+    },
+    {
+      "path": "reference/slatedb/slatedb/src/manifest/store.rs",
+      "sha256": "4782a7eb40d8e3c6814927073d3e4859673189022437f27a8267478b17bbc6cd",
+      "mode": 420
+    },
+    {
+      "path": "reference/slatedb/slatedb/src/size_tiered_compaction.rs",
+      "sha256": "0fa32d6c968eb2cf85f0f2f874d6d0e2c46f178eed02b71b63ce0535ba28081c",
+      "mode": 420
+    },
+    {
+      "path": "reference/slatedb/slatedb/src/sst_io.rs",
+      "sha256": "86b3a599fa8209a83afca6444c618d678c2c53804fda8692dea5f8f5b1495c45",
+      "mode": 420
+    },
+    {
+      "path": "reference/slatedb/slatedb/src/wal/slatedb/resource_limiter.rs",
+      "sha256": "4c312949a42787a7d448d74f2a82389f53644dcca6d234599cad2b97263e0ecd",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/LICENSE.md",
+      "sha256": "9c6479123f32a1ed50d9a0af203dfe8972e65035b0cdeef436b5f8d0924517fe",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/manifest.uuid",
+      "sha256": "200c17d103714bebc72cafea39868b9e2dc660943eceb7348b5e214973c2007b",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/src/analyze.c",
+      "sha256": "ec048020cefd2916346482effc8d967688b75951f1ef33952785b31a2c576e05",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/src/build.c",
+      "sha256": "4a39fee8e9c831218ae44c9122770a423610505497ed6d40ae9289b67305abb9",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/src/date.c",
+      "sha256": "609def05f82dcc8e945a5524df1d0c9bbc52159ead8c44bb71602879548a6b01",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/src/func.c",
+      "sha256": "df6fdcb98c62d5c380b59b5251fa6b8eb7fcd96c9239ee7273af8c58d4820901",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/src/pragma.c",
+      "sha256": "1a930d26e80913b18c1d8f04d440b451c2007957c37aaf079f06219d007fc431",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/src/printf.c",
+      "sha256": "d8e5b0782cb30db91f970e27481fce2e8cb75de64dba2748f58a2c9792d817ae",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/src/select.c",
+      "sha256": "e7a58326aafe9a3814c8f72b3a6d05d285a847dcb7ef21769f063e2d8b0e9472",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/src/where.c",
+      "sha256": "7ef061e8cb2d2bcfda2cb7153536f7b47bae055bb6c42e2f7de7e5292e12d991",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/src/whereexpr.c",
+      "sha256": "5805c847e8e39e097d97d950601feb5907981eaa53e7b7b247023f8cb214ab3d",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/test/affinity2.test",
+      "sha256": "c3f6321d014829d3d8efb67697fb2a9c5c36df406abeb3b9f0c4fd0c7eff7637",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/test/alter.test",
+      "sha256": "a3823592ca580e1c7b3437b76f59c1db7afe5bb1f0cb592afa384e16a752a583",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/test/analyze.test",
+      "sha256": "3fcf53f0411a74f73ad39b4ca7fe299098e8f9a01fd797c6e3d9b98007ebfb0e",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/test/check.test",
+      "sha256": "91d02971b9b5ca83756b18b79b1c4ac852ff1221e42e26ddcd57e54cc9fbe2cb",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/test/date.test",
+      "sha256": "062253d5d752698aa3a6047017a4de4cb851f7c21c0597fbf651c61cf5920d65",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/test/eqp.test",
+      "sha256": "33428f54c59278b2a3aedddf0bb93c222b56f27137e014005f16d5b354674a8b",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/test/fkey1.test",
+      "sha256": "fdebaf65c187c226a89b148dab3ba11daf26962e75cea15cae3f74bab1f47dcb",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/test/fkey2.test",
+      "sha256": "64a6f3f0f7f26967bda21657293d41c362baa7493ae958e627036a436834f3af",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/test/fuzz.test",
+      "sha256": "5f17f497e89ac755068991e3e9be83b07af31b636234ded5318a06a886d6179a",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/test/in.test",
+      "sha256": "c13fbf0c5d6158f21675b52c495ff7c780890922177bdd4fb7290dbf8dd69993",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/test/ioerr.test",
+      "sha256": "07de0fccb2de9ba86a88ab856b5796e5c0c3c5adefd9b51ca9305a1e09a3857e",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/test/ioerr2.test",
+      "sha256": "96bbcf10703aa2785eeac8331c7803a9b0d807248c1e4e9e82d551d1ae67d2a4",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/test/limit.test",
+      "sha256": "7eea17c5da9de5e0e50e7b1009a38a738016e6096b8c1aacd59b107696e7ce0f",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/test/minmax.test",
+      "sha256": "5c717a59bb682010fadef9461b0fd5fb5c0fc6216a34ff387f5d21bfacde6cb3",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/test/printf.test",
+      "sha256": "92ee367309e6c557afd11951c640d7f55ad9cd0d4fd0e514e3ff29690165637e",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/test/printf2.test",
+      "sha256": "ee2376745c42aa55cef167326aac51d0da4ebfc4299e2d8b42bd42156fe99f63",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/test/savepoint.test",
+      "sha256": "0a3f77c5067a3c71593e6cbd95e77dcef4b1bbd70f28a69df6b04b8ddfa0eba9",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/test/select1.test",
+      "sha256": "d4d18eee37ac4bfbb8240ef59cc4c6b55db78655488da4eb4640ed497485713f",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/test/trans.test",
+      "sha256": "372c4b5533b02c6e32232878a3468df12c1be6e281393f4fb3968428261ef19e",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/test/upsert1.test",
+      "sha256": "74779f1ba365a029573c1be2b0af7e4ce889e5a41df27e197c55935e9f014502",
+      "mode": 420
+    },
+    {
+      "path": "reference/sqlite/test/where9.test",
+      "sha256": "e63a2693797ec934fa636263c55a7d305af1b70e1d560bac94cac08ce8231b15",
+      "mode": 420
+    },
+    {
+      "path": "reference/storage-manifest.json",
+      "sha256": "2dc23000e368f0e87931c20179e7d76065b7c99ddf92525498d2a96f9e34f843",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/ast_grammar.py",
+      "sha256": "8a2f38b5a4ac5c9822bf5b2487e50b34eadcfcaed2c7cceebb6ef028c5523ff7",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/canonical_cases.php",
+      "sha256": "801dc68cb7e3ade5969d40af67412113e4fec4471c3165517dee82c78c1c7b2f",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/canonical_cross.py",
+      "sha256": "73848de30c84ddd54dd54f568f5985cbb2da1c46ddc2f5a8a1ff107fc477e6fa",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/check.php",
+      "sha256": "08dd4762d31a7d40f3536ef245963f34135abfe0dc75b51f9d2114faf0862e46",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/cross_generate.php",
+      "sha256": "5db01873dad3d670c85fc4a8c825bae6556b078f9a365a4381f0a3360bc15309",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/cross_read.py",
+      "sha256": "986078b8040eaca0e8761805a467aaa43451fb2ec495d031101aafbd9a96188c",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/cross_sql_generate.php",
+      "sha256": "2936b66fb64c4402919b994548611c223c07bfef0923558bc6497d8496b92223",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/cross_sql_read.py",
+      "sha256": "d9ed5779cf7f4845fea4900f0cecd5e6031fda7275f9c698be66422d03c6a552",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/cross_write.py",
+      "sha256": "877fdcf28899d6a84dffbb1a454611515ef477cf4335aec41104d33c842308ab",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/cross_write_apply.php",
+      "sha256": "57d7b4db29f120561f28b0f82ce2fa1caa6806b4e9cc50962b4e4a88d778cac1",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/encryption_cross.py",
+      "sha256": "d24a6c6e2c04fef951e3d6cd8908c506cacf6fc15b53c45069e600d806072466",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/encryption_php.php",
+      "sha256": "88f44c4433a4b167539b4beb553d9200d782dd2f6de0a46d924f6a894713b7a0",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/explain_cross.py",
+      "sha256": "1ad862c17c2b5560c3b32a600ae7bfe730aa447b83c72b92ee63b1ef28aef255",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/gc_cross.py",
+      "sha256": "e93f32ca66d314397c272e6753158f4fadd1e8b1b2d31756e420249eaad33bfa",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/gc_php.php",
+      "sha256": "5918057941f4a523edb628a70653b626715fb6606f626eb86b8f0784056f147d",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/lock_interop.py",
+      "sha256": "53375c802b725b7ff88595b8aee528d51d88530a24c9b5a90ac41c9379ba7eb3",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/manifest_check.php",
+      "mode": 420,
+      "sha256": "5c8bac4f05bedeed1016b753a1f22ff2046e76138aee6d29aacb9f4ab4af24fc"
+    },
+    {
+      "path": "spec/conformance/manifest_vectors.py",
+      "mode": 420,
+      "sha256": "e7e61066010ad6ddd210d7a39a0d54d2f08c2764d8a47caff1fa3f33407de205"
+    },
+    {
+      "path": "spec/conformance/mixed_verify.php",
+      "sha256": "53981423af1891797f8559af13bf1042220295eb8dfa315d312f1e41ebf85067",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/mixed_worker.php",
+      "sha256": "7bfe124beb86e6f6c7bba31a513522ac4aa90022722f298820f803fad5f2beff",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/mixed_writers.py",
+      "sha256": "df55615443969df3b091e4d9669af571e8a35130bd14b8f185e610003ea8db71",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/moto_shim.py",
+      "sha256": "8c342480e3ff328e181d918f8738389e94cd5bba2f0818b06ae82755c454c19a",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/ordered_key_check.php",
+      "mode": 420,
+      "sha256": "e60b4083d6ee0f7f35430866b0b0896f88381ce54cb9088b480aa615928fed56"
+    },
+    {
+      "path": "spec/conformance/ordered_key_vectors.py",
+      "mode": 420,
+      "sha256": "2bbd9b8fa18efed99c7320442aaa25b36a668b462bb9df76758138758f0f865f"
+    },
+    {
+      "path": "spec/conformance/s3_cross.py",
+      "sha256": "7d5098048782e0b900ee09c18e0f4bc8440a26b42cda4694dcd081852c9dcfff",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/s3_php.php",
+      "sha256": "d0244bffd85fbaa8114457b8718eeaae2cada2ac1a2f3c5d8a0bf2b340a18727",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/sqlcore_cases.php",
+      "sha256": "b43f1932997b20af29075fd0a300bec3f4b0e0eaff5eac411f3af03f628bfe42",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/sqlcore_cross.py",
+      "sha256": "a2c463706486682d1871fa83b584f4e39f184a3148e828ca4936b0636c58c296",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/sqldate_cases.php",
+      "sha256": "7e746bc596d1a49acd53d342ae5784ab4a5f81de2de0313e29ff7d21f9523056",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/sqldate_cross.py",
+      "sha256": "c911b71f9022ba6cdeb09b9a22f29445c2b3bb60381e0a035fab139620c73c9c",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/sqldialect_cases.php",
+      "sha256": "2e81da9622ad6b9e0959eb2322ade3c96ee694efcbcaf7c52b145a81c35d74e7",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/sqldialect_cross.py",
+      "sha256": "9ae4ec9ab883c96785b5c26ec3af3737b89df73a710ab30063a06e6639ed9189",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/sqlengine_cross.py",
+      "sha256": "3ed4588126d81a57284a05aa51c9cde8a6fe86f984b5d62376fc94163725b53c",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/sqlengine_dump.php",
+      "sha256": "d8ef26edc6f4a03bd5d63928ea0323ca3405d5faa3e7718909682eeae576315c",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/sqlengine_read_cross.py",
+      "sha256": "662e31736d5decae752416d9456fef499c6269c038d99ddd4f5fb83eb6a50ee1",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/sqleval_cases.php",
+      "sha256": "59512a158223e9d6d12d11230dedec4dddcc52f0040c094c36b66e32c9650502",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/sqleval_cross.py",
+      "sha256": "2206be61d4382525039c76a0360ef78dbf20bf1cdfded3ded101d428a2bb0b61",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/sqlparse_cases.php",
+      "sha256": "e4b33d409c0a14f0ab7d4139c3fcc340dffb9d5df0ba0d722a837e86cee56da6",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/sqlparse_cross.py",
+      "sha256": "93d6e9c7d566a2c639a739ffc0b6a7d115b503775b16ecea2201a79d007f7216",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/vectors-v1.json",
+      "sha256": "fcdabc034926fe5bf88dfc7f4a385e33583baead684c46442c99ff3cf0500bde",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/vectors.py",
+      "sha256": "a05c9710a29ea4d24490b94ecedacba26d70bf42968ca19050c5ac831282534b",
+      "mode": 420
+    },
+    {
+      "path": "src/Backup.php",
+      "sha256": "9a0c0d48646642690f30af79ddea8ad07bfb628d190d48dd8389260a670cf59b",
+      "mode": 420
+    },
+    {
+      "path": "src/BinaryEngine.php",
+      "sha256": "bc9482c77aa6a29e931e959d6d5a8f3858f3e0b134895b8386c7bb7e3d3ff6f0",
+      "mode": 420
+    },
+    {
+      "path": "src/Bytes.php",
+      "sha256": "83965df8852bb1109bb384cee28e5e44725508848f5f58fd897cd4d727041964",
+      "mode": 420
+    },
+    {
+      "path": "src/CanonicalJson.php",
+      "sha256": "a8c4a5f6235b0d5e81bd769b0bc3bc18bed7cb8aea4ca1bcab55798f03b5261f",
+      "mode": 420
+    },
+    {
+      "path": "src/Checkpoints.php",
+      "sha256": "7eccdaac0bc62301a1e647090fa52016ba6ee9770d2031444429427b11f809e0",
+      "mode": 420
+    },
+    {
+      "path": "src/Clock.php",
+      "sha256": "d817d593d8935dc257fa4256687b30423efc99cfeee68bea1d5385d53b24be5f",
+      "mode": 420
+    },
+    {
+      "path": "src/CompactionPolicy.php",
+      "sha256": "6702819828322100d6d3ab2477e7409a6acb25fd7048f32ad6b83a442cbfecd6",
+      "mode": 420
+    },
+    {
+      "path": "src/Database.php",
+      "sha256": "c17bb0137961f9ecb082fd260ffb242c6c8bc36fd3dba86670264b6f7a67d087",
+      "mode": 420
+    },
+    {
+      "path": "src/DomainMigration.php",
+      "sha256": "60c90df443b18cd501737584251e59af194848718859f132d3fdfd0e3eb2f3a9",
+      "mode": 420
+    },
+    {
+      "path": "src/Encryption.php",
+      "sha256": "8f07c3137dd201cd7b931b8e8ad7bf480014b71b7d120e8f57c681a29afab775",
+      "mode": 420
+    },
+    {
+      "path": "src/Engine.php",
+      "sha256": "4e50cb82670467a419334b03fb3644e527f62aa814ef2e04fa9038e9d68e5dcf",
+      "mode": 420
+    },
+    {
+      "path": "src/Environment.php",
+      "sha256": "9a2e1eff318f244934214960d38e2870b3fca4aa51f4e248e1b5fac17118ca52",
+      "mode": 420
+    },
+    {
+      "path": "src/GcmBudget.php",
+      "sha256": "3ed3abd3e30d91f7738d873278bf2557b93fcb2528444db8e012b303682a8638",
+      "mode": 420
+    },
+    {
+      "path": "src/GroupCommit.php",
+      "sha256": "95a6e173e2cf4b4d55bdb78ce91c38ac04846ff2d701ebff9a31bfd62b5f0466",
+      "mode": 420
+    },
+    {
+      "path": "src/GrugletDB.php",
+      "sha256": "172f0b767cdbca34c71d0d80434d4b68c409ca944329b1cd2ee98fc7bc8f6c6d",
+      "mode": 420
+    },
+    {
+      "path": "src/Integrity.php",
+      "sha256": "edf4ae2033f9b6ff6c650ca70c600dfd82890dea59175d50a6e55e17b5adb13b",
+      "mode": 420
+    },
+    {
+      "path": "src/KeyEnvelope.php",
+      "sha256": "8ecbd88c71447b3cc8625e0a6ac99a9026fcf0ccc3513ed29fc660e988dc98c4",
+      "mode": 420
+    },
+    {
+      "path": "src/ManifestMetadata.php",
+      "sha256": "98ab1ad3098d827fd8acc3603159bd1d871c3a9614ae8e934abb62e1363b9183",
+      "mode": 420
+    },
+    {
+      "path": "src/Operations.php",
+      "sha256": "2f96f6f5e7fb852c1c53789cbdc1918493c7ee2fc68a17376e26a14e315f1557",
+      "mode": 420
+    },
+    {
+      "path": "src/RemoteHistory.php",
+      "sha256": "375319522c268edb900da6dfdb74201e1623465e6d506f8d20ca31a3d428d2be",
+      "mode": 420
+    },
+    {
+      "path": "src/RunDescriptor.php",
+      "sha256": "a1741c81be4b623bcd864736771c18b27eacd9435ae922b1db9aebbee99e8df5",
+      "mode": 420
+    },
+    {
+      "path": "src/Sql.php",
+      "sha256": "18b0f5c996b0a1eb491691a1ac7be7ceceba2532f0fac56c60c7c7a92ce120ac",
+      "mode": 420
+    },
+    {
+      "path": "src/Sql/AdvancedSelect.php",
+      "sha256": "fadf2598388c9e83d69a06614750080e66ea75de9f93edda9ad91d9cd461660d",
+      "mode": 420
+    },
+    {
+      "path": "src/Sql/Catalog.php",
+      "sha256": "ddf99ed93195606d4f0d696a96b9f061a063196ea790ee77f013e08d704c5e49",
+      "mode": 420
+    },
+    {
+      "path": "src/Sql/Connection.php",
+      "sha256": "441316fc8df589a98ef1ff78c9866add03670fec656a501f378c7cb61ee3cb0c",
+      "mode": 420
+    },
+    {
+      "path": "src/Sql/Constraints.php",
+      "sha256": "ea9fc33fb3bec63e3c9e124eba7690c1ed63fe98255f849634e0935abd22dcbc",
+      "mode": 420
+    },
+    {
+      "path": "src/Sql/Dialect.php",
+      "mode": 420,
+      "sha256": "e1f12d9a106ce87b6ddb64f253a00de03f8a642b84ca8c390c96bf993454b98b"
+    },
+    {
+      "path": "src/Sql/Evaluator.php",
+      "sha256": "4bbd2821847305fae2f7465d1ea53761731848cbee9d221ffbfddc503c948128",
+      "mode": 420
+    },
+    {
+      "path": "src/Sql/Extended.php",
+      "sha256": "960dfc311071e5b74d1804457c4c0f7be587207c0e5d2bf936ad1da2a0595ff3",
+      "mode": 420
+    },
+    {
+      "path": "src/Sql/FunctionRegistry.php",
+      "mode": 420,
+      "sha256": "46aa619a0ab5d853a29d98dfefa4ca9f9bd74559a88fb0bc3844e261a2d7772a"
+    },
+    {
+      "path": "src/Sql/Lexer.php",
+      "sha256": "2920ea290e4bf33df011068718175103e4447540b3676c7e05eb9d1e3fe36842",
+      "mode": 420
+    },
+    {
+      "path": "src/Sql/OrderedKey.php",
+      "mode": 420,
+      "sha256": "127ec434f84a497be4eadfda3c56c439511e0002ce321c86d8d0da062d853bce"
+    },
+    {
+      "path": "src/Sql/Parser.php",
+      "sha256": "8490161e87855f9236b422f7952ac769f3fd32622ee4b2f446651c702b06bcc2",
+      "mode": 420
+    },
+    {
+      "path": "src/Sql/PlannerStatistics.php",
+      "sha256": "b74d32f9a7baac696bdf3ec056217a7d14b75a1d3268f39e4d43b54a1d2efc20",
+      "mode": 420
+    },
+    {
+      "path": "src/Sql/PosqlFunctions.php",
+      "sha256": "60cc0ba9fa487d94ed229fd43849eff01aadce6885e34b422d86ad8557458212",
+      "mode": 420
+    },
+    {
+      "path": "src/Sql/Queries.php",
+      "sha256": "bc3447b200b631c2687c690469c8b1da9fd5070258986602f63d0560a31566fb",
+      "mode": 420
+    },
+    {
+      "path": "src/Sql/SemanticProfile.php",
+      "mode": 420,
+      "sha256": "68cf8cd666c8e149b8e40bd9cdbcd5463fc98b5c1b0d21ee3d8af9dc09078ed6"
+    },
+    {
+      "path": "src/Sql/SequenceTable.php",
+      "sha256": "55ae214e15b1071a8ef15f38f1d025eb1151fcb74923fe2e384b44adc7223f14",
+      "mode": 420
+    },
+    {
+      "path": "src/Sql/SqlDate.php",
+      "sha256": "271df99d96234c228bdd45d6546660d9cd781f90720c7830cc44a0eefc298264",
+      "mode": 420
+    },
+    {
+      "path": "src/Sql/SqlPrintf.php",
+      "sha256": "beaf6cf6115a8033022cd6bef403f5b6839f551c102e8a6579485a64dea203b7",
+      "mode": 420
+    },
+    {
+      "path": "src/Sql/StatementIR.php",
+      "mode": 420,
+      "sha256": "cb7299cade1bd3c96d26f6fcc709c944243efe00738ae4935498c8941dee5d26"
+    },
+    {
+      "path": "src/Sql/TopN.php",
+      "sha256": "244a55e529bec51d2258ab81ed9ef2bb1478e9c43d801066e75866903e98b63d",
+      "mode": 420
+    },
+    {
+      "path": "src/Sql/Values.php",
+      "sha256": "07cd57273b922039b77afdc2380a64956506c6ad0e3022046d41ac3062c720a0",
+      "mode": 420
+    },
+    {
+      "path": "src/Sql/Views.php",
+      "sha256": "f0778aabb15119d0202a921b3ed1149eb4d274ca4c82b5c8446ed21cd29e0777",
+      "mode": 420
+    },
+    {
+      "path": "src/Storage.php",
+      "sha256": "ab97706fe9e61e976d0a57728f9194a47fe561123dff5d93a0a7aa7ecc55bca9",
+      "mode": 420
+    },
+    {
+      "path": "src/Transaction.php",
+      "sha256": "7068308869fe5991a4ad46288b988497fabac9e3ee06e83f44770eb71af6baf0",
+      "mode": 420
+    },
+    {
+      "path": "tests/README.md",
+      "sha256": "b9ddc99ae3fbe6bfd4d9235dad0f0e7fcd5c761c0b4f609ede715959757368ba",
+      "mode": 420
+    },
+    {
+      "path": "tests/adodb/camila_adapter.php",
+      "mode": 420,
+      "sha256": "c38d26a1245681a68f42ac54e5b6183478db3148f8c221fa9e32314db36dcedd"
+    },
+    {
+      "path": "tests/adodb/camila_api.php",
+      "mode": 420,
+      "sha256": "68b21b0b29b5c0c1189452aa4d144e366befcd8296e18fd4ea6cbaed1c81c79a"
+    },
+    {
+      "path": "tests/adodb/camila_http.py",
+      "mode": 420,
+      "sha256": "c46d926eebc3e700f9d3983437a24a239f9f32b619af39882e25e5d36762bfbe"
+    },
+    {
+      "path": "tests/adodb/camila_http_bootstrap.php",
+      "mode": 420,
+      "sha256": "2e79bcc35854b7fb5a5aa9ab7e31a6cbed60ccd8ae90ccb334a518f56dd12a87"
+    },
+    {
+      "path": "tests/adodb/camila_http_router.php",
+      "mode": 420,
+      "sha256": "1b4b7b10b3e84f0702ff61fd9a5cea75bf1b352638f0a43a14b891b4977aa789"
+    },
+    {
+      "path": "tests/adodb/camila_rest.php",
+      "mode": 420,
+      "sha256": "19022ddb196aa25487ffc3713b9ea27419773794fd45e267e80bbfaf3b2b9b17"
+    },
+    {
+      "path": "tests/adodb/compare_camila_rest.py",
+      "mode": 420,
+      "sha256": "82b21e7335c099a773aa9c62f7ef1606776b61d093dfa3e4eb85794c13c6cbf2"
+    },
+    {
+      "path": "tests/adodb/constraints.php",
+      "sha256": "303ca5c519f97e809553cc9af91410b5c8ecaa35ede2ca066a099d63f51832df",
+      "mode": 420
+    },
+    {
+      "path": "tests/adodb/contract-double.php",
+      "sha256": "406c6182878be4e180ecf16f9094e512e5fa0ad3d46116e6282e0a413c72063c",
+      "mode": 420
+    },
+    {
+      "path": "tests/adodb/differential.php",
+      "sha256": "12efb784351a9fe095125801d1effd745deafbe7153f34b1b3109cf0e3388e2d",
+      "mode": 420
+    },
+    {
+      "path": "tests/adodb/differential.py",
+      "sha256": "c8d6066215e145d08c63c6c2ee265b00b94158a6690ed06ff4dca1d9cff252a8",
+      "mode": 420
+    },
+    {
+      "path": "tests/adodb/driver.php",
+      "sha256": "9b2325375f8892ac6ae8f4de75528e837da17d967acfbc7c60a2bcf594c94354",
+      "mode": 420
+    },
+    {
+      "path": "tests/adodb/factory.php",
+      "sha256": "1a79a79efbaeb4e9a75901dec41fc10aa71faeabb31bfc4e9f9cd0dd97c48edd",
+      "mode": 420
+    },
+    {
+      "path": "tests/adodb/genid_concurrency.py",
+      "sha256": "580f0eae65b712de4b3707446f1c7a0c03612279a86fbd9e7a542dd0ec78c49b",
+      "mode": 420
+    },
+    {
+      "path": "tests/adodb/genid_worker.php",
+      "sha256": "771118418f820376acfd1e621f4c1821e4fcc448de1ba2134b70e5d00972bc81",
+      "mode": 420
+    },
+    {
+      "path": "tests/adodb/helpers.php",
+      "sha256": "5fe289c785a9a0296e4f7f73f34283cf6fd1552a00621254dd4c41050e268221",
+      "mode": 420
+    },
+    {
+      "path": "tests/adodb/integration.php",
+      "sha256": "a26eb82f8af66a08256c732efaebdb97aaa1a962812d7e5d20c4cf8f5f9ef7c8",
+      "mode": 420
+    },
+    {
+      "path": "tests/adodb/planner.php",
+      "sha256": "0d23ccaefde7d8ee51557eb53969f9613070aefb0071c1a9d5f92feea6023996",
+      "mode": 420
+    },
+    {
+      "path": "tests/adodb/statistics.php",
+      "sha256": "b15365e5240822afb9f1087501d7987cd97cc76c37c5730b3ee4cdd2207d8645",
+      "mode": 420
+    },
+    {
+      "path": "tests/adodb/strict.php",
+      "sha256": "3aa291b1589c2e5222a5157614af0a77ad316d59429a634c8036efdd67ec9ff9",
+      "mode": 420
+    },
+    {
+      "path": "tests/adodb/worktable.php",
+      "sha256": "fd4be93a0c2d3c25bb84a411ed899ec50728ffd9a39d2d42584ddc749ba5979c",
+      "mode": 420
+    },
+    {
+      "path": "tests/backup/alter.php",
+      "sha256": "984d83d1d1464c8b1a0ceeac7f9f64a1bd9a2eea5074ab33add4bd312531f418",
+      "mode": 420
+    },
+    {
+      "path": "tests/backup/backup.php",
+      "sha256": "d1a0c6b0bbeea9404ac29eb6d52f2335ee4e9b885b0c2beca3e3511aab5a0ded",
+      "mode": 420
+    },
+    {
+      "path": "tests/backup/constraints.php",
+      "sha256": "445c0654f9ee13603198357109c430c92d3f102f686b707cc2549f758cc2f4f0",
+      "mode": 420
+    },
+    {
+      "path": "tests/backup/multiprocess.py",
+      "sha256": "1f5c747d41594769bb273b3acc0bc14f26cc346ae2240d7e898e80003e86db4d",
+      "mode": 420
+    },
+    {
+      "path": "tests/backup/worker.php",
+      "sha256": "0a16a4dde5a5dbe3207e161b962a01adaabaac4c65ac300267ef5e3f7c030c2e",
+      "mode": 420
+    },
+    {
+      "path": "tests/conformance/README.md",
+      "sha256": "e98d20601f80b05f3ca5a2abc8e4da766cc51d5ea301634e061afd3d3ed899e0",
+      "mode": 420
+    },
+    {
+      "path": "tests/conformance/adapter_contract.py",
+      "mode": 420,
+      "sha256": "f0c9d08458854e5258f91338a6369ae6c9acb423b7154e3ecbad647a404bdd50"
+    },
+    {
+      "path": "tests/conformance/join_regressions.py",
+      "mode": 420,
+      "sha256": "b623277808f7a3219b8cb9a612488c650ee71ce55238b7a2ad60ebcd5198c9b6"
+    },
+    {
+      "path": "tests/conformance/qa0.py",
+      "mode": 420,
+      "sha256": "7a2548eb297fd36cb2d305e2d45c530d621bf4f55de3e548109b08fb2e91008d"
+    },
+    {
+      "path": "tests/conformance/qualify_application.py",
+      "mode": 420,
+      "sha256": "2417e8da66069588565a74ba775f27601c1de8df3056cee6165bbe980276dd9f"
+    },
+    {
+      "path": "tests/conformance/qualify_sql.py",
+      "mode": 420,
+      "sha256": "1c0b1d719ce2cbf435bea884f64ae8a226ed18c1d34818ab0a33f675a5eeaf3a"
+    },
+    {
+      "path": "tests/conformance/runtime_capabilities.py",
+      "mode": 420,
+      "sha256": "545c22f156372b4fb7aa57ced210a01b3d8a6a3fc6d83ec9f7caf0c192b0970b"
+    },
+    {
+      "path": "tests/conformance/runtime_transactions.py",
+      "mode": 420,
+      "sha256": "8f234e96c6c5d74b6c7d0e33709e69944c2a46c24b00ad7bf839b06eeaf3f058"
+    },
+    {
+      "path": "tests/conformance/sql_corpus.py",
+      "sha256": "a5d8d9006d764abe1897d17c25b4bd26d122a10e1708431a26a870573b7c18fa",
+      "mode": 420
+    },
+    {
+      "path": "tests/conformance/sqllogictest.py",
+      "sha256": "883dd761bbeca09aefb9cc508cefa00bbadc2ad91ab5fb85b7dd60f42b5ca77a",
+      "mode": 420
+    },
+    {
+      "path": "tests/conformance/stream_adapter.py",
+      "mode": 420,
+      "sha256": "abb575310a7945f91d55ab4f6b75bfb2e2ce5b418db35dd3cadf25c74b3c7f55"
+    },
+    {
+      "path": "tests/conformance/test_adapter_contract.py",
+      "mode": 420,
+      "sha256": "f49192c799de74ca87a618bac40fdcc903f42f3aa0e64348ebceab2c693615d5"
+    },
+    {
+      "path": "tests/conformance/test_qualify_sql.py",
+      "mode": 420,
+      "sha256": "1bafbff3bb1569e743983a382b7177eab220fa043e61b5edbb89aae9b308e9bc"
+    },
+    {
+      "path": "tests/conformance/test_runtime_capabilities.py",
+      "mode": 420,
+      "sha256": "55a25254d5c1d034908a7eef717bd7ae0c4409545ce79785040944fb0b6544e3"
+    },
+    {
+      "path": "tests/conformance/test_sqllogictest.py",
+      "mode": 420,
+      "sha256": "ee07384713a902fe98362cd6fee90f872c4c2a3a0e4e7f9f9b586604b902410e"
+    },
+    {
+      "path": "tests/ops/cli.py",
+      "sha256": "99943863e645c89c209f618a5cae17ef45ee0c4defac0e0181deed39212a7800",
+      "mode": 420
+    },
+    {
+      "path": "tests/ops/operations.php",
+      "sha256": "abaf3cd733ce1dc6488d78f959c21abbb40b3f7a12dc5a542a72cafa67ee2a56",
+      "mode": 420
+    },
+    {
+      "path": "tests/package/composer.php",
+      "sha256": "ea886e711de910a9b046e6b1b6dafd5c29e09b4ae03ca0afab16dbfd91f0ceb0",
+      "mode": 420
+    },
+    {
+      "path": "tests/package/consumer.php",
+      "sha256": "e68b855b756630a1512c87f9c840e52ef4577e53d753e4a23bff2c34aa9519b6",
+      "mode": 420
+    },
+    {
+      "path": "tests/package/extensions.php",
+      "sha256": "3a01fb1e3276a30c80a5cecae0b42302af00255d4cdd0f3c6880682dccd154b5",
+      "mode": 420
+    },
+    {
+      "path": "tests/package/naming.php",
+      "sha256": "568c6e694cd739e1862bf3e1c7c428ae8a9c16032bfa051445241d5a835079bc",
+      "mode": 420
+    },
+    {
+      "path": "tests/package/packaging.py",
+      "sha256": "610f66dd2f40fe4f3413c7fb4bf8c792b0ba05684c96c316e7b4d6cb657bb707",
+      "mode": 420
+    },
+    {
+      "path": "tests/package/preflight.py",
+      "sha256": "e36b1fa2294360f20885ac1459706d39206c8edd0ecf2fb697bfde5f3f424331",
+      "mode": 420
+    },
+    {
+      "path": "tests/portable.py",
+      "sha256": "740c1376d67187f64589d3af3f911485c8829560b6c62783b9853b8d09cdb2e0",
+      "mode": 420
+    },
+    {
+      "path": "tests/security/cli.sh",
+      "sha256": "1487e84ed4bb282d7ae8d73eb250812b87400900801063c83bfe8cf8cfe681af",
+      "mode": 420
+    },
+    {
+      "path": "tests/security/encryption.php",
+      "sha256": "ddda6099f3c4a7849cf02ae96cb90b7d3d2cd8d0c8b2e7fdb06c56b4571e8311",
+      "mode": 420
+    },
+    {
+      "path": "tests/security/key_cli.sh",
+      "sha256": "f3540babd59f975a1b0bcc23ff2d7f6232fb8366e0231baf796f99e8477ce1d1",
+      "mode": 420
+    },
+    {
+      "path": "tests/security/key_multiprocess.py",
+      "sha256": "afb8d243f1ff1a0697e96c21e16996d325aa0bdc1f62154d9824d3b4046c2ca0",
+      "mode": 420
+    },
+    {
+      "path": "tests/security/key_rotation.php",
+      "sha256": "9bc6c250a55e25d1bf7b6dfc891e1b99f5135ca6f6452f93ad045f34807ebdef",
+      "mode": 420
+    },
+    {
+      "path": "tests/security/key_worker.php",
+      "sha256": "94238d6208acf333eafd29ef855eed0f23690d46d9c5dd859f471e8b12ae344a",
+      "mode": 420
+    },
+    {
+      "path": "tests/security/limits.php",
+      "sha256": "4531ea7fa8cf7417b0034bd846b0f4cc6a5f790f465e65073b244abfaf13061a",
+      "mode": 420
+    },
+    {
+      "path": "tests/security/malicious_input.php",
+      "sha256": "679e08bc364af42118d15a095297dd33ff04a17d83b62f5e2e75b8e921c6dbba",
+      "mode": 420
+    },
+    {
+      "path": "tests/security/sql_fuzz.php",
+      "sha256": "0068e840366d98c1da6221711f2d9129a4019d4671d84a16647b2a825bf73fbb",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/affinity.py",
+      "sha256": "7d6645302c9f742c3ec7062edb146bb3d5e8af8bc87d884d803bb43db8ae79d9",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/alter_differential.py",
+      "sha256": "c6d462b0689cb8867ce9b114d1a54860c84f4af99e57d5c15d2bcaa9aff3ee71",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/alter_multiprocess.py",
+      "sha256": "7059c9f9a7ede3ca932d7838defd309249730ed7c303cb53a345afe8edb0debe",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/alter_transactions.php",
+      "sha256": "0d3dd6a22803d576f678d923fa2290bfe8fcedcb84513536f03b4cda5444e288",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/application.py",
+      "sha256": "dc4e7ffcea65b64b60ce0f26f0345d42f9f9aba0744ab98ab6a460f877056be7",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/application_concurrency.py",
+      "sha256": "78883af35ed7a12892e592b02077897d50e076f541471bca2cdd9b713672df5d",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/application_worker.php",
+      "sha256": "1087910961756b2d8c04cbd914365c29923d3901d4559badf3083d5ccb6f875b",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/autocommit_concurrency.py",
+      "sha256": "6a56687511cf7a207a8851c57232670e08dd7c5a664d6c9e8fe0bd26fd450b33",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/autocommit_worker.php",
+      "sha256": "d34efa6604357cd49277b04a766203d869239fc3362a4f761ea912928dde0180",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/case_runner.php",
+      "sha256": "53fb81324c235bcabdb54e7367bb0c8c4500a62ee1b842962b67e9d47568b80d",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/affinity.sql",
+      "sha256": "e2a6627538ed5734fb4eb83d42b3802c68cccf13c5865a9ef512e043f4329309",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/aggregates.sql",
+      "sha256": "d71b54eea531d330ca473415cf3f1fff6cfc7f65d1736421b125392af2c0a8d8",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/aggs2.sql",
+      "sha256": "8f38c481c3d5d73461c9d67c469dbc7310d1a37bf4bf3407e917c6a56bd2e413",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/analyze.sql",
+      "sha256": "f198049d159bde529b13f0549b38f0f7bb14607aa7af6a1a3a6422052c57dd3c",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/camilareal.sql",
+      "sha256": "aa0fd90f5830c69c2cdc3d8e1eb1d8c034ef503d8dd3a669476c842af5d85f44",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/case.sql",
+      "sha256": "7453099e81458779f6396d3819ee10391cafd62fadfb5dabe770f1d9219512f0",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/collation.sql",
+      "sha256": "7cddc4db5b3e5c26885edc80daea13508075dbedfc54af9c534dcd1f668a54f9",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/compound.sql",
+      "sha256": "b416c6a141792d69ef50dab48706b8845aee761541acc2dd62dbf7e9299602d9",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/cte2.sql",
+      "sha256": "804cc67cb9479a231fe8b988ec49622aeb9ca465e0141ffaf6a9a47e707b9afb",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/dates.sql",
+      "sha256": "b90b8ac28679875e5b80b6d215ab5af4fd5b0849a0bcc40fc4fe72e5b0c0d5fe",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/ddl.sql",
+      "sha256": "644701ebb795a6a5b3507a68589ab3389cdd30d5a284ba5fccebd8da1b1d3644",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/ddl2.sql",
+      "sha256": "ef1b17ce40d2ee565be2d250a8d42e505f764a53b14e10afde8c28d44315e310",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/ddl3.sql",
+      "sha256": "4df1fa49b08336615c802daab65f08c6028a8b80f49222ef1bc38b718f170d9c",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/dml2.sql",
+      "sha256": "6ae0449a45c415785bc6b6e043ea5e3146622876f7fc096c067b452789a2ddf6",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/dml_subquery.sql",
+      "sha256": "69094e50279d6b779aa67d876a36047892b91f0e97bf2a95d2fc94c281054a78",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/filter.sql",
+      "sha256": "195c6e1d627e2df1a35f6f482c51a198667efe67fdb1b0658e69c081b1e2a747",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/functions.sql",
+      "sha256": "552a9d206165b395d0073474a0892fee68e6d4d5b28b651d3c303083a4bd97c7",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/fuzzfinds.sql",
+      "sha256": "0d960afd9f515471352187f9898d2fac4378934fa812f5aa42777893fe3d41ad",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/groupstate.sql",
+      "sha256": "0490400d4a6aa8a93c2dff3817724399edda32778e90b453e645a13fe8355e66",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/implicit_joins.sql",
+      "mode": 420,
+      "sha256": "f8e2adabdbaa9a5dcf890f5a9c05169d21f31c9ede74f3069e36ab2978da5dc7"
+    },
+    {
+      "path": "tests/sql/cases/joinkeys.sql",
+      "sha256": "93ed0acd301307a5c7b8d9ab0e7f512014d6d413fb4a8ce49c346cc91b12723f",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/keys.sql",
+      "sha256": "1af9ac63635524e4029385e57580f6c14055a2a323b6b3fadf52b02402c29e71",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/labels.sql",
+      "sha256": "8ca6adf07823db467ec3fc0d1880cd07db4ec27580a4fc0929474ff1c22008e3",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/lookups.sql",
+      "sha256": "3074b8b2107be57d644d3ab6f8ff9e078cf3f76e61938b37d9c8552ec7b254df",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/objectnames.sql",
+      "sha256": "728d476c852e7e7bec6649a70a0c36e623ede0badc12e547ddd357e262b44381",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/rowvalue.sql",
+      "sha256": "4a10e9760fa3599abf48619904349f863935421ca4db23dc5dff896cfe55b449",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/schema.sql",
+      "sha256": "b074981d851229b5914165cec7f79c3a4f4db8038ccfeba86044147c327309e5",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/setops.sql",
+      "sha256": "43f871a9f2380ab048a2e648a842c70d9a8e345b017dfc53f8d17e34fd26c65b",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/sqliteseq.sql",
+      "sha256": "cef9a8d3b2944f31d080787d4fd5b1ca40aa99689499b9f47416fbad999b8a73",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/subquery2.sql",
+      "sha256": "a9856ac295b209db27c19ca7e8a2036e9160f4a91483605018fa8e3be3ee14ac",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/txn.sql",
+      "sha256": "8c2615178fa456d10c4cab9d41a5b1622f584725ba95cfb8755ed73284623964",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/updateor.sql",
+      "sha256": "9860b3eb7f0f8928811ff981b72263b0e569d1a16525c8b6d7723e6f1b3e2c2a",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/views.sql",
+      "sha256": "0890bcff9bb7c7717233e4aa7f3c07c415ca89d7c6d588a22dd51f7b10ffb4e5",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/cases/wide_join.sql",
+      "mode": 420,
+      "sha256": "5fd768f1909f19f78106896dcdd1b66fb742d6c7159117b92617b8130ac43e85"
+    },
+    {
+      "path": "tests/sql/constraints.php",
+      "sha256": "1709acfcb1e7c03eede423293cf774e8bb599503a39d2b348331ae07190b3a6f",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/constraints_differential.py",
+      "sha256": "57ef438af21566fbe585cdaf63061c3d652710402ad1548440979aaddb2bf845",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/constraints_multiprocess.py",
+      "sha256": "7b01453e60e5f1694e631a0c4e36639f66ce5b7e008fa40215ee2863d3b11c4d",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/constraints_worker.php",
+      "sha256": "ae3f73ac4aa1994fa4012a4bce9c2ed1767f7e939c383bc8465ab6f8f632b133",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/covering_o1.php",
+      "mode": 420,
+      "sha256": "5515c1ef8af0791d6343977d83e7ab0ddda50634023c64a06b7aa23f32600587"
+    },
+    {
+      "path": "tests/sql/dialect.php",
+      "mode": 420,
+      "sha256": "e39d013ee2e55510e550989c867857ef3e4858dfe24d7015778f15cccfc1347d"
+    },
+    {
+      "path": "tests/sql/dialect_equivalence.php",
+      "mode": 420,
+      "sha256": "942bf7b1dcdc2ca3ceb7e02ff1634d443d57a2f656f6f919403b1370bd0ed335"
+    },
+    {
+      "path": "tests/sql/differential.py",
+      "sha256": "b19a56952f7524d164e185ab69e4a535de604c7cc9eea527ef67b418f5a8c3f5",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/domains/__init__.py",
+      "sha256": "1ab42bdbcc9b5a9577c6a7579af3c6e896d6537fba8166b8f477d59c144c9cc3",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/domains/aggregation.py",
+      "sha256": "4fb3805ddf691e7f82f4eb4af0cc014d81329ed5ab859ef80c9183d8b361666c",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/domains/application_edges.py",
+      "mode": 420,
+      "sha256": "b98b60f19a7b59ae2abfc24938d56d5e0acd46746ab95b9e11751ccb2382f10a"
+    },
+    {
+      "path": "tests/sql/domains/bulk_writes.py",
+      "sha256": "5ff6dc2858069a44a8c9fcb322b68746a7adfa98022fad6eadec726c2d6d24c9",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/domains/camila_api.py",
+      "mode": 420,
+      "sha256": "e2f79db1e8f7379bbfd6786c9192910a130a4dd561574241fff2164cf0671fce"
+    },
+    {
+      "path": "tests/sql/domains/compound_reports.py",
+      "sha256": "624b3a9faf89ceb9e597fcf6cb57f79a8ffe14f01cdc243e0621b29471c9a9fb",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/domains/crud_api.py",
+      "mode": 420,
+      "sha256": "742d838563cdf0e4b285050624dd60fd74bd4efb6e7f60a67fd5e9b85a1ff070"
+    },
+    {
+      "path": "tests/sql/domains/data.py",
+      "sha256": "3163b4b01399977fb5b9a6409f00f0854a1a6c566992555545c26e7f45ba36e3",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/domains/filtering.py",
+      "sha256": "6b1cee0985c780200b0ac7d109c5cc490d57b32909c058f5348daa2f7a18940c",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/domains/joins.py",
+      "sha256": "0a3f91b4562330889d87d8e20ab6e39fe5ccacd372151f33a7bd20a058c02261",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/domains/metadata.py",
+      "sha256": "4d4952fc8a0c2f54650207ab67e1b4b1c4f52beb87142603b83c9ad4ef232e03",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/domains/pivot.py",
+      "sha256": "990ee72c9c3bf787b2b4ebda44eb4f87e9bd67b0e06caa99d8aee62faecd0ffc",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/domains/recursive_dates.py",
+      "sha256": "5e4ab26059ee731d327b4eced1bc2df3fa0821fb058b224066130555eaf6a9e7",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/domains/subqueries.py",
+      "sha256": "b018c4a62140e9e3d95a250d5c0fe94bef6b39331ff9fe1602da3fc1663cd15f",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/domains/text_types.py",
+      "sha256": "199009a4b2c62d85f2f8561db492a9744cf379c40660829f83e46cb81db08e88",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/domains/workflows.py",
+      "sha256": "2d468a48ddc4a0af09150426b3eb5d582396a5d8553fa611ba8d965180e551b7",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/extensions.py",
+      "sha256": "2f6d3e29f901e944574a4af5d5149b4a2217f9255e118c23b80a1d89e296fdd9",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/frozen/alter.cases.json",
+      "sha256": "a7dbcdd8a43dec8bec6c8e367c41f90be5047a3383d456302c1cee4730e5f4bb",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/frozen/alter.expected.json",
+      "sha256": "b29104a074b4c9998836fdc470ffcd1a5b01671aade07f1756e192bdff234526",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/frozen/constraints.cases.json",
+      "sha256": "f57c79e12bd0e176e91782a105b1b5fcff45b5ba393f7b2bf98e07b2ee4ea08e",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/frozen/constraints.expected.json",
+      "sha256": "207f1a86babff2f39c18532923c966dfc41d7b7ed50f49603393fa9186adf6c3",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/frozen/core.cases.json",
+      "sha256": "a464f56ab64fbb826cc21836d2d15f4f169b104d4c492a7d09e8e833a508114f",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/frozen/core.expected.json",
+      "sha256": "33c19779fb3de852073dfb1fb148f75dcdcc6ac0324a4b51b8d17cd1833edd13",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/frozen/indexes.cases.json",
+      "sha256": "f77eec99527ec7fbb8c742bbf0ccb87623e0e18ddeb5ebc0a557f719075d5810",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/frozen/indexes.expected.json",
+      "sha256": "4c87156f59237c787170ece9fa55c3b362604a2d035efab67246caa665dc5c4d",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/frozen/joins.cases.json",
+      "sha256": "8855a3ffa21586ae2f5e4ed587c54fe4ac3db28e88a02beeac07a956e9760099",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/frozen/joins.expected.json",
+      "sha256": "dd6b4e23db13c54df4a53c9895a56a4930328645c571f8f146e33523ddc016b1",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/frozen_reference.py",
+      "sha256": "0ddda9b81603aedc990a85c4ebf5c436542c651f34ade9ea3523064d567d086f",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/frozen_reference_packed.py",
+      "sha256": "5b742fce11668b2a9573bfffb856618b2f88612e7089d4edf88e923a98b12604",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/fuzz.py",
+      "sha256": "6f11b896de4ee0ecc6f57fa9259b347aabe5f8d74c1b989f08377c303de11a0a",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/group_by.php",
+      "sha256": "5be20b4555320651f47562b133e50600a1e5edf51dbcee58e221641578451117",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/index_count.py",
+      "mode": 420,
+      "sha256": "501240ad7fe4334c22e5645bbb4e32a8d84859cb7bb52966b809fb739146e733"
+    },
+    {
+      "path": "tests/sql/index_distinct.py",
+      "mode": 420,
+      "sha256": "14d6778ad0357c4878b07fb8c5731ea822461e0818abb9672114e7fe570a81c8"
+    },
+    {
+      "path": "tests/sql/index_multiprocess.py",
+      "sha256": "00755a8415057fb4d47b5b4f67d02e8a46599ac50138d1e7a955f71bdbc3deb7",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/index_worker.php",
+      "sha256": "15a95ba40b3738cfe1e686e4096dbbc325792c2ef93f75a9cca2b05b5f6bc615",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/indexes.php",
+      "sha256": "fe2827e767f4d0158016eaec77d033491b0f7a3db9a74aa25b4a3c2cdafca0a2",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/isolation.php",
+      "sha256": "22505fe0e77a3aa9aecf5052ae61c481ccdcc86f4414ea9f9ff727687ccc8bca",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/joins.php",
+      "sha256": "26cf972e6b0526592745f44f4e13a3aeb7e9f14b1108cbdd1a52456b18c7f43e",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/lexer-fixtures.json",
+      "sha256": "3581acd4a42717f4784ebc73ee8149a1877c5a12585556e8b2aab269040edb8c",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/lexer.php",
+      "sha256": "51be1ab95bc555a299ae9103c04c4c60de796c3562589e0fc89c84850be8dcad",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/lookups.py",
+      "sha256": "6eeed470e0c56920b2662b44a264312f2e1233f8b4d3f897c426114940ec50ae",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/multiprocess.py",
+      "sha256": "d91b3826e61d3328336a991f1995e9924192510489b86f086df2de4962f8b50c",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/multiprocess_worker.php",
+      "sha256": "d5d21345af6ab66f6fc3f7ffa7c93a301119458a9fe0875557ffa8c6010e9f5a",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/mysql_dialect.php",
+      "mode": 420,
+      "sha256": "4860e67f1bcadd104aa3b260121d82a11e69269d6f0a8a72c21fb23a5b8013e6"
+    },
+    {
+      "path": "tests/sql/oracle.py",
+      "sha256": "01a5f75e9a4ca2b9fc9eed9afffdc28459a745e30e6b40d9623e21fd159d1696",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/ordered_key.php",
+      "mode": 420,
+      "sha256": "5f8deff97079ac3983533d7af4e1c8beed21dbb3eeb235b4b47d49b2c5dfc298"
+    },
+    {
+      "path": "tests/sql/ordered_scan.php",
+      "mode": 420,
+      "sha256": "d1c9db46d73801157d09eeaa2acc4cffad285a7ed440ae97ccf534e129627ea4"
+    },
+    {
+      "path": "tests/sql/ordered_scan_differential.py",
+      "mode": 420,
+      "sha256": "4364e0aa2311c61079546ecfa64c2a9470ffc6df0def5cac9c68b18b6ba2e5a5"
+    },
+    {
+      "path": "tests/sql/planner.php",
+      "sha256": "b9046d32ca654bc92b11bb270043890c809804e15f18c8e40408f7681f755420",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/planner_differential.py",
+      "sha256": "d123c3bbcd9700e63a46bbea630e8bbc1589e77bfa69ab18cd52aeba914b2c13",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/printf_differential.py",
+      "sha256": "40276f7716d9826396f2df8bc4877e0fe101c91414097c5f16aeb3fae6366ce4",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/runner.php",
+      "sha256": "84b258863498935f5816eb340f7280a5a1f1fea86cd9e26553e83b18e065b355",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/sampling.php",
+      "sha256": "da70310ad6762bf10d33622ad9fc61909d6efa87dda57ab91af3b29c8896c15a",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/savepoints.php",
+      "sha256": "e9ccb267ece911f778fc4965d8b2f37d3a3a007ad0bf1f987b9ab1adff47b8c3",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/statement_ir.php",
+      "mode": 420,
+      "sha256": "5a58a5969b676ea22d299c97326020f62b4fb13f4abf4658eb0081f2e0866718"
+    },
+    {
+      "path": "tests/sql/statistics.php",
+      "sha256": "e6237ec3c18b0e2b3e41770d7bf2fb004bfbca74cbb7bfbf1a7a915a7ed9e947",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/statistics_differential.py",
+      "sha256": "38e4d2c559b6d01e0d1e80bf91148c955d0d4eefab0c98be8f28dc305b2fae49",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/subset_differential.py",
+      "sha256": "8a5b26a2d66dfd8049053d16618518e2a7a0db0ca25a41eae5bf69a55cea0384",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/subset_runner.php",
+      "sha256": "b3f8f98f24d6eaf080f53c5f4b96175812bf7173e4bf4cfb2443c73adb796f9b",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/timezones.py",
+      "sha256": "a56460c04f09ae1f3ea8cfbc39172bf8bdb6f1291bd1f6bcead0575e07b983da",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/transactions.php",
+      "sha256": "798b8dcc2c0d5a14112010d3d51ed4ae848298d4dd2eabc09d9a0fb1aa487faf",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/upstream.py",
+      "sha256": "70ab4c179295e90af76ef7bcbf086b359b60394c77d6dbc58079a19df9db8748",
+      "mode": 420
+    },
+    {
+      "path": "tests/sql/wide_join_limits.php",
+      "mode": 420,
+      "sha256": "23458e71904af8eed5968650fb1c105c8b93140b686065c9703a676d926bc86a"
+    },
+    {
+      "path": "tests/storage/basic.php",
+      "sha256": "bb19aa20277fdea775ff10a37e57a22097380b261465fbe25aec586bf7fce141",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/binary.php",
+      "sha256": "5d8afc6efe82467e0ef9c61b6e5a1f4a65a1fdb12f70b5d3c8fb5ae8ef725b3e",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/bytes.php",
+      "sha256": "d7b8a365ff003e3e82214632294f00f459be48a4ef2f97f655807519fb2b1f71",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/canonical_json.php",
+      "sha256": "6a9441ed84238a1266b4ac3fa13d149100fdde90e535c2c4ebe24b40d02b8483",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/clock_port.php",
+      "sha256": "9a55e0dd7ea0e73978d9b63b0a5748cdf67b354ac6ca531ad71b49846d4fb0f1",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/compaction.php",
+      "sha256": "75bae84dc45894bb6478f2a2a0e26a2b841f819f5baebbb8a782d6b0aa5983ab",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/compaction_bytes.php",
+      "sha256": "4dfaa020a5e6a17807cedf6ce4faf6e0df9c76349ac03a8433f5876a4ccdfe5a",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/compaction_bytes_rolling.php",
+      "sha256": "f17c7ec3d9ea35daec2346443ee5eae92bb8249021c6862b1ab79c98b36fafb0",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/compaction_crash.php",
+      "sha256": "ea79f30f642f7b3edc3b92f90641bf616219f7c5590dfa34a8aec643ee0e9e67",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/compaction_crash.py",
+      "sha256": "ff07f40d688c33bfbc00c3c2435546580bf8e2e2ea1c2025b2ee22cb8f6d0137",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/compaction_policy.php",
+      "sha256": "756f4c9e26aa602013ccee52b130d85b3c7fb80f41df4d0e3ff194428bf4f8a0",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/compaction_rolling.php",
+      "sha256": "2cb402834cfaea6a3fb8b30a926961098bb599f0f25ae16aed2d88ce931dfea5",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/concurrent_writers.php",
+      "sha256": "18eab8638fab11f4898befd17edeb5d1a21a5916e92d25704bcd09720c55c544",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/conflict_scenarios.php",
+      "sha256": "e2e219397218d5640a989204e361ea35314ec5189e6ed8badd7f99572a2251df",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/crash.php",
+      "sha256": "b9b42e83ad3a02bc3fb7fa19152cfa7a5c39ca7cb8ad0f57d860d1424e558817",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/crash.py",
+      "sha256": "cb9da2c889ea66e4356a27c4da525f5bd5e2730cbe0a0388bd74f8c3ee39977c",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/direct_commit.php",
+      "sha256": "90e7f4247880f5d4a7eec0f133de4d71c173489f2bec58604e6b78ec62d1b234",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/direct_commit_crash.php",
+      "sha256": "2c16420ab76ae1c5a5fea356fb63cdb31c5d3495e928a02eb8457853eb1c73bd",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/direct_commit_crash.py",
+      "sha256": "7b7de6d78b0180908d6100cb0d1247c10e2ebd539df4e93656c8dd3ae4065b3e",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/direct_commit_kill_io.c",
+      "sha256": "d18dc2aa7f783c5b0facb268781a9fd01a64c0579082b64cd7eb2e149dbbb401",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/disk_full.php",
+      "sha256": "6ea8fa398546301fb3bc30bc66710c62650868a9a98e2ed48f2aacfecd7552b8",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/disk_full.py",
+      "sha256": "3d84b018ceaf53d2ce7028b3e25dd328f0b8d432d8bbb642bdb4d3640b46839f",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/disk_full.sh",
+      "sha256": "6b00f8596093cec4e10012b258ff8b3663576c84653619c90fe1ab9a23ec08d9",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/disk_full_late.php",
+      "sha256": "3594161bd00a65833fca43be12c138f58781cc5c80a601bccc4a3441641c4702",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/faults.php",
+      "sha256": "ff8d404e416fc8f2ebf37de18578743fb30da89e903609b0176dae160030099d",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/gc_busy.py",
+      "sha256": "c31f9b22e5ac85a3546897fd5ee7d0ce4cce4bc556ac2433ed5a777e354978ee",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/group.php",
+      "sha256": "73652fadc02780682c77f560c60e83f0b159b72d5212f020eed5b8c719a1741d",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/group_multiprocess.py",
+      "sha256": "84eaf46a6fcc4685b740a3432a3d6adc0378671100817cdaa8c70f7720204124",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/group_worker.php",
+      "sha256": "04e09f402eea01d21b8b78497b0dc7c677c5a2cb1b8f9a6f4037e9a06a9b01f9",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/held_files.py",
+      "sha256": "506b3f3326a8e132a806c927e0e32c8f371d579202495352b3461400a8386729",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/history_differential.py",
+      "sha256": "bd02610dd04bf4c6555d201080aca359e3ef92119952caab8f2e8b6a0eabd7d5",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/history_differential_long.py",
+      "sha256": "771b6d7ed7fdca8570f90eec77fe0cb2b9fe67a98f344e5bd2e7a5235d9cd6e9",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/integrity.php",
+      "sha256": "e098f65ea5d0d0da222e1f72bebc0d9d2985c1c2bd515680b86605727765730a",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/io_fault.c",
+      "sha256": "2b5032e87996c9f998e0a7e3ebf622e419e424019b9bad3b9276496cfaa4ca5a",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/io_fault_worker.php",
+      "sha256": "bcb3aa1120cbcf0f654764f4a0d8ce6e511d312249be9433d07f70adb9e1d7ae",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/io_faults.py",
+      "sha256": "132f15e8831206bcf88c48fcc1e67ea76cf783cbc45d8e495b2fca4d9bafa5c0",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/large_commit.php",
+      "sha256": "6413a43254d542cb9de7b1e1419ddcf6c17666edf62e4832750f5df81f24c7da",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/ledger.py",
+      "sha256": "f9d6fe68539aa5cc5bb1c04e50386a340c4aa157356c3b9431d7c4704d51f5f7",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/ledger_worker.php",
+      "sha256": "49bfa00e9be9533b38c4a816169e8494f06fba6ba99f8c35ef02c09c473efa05",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/lock_worker.php",
+      "sha256": "67972a07b79f48ae879f82c7426e5ec693894f0e11561a1be14fde7f656941cf",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/locks.py",
+      "sha256": "b62243de7ecc130b5b57e4b15ea58317361a8dd1865b3e06fa59743bf7defed5",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/maintenance.php",
+      "sha256": "b4e3d32c12220aa277c57474ec80448faf2937e57d8a1da82f31a2c2e1b2b7d0",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/maintenance_multiprocess.py",
+      "sha256": "a122dd51851f1cf416b1b65a0f8284134ec8f7547817303cf3e47c2556400429",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/maintenance_worker.php",
+      "sha256": "6710698b081aafba4c9e399fdbb5d4eb8be8defd6ea92eb5b51533bd34ed02fa",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/occ.php",
+      "sha256": "c637708d1d591cb8c277ec7e3dc43ac94be4e2ae944f35f154f5761a59fa7433",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/occ_scenarios.php",
+      "sha256": "bff87d7eea95f13db96579c423e7df40d76ea17765e8224e73e90b6e88fe79cc",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/ordered_profile.php",
+      "mode": 420,
+      "sha256": "cf02e5f7d04cd1b260877170e36413aa13c7e6cfa7e223738e5979009b4083d0"
+    },
+    {
+      "path": "tests/storage/packed.php",
+      "sha256": "6d667a997b1b232eea869bf4f9cbae263a7e066056fb2ea6d5b0d58280166e76",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/packed_budget_multiprocess.py",
+      "sha256": "e6c83417b7d810ca26c0b1fc417583828cc33248978a3d06bb2dc1fa86f8e064",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/power_loss_guest.php",
+      "sha256": "06ce26f9a717c441ad47949787d26ee89884ccf4632d10b59c4533df7eeb25e0",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/power_loss_host.py",
+      "sha256": "8d76e149000d3291dc5222e04ef2d2914d2b37c21a43b574abac8232aff68415",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/range_occ.php",
+      "sha256": "886c331a9b3ffdfc7bb81d18abdfada62b8853e0027eb3e181741eab2dc9056c",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/retry_and_gc.php",
+      "sha256": "6f8cfcb57417516c9cf0ebaf43ec77764c05339d8d85110fdfc4022885dd0902",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/run_descriptor.php",
+      "sha256": "84a4f36bb76cbde04272bd45bd90791cbe6fe2f117ab732e2742de9310405085",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/scale_history.php",
+      "mode": 420,
+      "sha256": "cb99050213cb4599230bc8630491cb077b70beaff7831d48bfea48be599b5f98"
+    },
+    {
+      "path": "tests/storage/soak.py",
+      "sha256": "1d0876d73b8ccb268396dac554969015bcbfe8055aedb3ff5cf171625c24a021",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/soak_matrix.py",
+      "sha256": "519ff6b553bc3c31958c9ff84306c7a9f61a694d7739ed4b9e435041d0374267",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/soak_verify.py",
+      "sha256": "b0995d86eccf128a49a2774be093736a468d0439e4a681574be167525b705cd8",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/soak_worker.php",
+      "sha256": "7def68edfc599b2de7eb08cc1d9638eae369fc588214287637880d54f6f144d5",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/write_batch.php",
+      "sha256": "9abf0dec5015988152708f6b5c2241f310a1c7cb9f34170478d8ce86668b37df",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/write_limit.php",
+      "sha256": "e062c6905fc24708fd7a7d77973fedbc76875bfaa3ebd1b9e71c3b94de7217c6",
+      "mode": 420
+    },
+    {
+      "path": "tests/storage/write_limit.py",
+      "sha256": "3bb1169cb1fbf9e2612c69a1f602627b64b2285c6268a2a6e46afbd79c33b27b",
+      "mode": 420
+    },
+    {
+      "path": "tools/audit-licenses.py",
+      "sha256": "7f0b78748017882dc8b917507fd31e7bb32b474b88c57262ea61ad8345d87c85",
+      "mode": 420
+    },
+    {
+      "path": "tools/beta-entry.py",
+      "mode": 420,
+      "sha256": "709b4f733861c57f45357745c0619c6f62e39227601ac90bf7769ed297afdab4"
+    },
+    {
+      "path": "tools/build-distribution.py",
+      "sha256": "86e07a44584ec241f252d94d521dd9efded0bfbd80a57755f1930b0f6bfe3f3f",
+      "mode": 493
+    },
+    {
+      "path": "tools/build-sqlite-reference.sh",
+      "sha256": "e4c3979adc32b39e5db5ddaff7c2fbcf3fafcab08ff6284efc3149634b5b1c54",
+      "mode": 493
+    },
+    {
+      "path": "tools/check-baseline.py",
+      "mode": 420,
+      "sha256": "d9be09db4ecef8a05c4229af158b34e9678ea24185852e6a5e064110810d5137"
+    },
+    {
+      "path": "tools/ci-sqlite-reference.sh",
+      "sha256": "44a3da0849642bc0406b653071264acfe69daa9ce98590974cf7cf2b303f4315",
+      "mode": 420
+    },
+    {
+      "path": "tools/public-release-preflight.py",
+      "sha256": "9a9f43e09d39941c0a81286d4e5facecfa8e05b0f5901bc94600bdb081023b70",
+      "mode": 420
+    },
+    {
+      "path": "tools/qualify-release.py",
+      "sha256": "338ca3af82e06613509f0637e67b1b805ea88352b966f0c55bfeddb318021ccd",
+      "mode": 493
+    },
+    {
+      "path": "tools/refresh-release-manifest.py",
+      "sha256": "ab0b8cd0fca5c932c74ad6b19c9e095d39b87f23f5ed2325fee9ac7fa691eb1c",
+      "mode": 420
+    },
+    {
+      "path": "tools/release-readiness.py",
+      "mode": 420,
+      "sha256": "0389755dd44635a6a6323e118a51a7bf980868dd4376154957121039820b19b9"
+    },
+    {
+      "path": "tools/test-core.sh",
+      "sha256": "2f4eb832d52f9b42e2294944b7176dd3da75587bd65db8f4dce3605a4fa455ff",
+      "mode": 493
+    },
+    {
+      "path": "tools/test-operations.sh",
+      "sha256": "2583afbea86ddd4b501e2d9772fad37e7492208fdc522dbe1d244c9fe45ffa95",
+      "mode": 420
+    },
+    {
+      "path": "tools/test-storage.sh",
+      "sha256": "feb27db7b06cdde65d603c5b72675a703f9debe39fafd43ac05e48b732598881",
+      "mode": 420
+    },
+    {
+      "path": "tools/test-windows.py",
+      "sha256": "d81bd62a512f3621668ca7f427ab1ab687d216776bb5f1ad201d348523587525",
+      "mode": 420
+    },
+    {
+      "path": "tools/verify-reference.py",
+      "sha256": "fba6b4dfdcb3f6f14e05a7269bfb85d0b144bacef690c2dce9f58d603a54c415",
+      "mode": 420
+    }
+  ]
+}

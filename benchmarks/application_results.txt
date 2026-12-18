@@ -1,0 +1,88 @@
+# application.py, default settings (PHP 8.3.31 static, WSL2 Debian 12; SQLite 3.40.1 via Python), 2026-12-12.
+# One machine, one run: compare the orders of magnitude, not the digits. memory_limit was 2G: loading 100,000 rows
+# peaked at 214 MB, above PHP's default of 128 MB. 1,000,000 rows were not run: at 100,000 loading already takes
+# five minutes and most queries that read the table take seconds.
+# Later the same day the commit of a large transaction stopped building a group request it then dropped. The load
+# step alone now peaks at 68 MB for 50,000 rows (123 before) and 118 MB for 100,000, and runs at the default
+# memory_limit of 128M, where it failed before. The figures below are of the run made before that change.
+
+1000 rows: load 0.5 s (SQLite 0.03 s), peak 10 MB, 74 syncs, 1 MB on disk
+  query                    runs     p50 ms     p95 ms     p99 ms  SQLite p50  peak MB  plan
+  point lookup by index      20        0.4        0.7        4.9        0.00        6  SEARCH INDEX volontari_cf
+  filtered page              20       23.7       26.0       31.7        0.10        6  SCAN
+  filtered count             20       22.9       38.4      104.9        0.06        6  SCAN
+  deep pagination            20       26.7       31.8       33.1        0.37        6  SCAN
+  latest record              20       11.4       17.6       19.1        0.01        6  SCAN
+  count distinct             20       34.9       72.5       76.4        1.13        6  SCAN + GROUP
+  large group by             20       24.3       58.3      113.0        0.72        6  SCAN + GROUP
+  anti-join NOT IN           20       14.4       16.2       21.0        0.07        6  SCAN
+  correlated EXISTS          20        2.6        3.9       11.5        0.03        6  SCAN
+  join on concatenation      20       57.3      230.3      272.3        0.93        6  JOIN (indexed equality, hash or nested loop) + GROUP
+  pivot 30 columns           20      231.4      245.4      248.1        7.69        8  SCAN + GROUP
+  calendar range join        20      463.4      518.9      553.0        3.26        6  JOIN (indexed equality, hash or nested loop) + GROUP
+  200 prepared inserts        1       68.2                              4.89        6  7 syncs
+  200 prepared updates        1       93.1                             10.88        8  7 syncs
+
+10000 rows: load 4.7 s (SQLite 0.12 s), peak 32 MB, 244 syncs, 8 MB on disk
+  query                    runs     p50 ms     p95 ms     p99 ms  SQLite p50  peak MB  plan
+  point lookup by index      20        1.5        1.8       18.4        0.01        6  SEARCH INDEX volontari_cf
+  filtered page              20      232.9      272.8      346.7        0.79       10  SCAN
+  filtered count             20      222.1      228.3      249.6        0.66        8  SCAN
+  deep pagination            20      234.3      249.6      402.3        5.99       18  SCAN
+  latest record              20       94.0       99.4      116.9        0.00        8  SCAN
+  count distinct             20      203.1      215.9      229.8        9.48       10  SCAN + GROUP
+  large group by             20      222.3      253.4      349.6        8.09       20  SCAN + GROUP
+  anti-join NOT IN           20      135.1      139.6      163.6        0.61       10  SCAN
+  correlated EXISTS          20       22.7       24.5       49.5        0.29       10  SCAN
+  join on concatenation      20      261.7      345.5      409.5        4.93       18  JOIN (indexed equality, hash or nested loop) + GROUP
+  pivot 30 columns            7     2329.5     2674.0     2674.0       85.54       34  SCAN + GROUP
+  calendar range join         4     4677.4     4692.9     4692.9       37.09       16  JOIN (indexed equality, hash or nested loop) + GROUP
+  200 prepared inserts        1      201.5                              8.01        8  7 syncs
+  200 prepared updates        1      288.3                              4.34       12  7 syncs
+
+concurrent clients, 10000 rows, 20 s each (one operation in five writes)
+  engine   clients    ops/s   p50 ms   p95 ms   p99 ms conflicts  peak MB
+  gruglet        1       15     20.9    195.2    251.0         0       18
+  sqlite         1     6361      0.0      0.7      1.0         0        -
+  gruglet        4       29     33.4    366.7    545.0         0       16
+  sqlite         4     6043      0.0      0.8      1.5         0        -
+  gruglet        8       27     65.6    819.5    963.0         0       14
+  sqlite         8     6093      0.0      0.8      3.6         0        -
+  gruglet       16       29    106.2   1597.7   1875.9         0       14
+  sqlite        16     5928      0.0      0.8     19.2         0        -
+
+50000 rows: load 110.3 s (SQLite 0.46 s), peak 123 MB, 1132 syncs, 42 MB on disk
+  query                    runs     p50 ms     p95 ms     p99 ms  SQLite p50  peak MB  plan
+  point lookup by index      20        3.3        4.0       42.8        0.00       10  SEARCH INDEX volontari_cf
+  filtered page              11     1344.3     1712.0     1712.0        4.77       14  SCAN
+  filtered count             12     1260.7     1475.3     1475.3        4.27       14  SCAN
+  deep pagination             9     1713.9     1813.6     1813.6       40.52       58  SCAN
+  latest record              20      660.4      795.1      892.8        0.00       16  SCAN
+  count distinct             13     1135.5     1404.9     1404.9       68.00       20  SCAN + GROUP
+  large group by           refused: GROUP BY memory budget
+  anti-join NOT IN           10     1706.0     1946.4     1946.4       12.76       14  SCAN
+  correlated EXISTS          20      428.7      790.1      978.6        2.80       22  SCAN
+  join on concatenation       7     1711.4     4449.1     4449.1       44.40       56  JOIN (indexed equality, hash or nested loop) + GROUP
+  pivot 30 columns         refused: GROUP BY memory budget
+  calendar range join         1    32139.7    32139.7    32139.7      269.74       48  JOIN (indexed equality, hash or nested loop) + GROUP
+  200 prepared inserts        1     1259.4                             11.86       12  7 syncs
+  200 prepared updates        1     2229.1                              6.55       18  7 syncs
+
+100000 rows: load 290.2 s (SQLite 1.24 s), peak 214 MB, 2236 syncs, 87 MB on disk
+  query                    runs     p50 ms     p95 ms     p99 ms  SQLite p50  peak MB  plan
+  point lookup by index      20       20.4       29.7      371.0        0.01       14  SEARCH INDEX volontari_cf
+  filtered page               5     3187.4     4261.7     4261.7       13.15       18  SCAN
+  filtered count              5     3056.4     3306.6     3306.6       10.49       18  SCAN
+  deep pagination          refused: SELECT result memory budget
+  latest record              10     1451.2     2419.2     2419.2        0.01       20  SCAN
+  count distinct              6     2467.8     2745.7     2745.7      150.05       28  SCAN + GROUP
+  large group by           refused: GROUP BY memory budget
+  anti-join NOT IN            8     1863.5     2041.7     2041.7        8.22       18  SCAN
+  correlated EXISTS          13     1108.1     1665.3     1665.3        4.37       28  SCAN
+  join on concatenation    refused: JOIN materialization limit
+  pivot 30 columns         refused: GROUP BY memory budget
+  calendar range join      skipped: over the budget at 50000 rows
+  200 prepared inserts        1     2511.2                             18.04       16  7 syncs
+  200 prepared updates        1     3825.7                              8.99       20  7 syncs
+
+SQLite 3.40.1; every query that ran returned the same rows in both engines.

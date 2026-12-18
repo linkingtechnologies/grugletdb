@@ -1,0 +1,123 @@
+name: SQL conformance
+on:
+  push:
+    paths:
+      - 'docs/IMPLEMENTATION_CONTRACT.md'
+      - 'docs/SUPPORT_MATRIX.md'
+      - 'tools/check-baseline.py'
+      - 'src/**'
+      - 'tests/sql/**'
+      - 'tests/conformance/**'
+      - 'spec/conformance/**'
+      - 'laboratory/haxe/**'
+      - 'tools/*sqlite-reference.sh'
+      - '.github/workflows/sql-conformance.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '25 2 * * *'
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build pinned SQLite reference
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tcl
+          sh tools/ci-sqlite-reference.sh "$RUNNER_TEMP/sqlite-reference/libsqlite3.so"
+      - name: Record reference runtime versions
+        run: |
+          mkdir -p "$RUNNER_TEMP/sql-conformance"
+          php -n -v > "$RUNNER_TEMP/sql-conformance/php-version.txt"
+          git rev-parse HEAD > "$RUNNER_TEMP/sql-conformance/commit.txt"
+      - name: Shared adapter admission
+        run: |
+          python3 tests/conformance/test_adapter_contract.py
+          python3 tests/conformance/adapter_contract.py --commit "$GITHUB_SHA" --report "$RUNNER_TEMP/sql-conformance/adapter-contract.json"
+      - name: Portable transaction differential
+        env:
+          LD_PRELOAD: ${{ runner.temp }}/sqlite-reference/libsqlite3.so
+        run: python3 tests/conformance/runtime_transactions.py --commit "$GITHUB_SHA" --report "$RUNNER_TEMP/sql-conformance/runtime-transactions.json"
+      - name: SQLLogicTest runner regression
+        run: python3 tests/conformance/test_sqllogictest.py
+      - name: Qualification gate regression
+        run: python3 tests/conformance/test_qualify_sql.py
+      - name: Wide join safety limits
+        run: php -n tests/sql/wide_join_limits.php
+      - name: Shared SQL corpus
+        env:
+          LD_PRELOAD: ${{ runner.temp }}/sqlite-reference/libsqlite3.so
+          TZ: UTC
+        run: python3 tests/conformance/sql_corpus.py --commit "$GITHUB_SHA" --report "$RUNNER_TEMP/sql-conformance/sql.json"
+      - name: Upstream SQLLogicTest select1
+        if: always()
+        env:
+          LD_PRELOAD: ${{ runner.temp }}/sqlite-reference/libsqlite3.so
+          TZ: UTC
+        run: python3 tests/conformance/sqllogictest.py --commit "$GITHUB_SHA" --report "$RUNNER_TEMP/sql-conformance/sqllogictest.json"
+      - name: Upstream SQLLogicTest select2
+        if: always()
+        env:
+          LD_PRELOAD: ${{ runner.temp }}/sqlite-reference/libsqlite3.so
+          TZ: UTC
+        run: python3 tests/conformance/sqllogictest.py --suite select2 --commit "$GITHUB_SHA" --report "$RUNNER_TEMP/sql-conformance/sqllogictest-select2.json"
+      - name: Upstream SQLLogicTest select3
+        if: always()
+        env:
+          LD_PRELOAD: ${{ runner.temp }}/sqlite-reference/libsqlite3.so
+          TZ: UTC
+        run: python3 tests/conformance/sqllogictest.py --suite select3 --commit "$GITHUB_SHA" --report "$RUNNER_TEMP/sql-conformance/sqllogictest-select3.json"
+      - name: Isolated SQLLogicTest join regressions
+        if: always()
+        env:
+          LD_PRELOAD: ${{ runner.temp }}/sqlite-reference/libsqlite3.so
+          TZ: UTC
+        run: python3 tests/conformance/join_regressions.py --commit "$GITHUB_SHA" --report "$RUNNER_TEMP/sql-conformance/join-regressions.json"
+      - name: Upstream SQLLogicTest select4
+        if: always()
+        env:
+          LD_PRELOAD: ${{ runner.temp }}/sqlite-reference/libsqlite3.so
+          TZ: UTC
+        run: python3 tests/conformance/sqllogictest.py --suite select4 --query-timeout 15 --suite-timeout 300 --commit "$GITHUB_SHA" --report "$RUNNER_TEMP/sql-conformance/sqllogictest-select4.json"
+      - name: Upstream SQLLogicTest select5
+        if: always()
+        env:
+          LD_PRELOAD: ${{ runner.temp }}/sqlite-reference/libsqlite3.so
+          TZ: UTC
+        run: python3 tests/conformance/sqllogictest.py --suite select5 --query-timeout 15 --suite-timeout 300 --commit "$GITHUB_SHA" --report "$RUNNER_TEMP/sql-conformance/sqllogictest-select5.json"
+      - name: Application workload conformance
+        if: always()
+        env:
+          LD_PRELOAD: ${{ runner.temp }}/sqlite-reference/libsqlite3.so
+          TZ: UTC
+        run: |
+          python3 -c 'import sqlite3; assert sqlite3.sqlite_version == "3.40.1"'
+          python3 tests/sql/application.py --quick --seed 1 --commit "$GITHUB_SHA" --report "$RUNNER_TEMP/sql-conformance/application.json"
+      - name: Quick application qualification gate
+        if: always()
+        run: python3 tests/conformance/qualify_application.py --quick --directory "$RUNNER_TEMP/sql-conformance" --commit "$GITHUB_SHA"
+      - name: Consolidated SQL qualification gate
+        if: always()
+        run: python3 tests/conformance/qualify_sql.py --directory "$RUNNER_TEMP/sql-conformance" --commit "$GITHUB_SHA"
+      - name: Runtime capability evidence gate
+        if: always()
+        run: |
+          python3 tests/conformance/test_runtime_capabilities.py
+          python3 tests/conformance/runtime_capabilities.py --directory "$RUNNER_TEMP/sql-conformance" --commit "$GITHUB_SHA"
+      - name: Preserve SQL conformance evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sql-conformance-${{ github.sha }}
+          path: ${{ runner.temp }}/sql-conformance
+          if-no-files-found: warn

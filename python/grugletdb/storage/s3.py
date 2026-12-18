@@ -1,0 +1,764 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LGPL-3.0-only
+# SigV4 signing follows experimental/src/S3Signer.php (MIT, simple-s3 by Matthieu Napoli, see licenses/simple-s3-MIT.txt).
+"""EXPERIMENTAL S3 backend for the Python writer: client of the S3 protocol v9 of experimental/src/S3Store.php.
+
+Path-style requests, no redirects, no write retries; HTTP only on explicit loopback test endpoints. HEAD holds the
+control document (grugletdb-control-v6); objects use generation-aware physical IDs. Python registers as a writer
+(admission), uploads with If-None-Match: *, validates and publishes with a conditional PUT of the control document, and
+pins its snapshot while a transaction reads. Optional AES-256-GCM encryption and the framed range-pack layout.
+
+Not ported (PHP-side): the group queue (Python commits directly), garbage collection, lifecycle recovery, portable
+backup, credential refresh. Older protocol versions (v1-v8) are refused: the STORAGE_MODE marker does not match.
+"""
+import contextlib
+import hashlib
+import hmac
+import http.client
+import json
+import os
+import random
+import re
+import secrets
+import time
+import urllib.parse
+from datetime import datetime, timezone
+
+from .canonical_json import encode_bytes
+from .writer import Conflict, MAX_OBJECT_BYTES, StorageError, UnknownCommit, check_id, object_id
+
+LIMIT = 67108832
+MAX_RESPONSE = 67108864
+ETAG = re.compile(r'\A"[\x21\x23-\x7e]+"\Z')
+
+
+class S3Response:
+    def __init__(self, status, body, headers):
+        self.status, self.body, self.headers = status, body, headers
+
+    def etag(self):
+        tag = self.headers.get('etag', '')
+        if not ETAG.match(tag):
+            raise StorageError('Missing or invalid strong ETag')
+        return tag
+
+
+class S3Signer:
+    def __init__(self, access_key_id, secret_key, session_token, region):
+        if (not re.fullmatch(r'[A-Za-z0-9]+', access_key_id) or secret_key == '' or not re.fullmatch(r'[a-z0-9-]+', region)
+                or (session_token is not None and re.search(r'[\r\n]', session_token))):
+            raise ValueError('Invalid S3 credentials or region')
+        self._key, self._secret, self._token, self.region = access_key_id, secret_key, session_token, region
+
+    @classmethod
+    def from_environment(cls, region):
+        access, secret = os.environ.get('AWS_ACCESS_KEY_ID'), os.environ.get('AWS_SECRET_ACCESS_KEY')
+        if access is None or secret is None:
+            raise ValueError('Missing AWS environment credentials')
+        return cls(access, secret, os.environ.get('AWS_SESSION_TOKEN') or None, region)
+
+    def sign(self, verb, uri_path, query, headers, body_hash, timestamp=None, service='s3'):
+        now = datetime.fromtimestamp(time.time() if timestamp is None else timestamp, timezone.utc)
+        date, stamp = now.strftime('%Y%m%d'), now.strftime('%Y%m%dT%H%M%SZ')
+        scope = '%s/%s/%s/aws4_request' % (date, self.region, service)
+        headers = dict(headers)
+        headers['x-amz-date'] = stamp
+        headers['x-amz-content-sha256'] = body_hash
+        if self._token:
+            headers['x-amz-security-token'] = self._token
+        headers = {k: headers[k] for k in sorted(headers, key=str.lower)}
+        names = ';'.join(k.lower() for k in headers)
+        lines = ''.join('%s:%s\n' % (k.lower(), v.strip()) for k, v in headers.items())
+        canonical = '%s\n%s\n%s\n%s\n%s\n%s' % (verb, uri_path, query, lines, names, body_hash)
+        to_sign = 'AWS4-HMAC-SHA256\n%s\n%s\n%s' % (stamp, scope, hashlib.sha256(canonical.encode()).hexdigest())
+        k = ('AWS4' + self._secret).encode()
+        for part in (date, self.region, service, 'aws4_request'):
+            k = hmac.new(k, part.encode(), hashlib.sha256).digest()
+        signature = hmac.new(k, to_sign.encode(), hashlib.sha256).hexdigest()
+        headers['authorization'] = 'AWS4-HMAC-SHA256 Credential=%s/%s,SignedHeaders=%s,Signature=%s' % (
+            self._key, scope, names, signature)
+        return headers
+
+
+class S3HttpTransport:
+    """GET and PUT only (as the PHP transport used by normal writers)."""
+
+    def __init__(self, signer, endpoint, bucket, timeout=10.0, allow_loopback_http=False):
+        u = urllib.parse.urlsplit(endpoint)
+        if (not u.hostname or not u.scheme or u.username is not None or u.password is not None or u.query or u.fragment
+                or u.path not in ('', '/') or not re.fullmatch(r'[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]', bucket) or timeout <= 0):
+            raise ValueError('Invalid S3 endpoint/bucket')
+        if u.scheme != 'https' and not (allow_loopback_http and u.scheme == 'http' and u.hostname in ('127.0.0.1', '::1')):
+            raise ValueError('S3 requires HTTPS')
+        self.signer, self.bucket, self.timeout, self.scheme = signer, bucket, timeout, u.scheme
+        self.host = u.netloc
+        self.metrics = {'GET': 0, 'PUT': 0, 'sent_bytes': 0, 'received_bytes': 0}
+
+    def request(self, method, key, headers=None, body=b''):
+        if method not in ('GET', 'PUT'):
+            raise ValueError('Unsupported method')
+        path = '/' + self.bucket + '/' + '/'.join(urllib.parse.quote(p, safe='') for p in key.split('/'))
+        headers = {k.lower(): v for k, v in (headers or {}).items()}
+        headers['host'] = self.host
+        if method == 'PUT':
+            headers['content-length'] = str(len(body))
+            headers['content-type'] = 'application/octet-stream'
+        headers = self.signer.sign(method, path, '', headers, hashlib.sha256(body).hexdigest())
+        for k, v in headers.items():
+            if re.search(r'[\r\n]', k + v):
+                raise StorageError('Invalid HTTP header')
+        self.metrics[method] += 1
+        self.metrics['sent_bytes'] += len(body)
+        cls = http.client.HTTPSConnection if self.scheme == 'https' else http.client.HTTPConnection
+        conn = cls(self.host, timeout=self.timeout)
+        try:
+            try:
+                conn.request(method, path, body=body if method == 'PUT' else None, headers=headers)
+                resp = conn.getresponse()
+                result = {}
+                for name, value in resp.getheaders():
+                    name = name.lower()
+                    if name in result and name in ('etag', 'content-range', 'content-length', 'transfer-encoding',
+                                                   'content-encoding'):
+                        raise StorageError('Ambiguous S3 response header')
+                    result[name] = value.strip()
+                if 'transfer-encoding' in result and 'content-length' in result or (
+                        'content-encoding' in result and result['content-encoding'].lower() != 'identity'):
+                    raise StorageError('Unsupported S3 response framing')
+                data = resp.read(MAX_RESPONSE + 1)
+            except (OSError, http.client.HTTPException) as e:
+                raise StorageError('S3 transport failed (request outcome may be unknown)') from e
+            if len(data) > MAX_RESPONSE or resp.status < 200 or (
+                    'content-length' in result and (not result['content-length'].isdigit()
+                                                    or int(result['content-length']) != len(data))):
+                raise StorageError('Incomplete or invalid S3 response')
+            self.metrics['received_bytes'] += len(data)
+            return S3Response(resp.status, data, result)
+        finally:
+            conn.close()
+
+
+def _check_token(token):
+    if not isinstance(token, str) or not re.fullmatch(r'[0-9a-f]{32}', token):
+        raise StorageError('Invalid control token')
+
+
+def _check_name(name):
+    if not isinstance(name, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,64}', name):
+        raise StorageError('Invalid checkpoint name')
+
+
+def object_generation(oid):
+    """First 16 hex digits of a physical ID: the generation it was written in."""
+    check_id(oid)
+    g = oid[:16]
+    if g == '0' * 16 or g > '7fffffffffffffff':
+        raise StorageError('Invalid physical object generation')
+    return g
+
+
+def initial_control():
+    return {'format': 'grugletdb-control-v6', 'revision': secrets.token_hex(16), 'head': None, 'epoch': 0,
+            'owner': None, 'pins': {}, 'queue': {}, 'receipts': {}, 'readers': {}, 'writers': {},
+            'gc_barrier': None, 'object_generation': 1, 'gc_intent': None}
+
+
+_MAPS = ('pins', 'queue', 'receipts', 'readers', 'writers')
+_TAG = re.compile(r'\A"[\x21\x23-\x7e]+"\Z')
+
+
+def _snapshot(s):
+    if s is not None:
+        if not isinstance(s, str):
+            raise StorageError('Invalid snapshot')
+        check_id(s)
+
+
+def _is_int(v):
+    return type(v) is int
+
+
+def decode_control(data):
+    """Strict decoder of grugletdb-control-v6 (DistributedControl::decode with every feature on)."""
+    if len(data) > 65536:
+        raise StorageError('Oversized control record')
+    try:
+        c = json.loads(data)
+    except ValueError as e:
+        raise StorageError('Invalid control record') from e
+    if not isinstance(c, dict):
+        raise StorageError('Invalid control record')
+    for k in _MAPS:  # PHP encodes empty maps as []
+        if c.get(k) == []:
+            c[k] = {}
+    if (len(c) != 13 or c.get('format') != 'grugletdb-control-v6' or not isinstance(c.get('revision'), str)
+            or not _is_int(c.get('epoch')) or c['epoch'] < 0 or 'head' not in c or 'owner' not in c
+            or not isinstance(c.get('pins'), dict) or len(c['pins']) > 128):
+        raise StorageError('Invalid control record')
+    _check_token(c['revision'])
+    if c['head'] is not None:
+        if not isinstance(c['head'], str):
+            raise StorageError('Invalid control head')
+        check_id(c['head'])
+    if c['owner'] is not None:
+        if not isinstance(c['owner'], str) or c['epoch'] == 0:
+            raise StorageError('Invalid owner')
+        _check_token(c['owner'])
+    for name, pin in c['pins'].items():
+        if (not name.startswith('cp:') or not isinstance(pin, dict) or len(pin) != 2
+                or not isinstance(pin.get('manifest_id'), str) or not _is_int(pin.get('created_us'))
+                or pin['created_us'] <= 0):
+            raise StorageError('Invalid checkpoint')
+        _check_name(name[3:])
+        check_id(pin['manifest_id'])
+    for n in ('queue', 'receipts', 'readers'):
+        if not isinstance(c.get(n), dict):
+            raise StorageError('Invalid coordination queue')
+    if len(c['queue']) > MAX_PENDING or len(c['queue']) + len(c['receipts']) > MAX_RECEIPTS or len(c['readers']) > MAX_READERS:
+        raise StorageError('Control capacity exceeded')
+    used = 0
+    for k, p in c['queue'].items():
+        _queue_key(k)
+        if (not isinstance(p, dict) or len(p) != 3 or not isinstance(p.get('object'), str) or not _is_int(p.get('bytes'))
+                or p['bytes'] < 1 or 'snapshot' not in p or k in c['receipts']):
+            raise StorageError('Invalid pending request')
+        check_id(p['object'])
+        _snapshot(p['snapshot'])
+        if p['bytes'] > MAX_QUEUE_BYTES - used:
+            raise StorageError('Queue bytes exceeded')
+        used += p['bytes']
+    for k, p in c['receipts'].items():
+        _queue_key(k)
+        if (not isinstance(p, dict) or len(p) != 3 or not isinstance(p.get('object'), str)
+                or p.get('status') not in ('ok', 'conflict') or 'head' not in p):
+            raise StorageError('Invalid receipt')
+        check_id(p['object'])
+        _snapshot(p['head'])
+        if (p['status'] == 'ok') != (p['head'] is not None):
+            raise StorageError('Invalid receipt head')
+    for k, p in c['readers'].items():
+        _queue_key(k)
+        if not isinstance(p, dict) or len(p) != 1 or 'snapshot' not in p:
+            raise StorageError('Invalid reader pin')
+        _snapshot(p['snapshot'])
+    if not isinstance(c.get('writers'), dict) or len(c['writers']) > 32 or 'gc_barrier' not in c:
+        raise StorageError('Invalid writer admission state')
+    for k, v in c['writers'].items():
+        if not k.startswith('w:') or v is not True:
+            raise StorageError('Invalid writer registration')
+        _check_token(k[2:])
+    if c['gc_barrier'] is not None:
+        if not isinstance(c['gc_barrier'], str):
+            raise StorageError('Invalid GC barrier')
+        _check_token(c['gc_barrier'])
+        if c['owner'] != c['gc_barrier'] or c['writers'] or c['readers'] or c['queue'] or c['receipts']:
+            raise StorageError('GC barrier not exclusive')
+    gen = c.get('object_generation')
+    if not _is_int(gen) or gen < 1 or 'gc_intent' not in c:
+        raise StorageError('Invalid object generation')
+    refs = [c['head']] + [p['manifest_id'] for p in c['pins'].values()] + [p['snapshot'] for p in c['readers'].values()]
+    for p in c['queue'].values():
+        refs += [p['object'], p['snapshot']]
+    for p in c['receipts'].values():
+        refs += [p['object'], p['head']]
+    top = '%016x' % gen
+    for i in refs:
+        if i is not None and object_generation(i) > top:
+            raise StorageError('Future object generation in control')
+    intent = c['gc_intent']
+    if intent is not None:
+        if (c['gc_barrier'] is not None or not isinstance(intent, dict) or len(intent) != 4
+                or not isinstance(intent.get('digest'), str) or not isinstance(intent.get('targets'), dict)
+                or not intent['targets'] or len(intent['targets']) > MAX_GC_TARGETS):
+            raise StorageError('Invalid generation GC intent')
+        if (not _is_int(intent.get('epoch')) or intent['epoch'] < 1 or intent['epoch'] > c['epoch']
+                or not isinstance(intent.get('token'), str)):
+            raise StorageError('Invalid online GC identity')
+        _check_token(intent['token'])
+        check_id(intent['digest'])
+        for i, tag in intent['targets'].items():
+            if (object_generation(i) >= top or not isinstance(tag, str) or len(tag) > 128 or not _TAG.match(tag)):
+                raise StorageError('Invalid generation GC target')
+        if any(i is not None and i in intent['targets'] for i in refs):
+            raise StorageError('GC target is a control root')
+    return c
+
+
+def _queue_key(k):
+    if not isinstance(k, str) or not k.startswith('t:'):
+        raise StorageError('Invalid queue key')
+    _check_token(k[2:])
+
+
+MAX_PENDING, MAX_RECEIPTS, MAX_QUEUE_BYTES, MAX_READERS, MAX_GC_TARGETS = 64, 128, 2097152, 64, 128
+FRAME, OVERHEAD, MAX_PACK = 16384, 32, 1048576
+ADMISSION_WAIT = 5.0
+CLEANUP_WAIT, CLEANUP_ATTEMPTS = 5.0, 200
+OBJECT_CACHE_BYTES = 4194304
+
+
+def _frame_purpose(oid, total, index):
+    return 's3-pack-frame-v1:%s:%d:%d' % (oid, total, index)
+
+
+def _frame_total(n):
+    return 8 + n + (n + FRAME - 1) // FRAME * OVERHEAD
+
+
+def _frame_size(total, index):
+    return min(FRAME, total - index * FRAME)
+
+
+class _Lease:
+    """Reader pin held while a transaction reads a snapshot (keeps online GC away from its objects)."""
+
+    def __init__(self, store, token, snapshot):
+        self.store, self.token, self.snapshot = store, token, snapshot
+
+    def release(self):
+        if self.store is not None:
+            store, self.store = self.store, None
+            store._release_reader(self.token, self.snapshot)
+
+
+class S3Store:
+    """S3 protocol v9 (GrugletDB-s3-v9, grugletdb-control-v6), interchangeable with PHP's S3Store on one prefix.
+
+    Python commits directly (writer admission, then a compare-and-swap of the control document); it does not
+    join the PHP group queue, enforce no queue, and does not run garbage collection, lifecycle recovery or
+    portable backup: those stay PHP-side. A store object serves one thread."""
+
+    def __init__(self, http, prefix, encryption=None, create=False, range_packs=False, adaptive_polling=True):
+        if not re.fullmatch(r'[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*', prefix):
+            raise ValueError('Use a dedicated nonempty S3 prefix')
+        self.http, self.prefix, self.encryption = http, prefix, encryption
+        self.framed = bool(range_packs and encryption is not None)
+        self.metrics = {'cas_conflicts': 0, 'objects_reused': 0}
+        self.unresolved_reader_pins, self.unresolved_writer_pins = {}, {}
+        self._wtoken = None
+        self._wgen = None
+        self._poisoned = False
+        self._cache, self._cache_bytes = {}, 0
+        marker = ('GrugletDB-s3-v9\n%s\n%s\n' % (self.identity_domain(), 'framed' if self.framed else 'classic')).encode()
+        r = http.request('GET', self._key('STORAGE_MODE'))
+        created = False
+        if r.status == 404 and create:
+            r = http.request('PUT', self._key('STORAGE_MODE'), {'if-none-match': '*'}, marker)
+            if r.status not in (200, 412):
+                raise StorageError('Cannot initialize storage mode: HTTP %d' % r.status)
+            created = r.status == 200
+            r = http.request('GET', self._key('STORAGE_MODE'))
+        if r.status != 200 or not hmac.compare_digest(marker, r.body):
+            raise StorageError('Missing S3 storage mode or encryption domain mismatch')
+        if created:
+            r = http.request('PUT', self._key('HEAD'), {'if-none-match': '*'},
+                             self._seal('s3-head:' + prefix, encode_bytes(initial_control())))
+            if r.status != 200:
+                raise StorageError('Incomplete S3 initialization; do not reuse prefix')
+        self.head()
+
+    # -- identity and sealing
+    def _key(self, suffix):
+        return self.prefix + '/' + suffix
+
+    def identity_domain(self):
+        return 'plain-sha256' if self.encryption is None else self.encryption.domain()
+
+    def content_id(self, data):
+        return object_id(data) if self.encryption is None else self.encryption.object_id(data)
+
+    def _physical_id(self, data, generation):
+        return generation + self.content_id(
+            b'GrugletDB physical object v8\0' + generation.encode() + b'\0' + self.content_id(data).encode())[:48]
+
+    def _seal(self, purpose, data):
+        return data if self.encryption is None else self.encryption.seal(purpose, data)
+
+    def _open(self, purpose, data):
+        if self.encryption is None:
+            return data
+        try:
+            return self.encryption.open(purpose, data)
+        except StorageError:
+            raise
+        except Exception as e:
+            raise StorageError(str(e)) from e
+
+    # -- objects
+    def _encode_object(self, oid, data):
+        n = len(data)
+        if not self.framed or data[:4] != b'GDP1' or n < 8 or n > MAX_PACK:
+            return self._seal('object:' + oid, data)
+        out = [b'GDR1', n.to_bytes(4, 'big')]
+        for i in range((n + FRAME - 1) // FRAME):
+            chunk = data[i * FRAME:(i + 1) * FRAME]
+            sealed = self._seal(_frame_purpose(oid, n, i), chunk)
+            if len(sealed) != len(chunk) + OVERHEAD or sealed[:4] != b'GDE1':
+                raise StorageError('Range packs require GDE1-compatible encryption provider')
+            out.append(sealed)
+        return b''.join(out)
+
+    def _decode_object(self, oid, raw):
+        if not self.framed or raw[:4] != b'GDR1':
+            plain = self._open('object:' + oid, raw)
+            if self.framed and plain[:4] == b'GDP1' and 8 <= len(plain) <= MAX_PACK:
+                raise StorageError('Unframed pack in S3 v2')
+            return plain
+        if len(raw) < 8:
+            raise StorageError('Invalid framed pack header')
+        total = int.from_bytes(raw[4:8], 'big')
+        if total < 8 or total > MAX_PACK:
+            raise StorageError('Invalid framed pack length')
+        if len(raw) != _frame_total(total):
+            raise StorageError('Framed pack size mismatch')
+        pos, plain = 8, []
+        for i in range((total - 1) // FRAME + 1):
+            n = _frame_size(total, i)
+            frame = raw[pos:pos + n + OVERHEAD]
+            pos += n + OVERHEAD
+            if frame[:4] != b'GDE1':
+                raise StorageError('Invalid pack frame')
+            chunk = self._open(_frame_purpose(oid, total, i), frame)
+            if len(chunk) != n:
+                raise StorageError('Invalid frame length')
+            plain.append(chunk)
+        plain = b''.join(plain)
+        if plain[:4] != b'GDP1':
+            raise StorageError('Invalid framed pack content')
+        return plain
+
+    def get(self, oid, fresh=False):
+        check_id(oid)
+        data = None if fresh else self._cache.pop(oid, None)
+        if data is not None:
+            self._cache[oid] = data
+            return data
+        generation = object_generation(oid)
+        r = self.http.request('GET', self._key('objects/' + oid))
+        if r.status != 200:
+            raise StorageError('Object read failed: HTTP %d' % r.status)
+        data = self._decode_object(oid, r.body)
+        if self._physical_id(data, generation) != oid:
+            raise StorageError('Object identity mismatch')
+        if len(data) <= OBJECT_CACHE_BYTES:
+            self._cache_bytes += len(data) - len(self._cache.get(oid, b''))
+            self._cache[oid] = data
+            while self._cache_bytes > OBJECT_CACHE_BYTES or len(self._cache) > 1024:
+                self._cache_bytes -= len(self._cache.pop(next(iter(self._cache))))
+        return data
+
+    def put(self, data):
+        data = bytes(data)
+        c = self._assert_writer_admission()
+        if len(data) > LIMIT:
+            raise StorageError('S3 object size limit')
+        oid = self._physical_id(data, '%016x' % self._wgen)
+        if c['gc_intent'] is not None and oid in c['gc_intent']['targets']:
+            raise StorageError('Object scheduled for online GC')
+        try:
+            r = self.http.request('PUT', self._key('objects/' + oid), {'if-none-match': '*'}, self._encode_object(oid, data))
+            if r.status == 200:
+                return oid
+            if r.status == 412:
+                if self.get(oid, True) != data:
+                    raise StorageError('Physical ID collision')
+                self.metrics['objects_reused'] += 1
+                return oid
+            raise StorageError('Immutable object PUT failed: HTTP %d' % r.status)
+        except BaseException:
+            self._poisoned = True
+            raise
+
+    # -- control document
+    def _read_control(self):
+        r = self.http.request('GET', self._key('HEAD'))
+        if r.status != 200:
+            raise StorageError('Control HEAD read failed: HTTP %d' % r.status)
+        return decode_control(self._open('s3-head:' + self.prefix, r.body)), r.etag()
+
+    def _write_control(self, control, etag):
+        if control['gc_barrier'] is not None:
+            raise Conflict('GC barrier held')
+        control = dict(control, revision=secrets.token_hex(16))
+        encoded = encode_bytes(control)
+        decode_control(encoded)
+        try:
+            r = self.http.request('PUT', self._key('HEAD'), {'if-match': etag}, self._seal('s3-head:' + self.prefix, encoded))
+        except Exception as e:
+            if self._wtoken is not None:
+                self._poisoned = True
+            raise UnknownCommit('Control update outcome unknown; inspect control state') from e
+        if r.status == 200:
+            return True
+        if r.status in (409, 412):
+            return False
+        if self._wtoken is not None:
+            self._poisoned = True
+        raise UnknownCommit('Control update outcome unknown: HTTP %d' % r.status)
+
+    def control(self):
+        return self._read_control()[0]
+
+    def head(self):
+        return self._read_control()[0]['head']
+
+    @staticmethod
+    def _wait(attempt, deadline, base, cap):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return False
+        ceiling = min(cap, base * (1 << min(10, attempt)), remaining * 1e6)
+        time.sleep(random.uniform(ceiling / 2, ceiling) / 1e6)
+        return time.monotonic() < deadline
+
+    # -- writer admission
+    def _assert_writer_admission(self, observed=None):
+        if self._wtoken is None or self._poisoned:
+            raise Conflict('Active v9 writer scope required')
+        c = observed or self.control()
+        if 'w:' + self._wtoken not in c['writers'] or c['gc_barrier'] is not None or c['object_generation'] != self._wgen:
+            raise Conflict('Writer admission missing or GC barrier held')
+        return c
+
+    @contextlib.contextmanager
+    def writer(self):
+        """Scope covering uploads and publication; the registration is removed when it closes cleanly."""
+        if self._wtoken is not None:
+            self._assert_writer_admission()
+            yield
+            return
+        token = secrets.token_hex(16)
+        deadline = time.monotonic() + ADMISSION_WAIT
+        admitted = False
+        for i in range(100):
+            c, etag = self._read_control()
+            if c['gc_barrier'] is not None:
+                raise Conflict('GC barrier held')
+            if c['owner'] is not None or len(c['writers']) >= 32:
+                if not self._wait(i, deadline, 5000, 150000):
+                    break
+                continue
+            c['writers']['w:' + token] = True
+            try:
+                if self._write_control(c, etag):
+                    admitted = True
+                    break
+            except UnknownCommit:
+                self.unresolved_writer_pins[token] = 'admission unknown; no upload attempted'
+                raise
+            if not self._wait(i, deadline, 2000, 40000):
+                break
+        if not admitted:
+            raise Conflict('Writer admission contention or capacity')
+        self._wgen, self._wtoken, self._poisoned = c['object_generation'], token, False
+        try:
+            yield
+        except UnknownCommit:
+            self._poisoned = True
+            raise
+        finally:
+            poisoned = self._poisoned
+            self._wgen = self._wtoken = None
+            self._poisoned = False
+            if poisoned:
+                self.unresolved_writer_pins[token] = 'upload/publication uncertain; external exclusion required'
+            else:
+                self._release_writer(token)
+
+    def _release_writer(self, token):
+        deadline = time.monotonic() + CLEANUP_WAIT
+        for i in range(CLEANUP_ATTEMPTS):
+            try:
+                c, etag = self._read_control()
+                if 'w:' + token not in c['writers']:
+                    self.unresolved_writer_pins.pop(token, None)
+                    return
+                if c['owner'] is None:
+                    del c['writers']['w:' + token]
+                    if self._write_control(c, etag):
+                        self.unresolved_writer_pins.pop(token, None)
+                        return
+            except UnknownCommit:
+                pass
+            except Exception:
+                break
+            if time.monotonic() >= deadline:
+                break
+            time.sleep(random.uniform(500, min(30000, 1000 * (1 + i))) / 1e6)
+        self.unresolved_writer_pins[token] = 'closed writer release not confirmed'
+
+    # -- publication
+    def _objects_of(self, manifest_id, fresh):
+        """Every object a manifest references (run descriptors and their blocks), not the manifest itself."""
+        m = json.loads(self.get(manifest_id, fresh))
+        if m.get('format') != 4 or not isinstance(m.get('state'), dict) or 'parent' not in m:
+            raise StorageError('Publication must extend confirmed binary history')
+        refs = m['state'].get('run_refs')
+        if not isinstance(refs, list):
+            raise StorageError('Invalid manifest run references')
+        out = []
+        for ref in refs:
+            check_id(ref)
+            out.append(ref)
+            run = json.loads(self.get(ref, fresh)).get('run')
+            if not isinstance(run, dict):
+                raise StorageError('Invalid immutable run descriptor')
+            last = None
+            for block in run['blocks']:
+                if block['id'] != last:
+                    out.append(check_id(block['id']))
+                last = block['id']
+        return m['parent'], out
+
+    def _validate_publication(self, base, nxt):
+        """Every newly reachable object must exist. Objects already reachable from the confirmed HEAD are live
+        roots that no GC intent may target, so only the rest is read afresh."""
+        known = set()
+        if base is not None:
+            known.add(base)
+            known.update(self._objects_of(base, False)[1])
+        seen = set()
+        h = nxt
+        while h != base:
+            if h is None or h in seen:
+                raise StorageError('Publication must extend confirmed binary history')
+            seen.add(h)
+            parent, objects = self._objects_of(h, True)
+            for oid in objects:
+                if oid not in known:
+                    self.get(oid, True)
+                    known.add(oid)
+            h = parent
+
+    def compare_and_swap(self, expected, nxt):
+        check_id(nxt)
+        if self._wtoken is None or self._poisoned:
+            raise Conflict('Active v9 writer scope required')
+        c, etag = self._read_control()
+        self._assert_writer_admission(c)
+        if c['head'] != expected or c['owner'] is not None:
+            self.metrics['cas_conflicts'] += 1
+            return False
+        self._validate_publication(expected, nxt)
+        c['head'] = nxt
+        return self._write_control(c, etag)
+
+    def publish(self, build, max_retries=100):
+        with self.writer():
+            for i in range(max_retries + 1):
+                head = self.head()
+                manifest = build(head)
+                if self.compare_and_swap(head, manifest):
+                    return manifest
+                time.sleep(min(2000, 50 * (i + 1)) / 1e6)
+        raise Conflict('CAS retry budget exhausted')
+
+    # -- reader pins
+    def protect(self):
+        token = secrets.token_hex(16)
+        deadline = time.monotonic() + ADMISSION_WAIT
+        for i in range(100):
+            c, etag = self._read_control()
+            if c['owner'] is not None:
+                if not self._wait(i, deadline, 5000, 200000):
+                    break
+                continue
+            if len(c['readers']) >= MAX_READERS:
+                raise StorageError('Reader pin capacity exceeded')
+            c['readers']['t:' + token] = {'snapshot': c['head']}
+            try:
+                if self._write_control(c, etag):
+                    return _Lease(self, token, c['head'])
+            except UnknownCommit:
+                self.unresolved_reader_pins[token] = 'acquisition outcome unknown'
+                raise
+            if not self._wait(i, deadline, 5000, 200000):
+                break
+        raise Conflict('Reader registration contention')
+
+    def _release_reader(self, token, snapshot):
+        deadline = time.monotonic() + CLEANUP_WAIT
+        for i in range(CLEANUP_ATTEMPTS):
+            try:
+                c, etag = self._read_control()
+                k = 't:' + token
+                if k not in c['readers']:
+                    self.unresolved_reader_pins.pop(token, None)
+                    return
+                if c['readers'][k]['snapshot'] != snapshot:
+                    raise StorageError('Reader snapshot mismatch')
+                if c['owner'] is None:
+                    del c['readers'][k]
+                    if self._write_control(c, etag):
+                        self.unresolved_reader_pins.pop(token, None)
+                        return
+            except UnknownCommit:
+                pass
+            except Exception:
+                break
+            if time.monotonic() >= deadline:
+                break
+            time.sleep(random.uniform(500, min(30000, 1000 * (1 + i))) / 1e6)
+        self.unresolved_reader_pins[token] = 'release not confirmed; inspect control'
+
+    # -- checkpoints
+    def pin(self, name, source_name=None):
+        _check_name(name)
+        if source_name is not None:
+            _check_name(source_name)
+        c, etag = self._read_control()
+        if c['owner'] is not None:
+            raise Conflict('Writer fence held')
+        if 'cp:' + name in c['pins'] or len(c['pins']) >= 128:
+            raise StorageError('Duplicate checkpoint or limit')
+        if source_name is not None:
+            source = c['pins'].get('cp:' + source_name)
+            if source is None:
+                raise StorageError('Source checkpoint missing')
+            manifest = source['manifest_id']
+        else:
+            manifest = c['head']
+            if manifest is None:
+                raise StorageError('Empty database')
+        c['pins']['cp:' + name] = {'manifest_id': manifest, 'created_us': int(time.time() * 1000000)}
+        if not self._write_control(c, etag):
+            raise Conflict('Checkpoint publication raced')
+        return manifest
+
+    def unpin(self, name, expected_snapshot, expected_revision):
+        _check_name(name)
+        check_id(expected_snapshot)
+        c, etag = self._read_control()
+        pin = c['pins'].get('cp:' + name)
+        if c['owner'] is not None or c['revision'] != expected_revision or pin is None or pin['manifest_id'] != expected_snapshot:
+            raise Conflict('Checkpoint changed or fence held')
+        del c['pins']['cp:' + name]
+        if not self._write_control(c, etag):
+            raise Conflict('Checkpoint removal raced')
+
+    def checkpoints(self):
+        return self._read_control()[0]['pins']
+
+    # -- hooks used by Database
+    @contextlib.contextmanager
+    def staging(self):
+        yield
+
+    def try_compaction(self, work):
+        return work()
+
+    def collection_due(self, interval):
+        return False
+
+    def collection_done(self, retained):
+        pass
+
+    def collect(self, mark):
+        raise StorageError('S3 garbage collection is PHP-side (experimental/bin/s3-gc.php)')
+
+
+def open_s3_database(http, prefix, encryption=None, create=False, block_size=16384, pack_target=262144, clock=None,
+                     range_packs=False):
+    from .writer import BinaryLsm, Database
+    store = S3Store(http, prefix, encryption, create, range_packs)
+    return Database(store, BinaryLsm(store, block_size, pack_target), clock, 0, 64)

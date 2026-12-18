@@ -1,0 +1,17 @@
+-- RENAME COLUMN must not touch table names or parent columns inside REFERENCES
+CREATE TABLE a(id INTEGER PRIMARY KEY, x TEXT)
+CREATE TABLE b(id INTEGER PRIMARY KEY, a INTEGER REFERENCES a(id), x TEXT)
+INSERT INTO a VALUES(1,'p'),(2,'q')
+INSERT INTO b VALUES(1,1,'u'),(2,2,'v')
+ALTER TABLE b RENAME COLUMN a TO ref_a
+SELECT sql FROM sqlite_master WHERE name = 'b'
+SELECT * FROM b ORDER BY id
+ALTER TABLE b RENAME COLUMN x TO y
+SELECT sql FROM sqlite_master WHERE name = 'b'
+ALTER TABLE a RENAME COLUMN id TO aid
+SELECT sql FROM sqlite_master WHERE name IN ('a','b') ORDER BY name
+CREATE TABLE t(k INTEGER PRIMARY KEY, parent INTEGER REFERENCES t(k), v TEXT)
+INSERT INTO t VALUES(1,NULL,'r'),(2,1,'c')
+ALTER TABLE t RENAME COLUMN k TO key_id
+SELECT sql FROM sqlite_master WHERE name = 't'
+SELECT * FROM t ORDER BY 1

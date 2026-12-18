@@ -1,0 +1,1870 @@
+{
+ "oracle": "SQLite",
+ "sqlite_version": "3.40.1",
+ "cases_file": "tests/sql/frozen/joins.cases.json",
+ "note": "Frozen results of the SQLite oracle (tests/sql/oracle.py) for the case file; the engine output is checked against them without running SQLite again.",
+ "cases": [
+  {
+   "id": "joins",
+   "steps": [
+    {
+     "sql": "CREATE TABLE a(id INTEGER PRIMARY KEY, name TEXT, grp TEXT)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE TABLE b(id INTEGER PRIMARY KEY, aid INTEGER, amount NUMERIC)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO a VALUES(1,'A','g'),(2,'B','g'),(3,'C',NULL),(4,'D','h')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 4
+     }
+    },
+    {
+     "sql": "INSERT INTO b VALUES(10,1,5),(11,1,7),(12,2,NULL),(13,9,99),(14,NULL,8)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 5
+     }
+    },
+    {
+     "sql": "SELECT a.id,b.id FROM a JOIN b ON a.id=b.aid ORDER BY a.id,b.id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "10"
+        ]
+       ],
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "11"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "12"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT a.id,b.amount FROM a LEFT OUTER JOIN b ON a.id=b.aid ORDER BY a.id,b.id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "5"
+        ]
+       ],
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "7"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT x.name,y.amount FROM a AS x INNER JOIN b y ON y.aid=x.id WHERE y.amount>5 ORDER BY x.id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "t",
+         "QQ=="
+        ],
+        [
+         "i",
+         "7"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT x.id,y.id FROM a x JOIN a y ON x.grp=y.grp WHERE x.id<y.id ORDER BY x.id,y.id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT a.id,b.id FROM a LEFT JOIN b ON a.id=b.aid AND b.amount>6 ORDER BY a.id,b.id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "11"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT a.id,b.id FROM a LEFT JOIN b ON a.id=b.aid WHERE b.id IS NULL ORDER BY a.id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT x.*,y.amount FROM a x LEFT JOIN b y ON x.id=y.aid ORDER BY x.id,y.id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "QQ=="
+        ],
+        [
+         "t",
+         "Zw=="
+        ],
+        [
+         "i",
+         "5"
+        ]
+       ],
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "QQ=="
+        ],
+        [
+         "t",
+         "Zw=="
+        ],
+        [
+         "i",
+         "7"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Qg=="
+        ],
+        [
+         "t",
+         "Zw=="
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "Qw=="
+        ],
+        [
+         "n"
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ],
+        [
+         "t",
+         "RA=="
+        ],
+        [
+         "t",
+         "aA=="
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM a CROSS JOIN b ORDER BY a.id,b.id LIMIT 3 OFFSET 2",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "QQ=="
+        ],
+        [
+         "t",
+         "Zw=="
+        ],
+        [
+         "i",
+         "12"
+        ],
+        [
+         "i",
+         "2"
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "QQ=="
+        ],
+        [
+         "t",
+         "Zw=="
+        ],
+        [
+         "i",
+         "13"
+        ],
+        [
+         "i",
+         "9"
+        ],
+        [
+         "i",
+         "99"
+        ]
+       ],
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "QQ=="
+        ],
+        [
+         "t",
+         "Zw=="
+        ],
+        [
+         "i",
+         "14"
+        ],
+        [
+         "n"
+        ],
+        [
+         "i",
+         "8"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM a JOIN b ON a.id=b.aid",
+     "sqlite": {
+      "status": "error",
+      "message": "ambiguous column name: id"
+     }
+    },
+    {
+     "sql": "SELECT a.id FROM a JOIN b ON a.id=b.nope",
+     "sqlite": {
+      "status": "error",
+      "message": "no such column: b.nope"
+     }
+    },
+    {
+     "sql": "SELECT a.id FROM a JOIN b ON count(*)=1",
+     "sqlite": {
+      "status": "error",
+      "message": "misuse of aggregate function count()"
+     }
+    },
+    {
+     "sql": "CREATE INDEX ix ON b(aid)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT a.id,b.id FROM a LEFT JOIN b ON a.id=b.aid ORDER BY a.id,b.id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "10"
+        ]
+       ],
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "11"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "12"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT b.id,a.name FROM b LEFT JOIN a ON a.id=b.aid ORDER BY b.id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "10"
+        ],
+        [
+         "t",
+         "QQ=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "11"
+        ],
+        [
+         "t",
+         "QQ=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "12"
+        ],
+        [
+         "t",
+         "Qg=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "13"
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "14"
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT x.id,y.id,z.id FROM a x LEFT JOIN b y ON x.id=y.aid LEFT JOIN a z ON z.id=y.aid ORDER BY x.id,y.id,z.id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "10"
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "11"
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "12"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "n"
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ],
+        [
+         "n"
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT x.id FROM a x WHERE x.id>2 ORDER BY x.id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "3"
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT a.id FROM a LEFT JOIN b ON a.id=b.aid ORDER BY a.id LIMIT 0",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "group",
+   "steps": [
+    {
+     "sql": "CREATE TABLE a(id INTEGER PRIMARY KEY, name TEXT, grp TEXT)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE TABLE b(id INTEGER PRIMARY KEY, aid INTEGER, amount NUMERIC)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO a VALUES(1,'A','g'),(2,'B','g'),(3,'C',NULL),(4,'D','h')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 4
+     }
+    },
+    {
+     "sql": "INSERT INTO b VALUES(10,1,5),(11,1,7),(12,2,NULL),(13,9,99),(14,NULL,8)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 5
+     }
+    },
+    {
+     "sql": "SELECT grp,count(*),count(name) FROM a GROUP BY grp ORDER BY grp",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "t",
+         "Zw=="
+        ],
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "t",
+         "aA=="
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT aid,count(*),sum(amount),total(amount),avg(amount),min(amount),max(amount) FROM b GROUP BY aid ORDER BY aid",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "8"
+        ],
+        [
+         "r",
+         "4020000000000000"
+        ],
+        [
+         "r",
+         "4020000000000000"
+        ],
+        [
+         "i",
+         "8"
+        ],
+        [
+         "i",
+         "8"
+        ]
+       ],
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "12"
+        ],
+        [
+         "r",
+         "4028000000000000"
+        ],
+        [
+         "r",
+         "4018000000000000"
+        ],
+        [
+         "i",
+         "5"
+        ],
+        [
+         "i",
+         "7"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "n"
+        ],
+        [
+         "r",
+         "0000000000000000"
+        ],
+        [
+         "n"
+        ],
+        [
+         "n"
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "9"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "99"
+        ],
+        [
+         "r",
+         "4058c00000000000"
+        ],
+        [
+         "r",
+         "4058c00000000000"
+        ],
+        [
+         "i",
+         "99"
+        ],
+        [
+         "i",
+         "99"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT a.id,count(b.id) AS n,sum(b.amount) AS s FROM a LEFT JOIN b ON a.id=b.aid GROUP BY a.id ORDER BY a.id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "12"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "i",
+         "0"
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ],
+        [
+         "i",
+         "0"
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT a.id,count(b.id) AS n FROM a LEFT JOIN b ON a.id=b.aid GROUP BY a.id HAVING count(b.id)>0 ORDER BY n DESC,a.id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT grp AS g,count(*) AS n FROM a GROUP BY g HAVING n>=2 ORDER BY n DESC,g",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "t",
+         "Zw=="
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT grp,count(*)+1 AS n FROM a GROUP BY 1 ORDER BY 2 DESC,1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "t",
+         "Zw=="
+        ],
+        [
+         "i",
+         "3"
+        ]
+       ],
+       [
+        [
+         "n"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "t",
+         "aA=="
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT count(*) FROM b HAVING count(*)>10",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT count(*),sum(amount),total(amount) FROM b WHERE id<0 HAVING count(*)=0",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "n"
+        ],
+        [
+         "r",
+         "0000000000000000"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT aid,count(*) FROM b WHERE id<0 GROUP BY aid",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT lower(name),count(*) FROM a GROUP BY lower(name) ORDER BY 1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "t",
+         "Yg=="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "t",
+         "Yw=="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "t",
+         "ZA=="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT grp FROM a GROUP BY grp ORDER BY grp",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "t",
+         "Zw=="
+        ]
+       ],
+       [
+        [
+         "t",
+         "aA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT DISTINCT count(*) AS n FROM a GROUP BY grp ORDER BY n",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT grp,count(*) FROM a GROUP BY grp ORDER BY count(*) DESC,grp LIMIT 1 OFFSET 1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT a.id,count(b.id) FROM a LEFT JOIN b ON a.id=b.aid GROUP BY a.id HAVING sum(b.amount)>10 ORDER BY a.id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT grp,count(*) FROM a GROUP BY grp ORDER BY grp LIMIT 0",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT grp,count(*) FROM a GROUP BY grp ORDER BY grp LIMIT 2 OFFSET 10",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT count(*) FROM b HAVING count(*)=5",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "5"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT grp,count(*) FROM a GROUP BY grp HAVING sum(count(*))>0",
+     "sqlite": {
+      "status": "error",
+      "message": "misuse of aggregate function count()"
+     }
+    }
+   ]
+  },
+  {
+   "id": "numeric_group",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(v BLOB)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1),(1.0),(NULL),(NULL),('1'),(x'31')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 6
+     }
+    },
+    {
+     "sql": "SELECT v,count(*) FROM t GROUP BY v ORDER BY v",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "t",
+         "MQ=="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "b",
+         "MQ=="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT count(*) FROM t GROUP BY v ORDER BY 1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "savepoint",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY,v TEXT UNIQUE)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "BEGIN",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,'a')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SAVEPOINT x",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(2,'b')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SAVEPOINT x",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET v='c' WHERE id=2",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "ROLLBACK TO SAVEPOINT x",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Yg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "RELEASE SAVEPOINT x",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "ROLLBACK TO x",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(3,'b')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "RELEASE x",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "COMMIT",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "Yg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SAVEPOINT root",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SAVEPOINT sub",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(4,'d')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "RELEASE root",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "Yg=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ],
+        [
+         "t",
+         "ZA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SAVEPOINT root",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "ROLLBACK TO root",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "RELEASE root",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "Yg=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ],
+        [
+         "t",
+         "ZA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SAVEPOINT root",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(5,'e')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "ROLLBACK",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "Yg=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ],
+        [
+         "t",
+         "ZA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "RELEASE no",
+     "sqlite": {
+      "status": "error",
+      "message": "no such savepoint: no"
+     }
+    },
+    {
+     "sql": "BEGIN",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "ROLLBACK TO no",
+     "sqlite": {
+      "status": "error",
+      "message": "no such savepoint: no"
+     }
+    },
+    {
+     "sql": "ROLLBACK",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SAVEPOINT root",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE INDEX tx ON t(v)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "ROLLBACK TO root",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "RELEASE root",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE INDEX tx ON t(v)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT v FROM t WHERE v='b'",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "t",
+         "Yg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SAVEPOINT s",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(6,'b')",
+     "sqlite": {
+      "status": "error",
+      "message": "UNIQUE constraint failed: t.v"
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(6,'f')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "ROLLBACK TO s",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "RELEASE s",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "Yg=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ],
+        [
+         "t",
+         "ZA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  }
+ ]
+}

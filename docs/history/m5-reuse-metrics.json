@@ -1,0 +1,52 @@
+{
+  "physical_lines_by_file": {
+    "src/BinaryEngine.php": 53,
+    "src/Database.php": 184,
+    "src/Engine.php": 81,
+    "src/GroupCommit.php": 88,
+    "src/Sql/Connection.php": 184,
+    "src/Sql/Evaluator.php": 121,
+    "src/Sql/Lexer.php": 63,
+    "src/Sql/Parser.php": 92,
+    "src/Sql/PosqlFunctions.php": 54,
+    "src/Sql/Values.php": 103,
+    "src/Sql.php": 7,
+    "src/Storage.php": 161
+  },
+  "all_runtime_php_lines": 1191,
+  "sql_runtime_php_lines": 624,
+  "posql_methods": [
+    {
+      "method": "coalesce",
+      "start_line": 163,
+      "end_line": 177,
+      "verbatim": true,
+      "source_lines": 15
+    },
+    {
+      "method": "ifnull",
+      "start_line": 198,
+      "end_line": 202,
+      "verbatim": true,
+      "source_lines": 5
+    },
+    {
+      "method": "concat",
+      "start_line": 674,
+      "end_line": 690,
+      "verbatim": true,
+      "source_lines": 17
+    },
+    {
+      "method": "replace",
+      "start_line": 392,
+      "end_line": 397,
+      "verbatim": false,
+      "source_lines": 6
+    }
+  ],
+  "verbatim_posql_lines": 37,
+  "upstream_lexer_fixtures": 85,
+  "upstream_lexer_fixtures_excluded": 8,
+  "notes": "Physical lines including comments and blank lines; adapted/translated code not assigned a speculative line percentage. Reference originals excluded."
+}

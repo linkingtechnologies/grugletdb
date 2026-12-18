@@ -1,0 +1,112 @@
+[
+  {
+    "id": "range_pk",
+    "steps": [
+      "CREATE TABLE t(id INTEGER PRIMARY KEY, v TEXT)",
+      "INSERT INTO t VALUES(-9223372036854775808,'min'),(-2,'a'),(0,'b'),(2,'c'),(5,'d'),(9223372036854775807,'max')",
+      "SELECT * FROM t WHERE id BETWEEN -2 AND 5 ORDER BY id",
+      "SELECT id FROM t WHERE 0 < id AND id < 9223372036854775807 ORDER BY id",
+      "SELECT id FROM t WHERE id > 9223372036854775807",
+      "SELECT id FROM t WHERE id <= -9223372036854775808",
+      "SELECT id FROM t WHERE id > 5 AND id < 0",
+      "SELECT id FROM t WHERE id < 2.5 ORDER BY id",
+      "SELECT id FROM t WHERE id < 'text' ORDER BY id",
+      "UPDATE t SET v='changed' WHERE id >= 0 AND id < 5",
+      "DELETE FROM t WHERE id BETWEEN -2 AND 0",
+      "SELECT * FROM t ORDER BY id"
+    ]
+  },
+  {
+    "id": "secondary",
+    "steps": [
+      "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT, score NUMERIC)",
+      "INSERT INTO t VALUES (1,'a',1),(2,'b',2),(3,'a',1.5),(4,'a',2),(5,NULL,NULL)",
+      "CREATE INDEX ix ON t(name,score)",
+      "SELECT id FROM t WHERE name='a' ORDER BY id",
+      "SELECT id FROM t WHERE name='a' AND score=2 ORDER BY id",
+      "SELECT id FROM t WHERE score=2 ORDER BY id",
+      "SELECT id FROM t WHERE name='a' AND score=1.5 ORDER BY id",
+      "UPDATE t SET name='b',score=3 WHERE id=1",
+      "UPDATE t SET id=11 WHERE id=2",
+      "SELECT id FROM t WHERE name='b' ORDER BY id",
+      "DELETE FROM t WHERE name='a' AND score=2",
+      "SELECT * FROM t ORDER BY id",
+      "DROP INDEX ix",
+      "SELECT id FROM t WHERE name='b' ORDER BY id",
+      "CREATE INDEX ix ON t(score)",
+      "DROP TABLE t",
+      "CREATE TABLE t(id INTEGER PRIMARY KEY, score NUMERIC)",
+      "CREATE INDEX ix ON t(score)"
+    ]
+  },
+  {
+    "id": "unique",
+    "steps": [
+      "CREATE TABLE t(id INTEGER PRIMARY KEY, a NUMERIC UNIQUE, b TEXT)",
+      "INSERT INTO t VALUES(1,1,'a'),(2,NULL,'b'),(3,NULL,'c')",
+      "INSERT INTO t VALUES(4,1.0,'d')",
+      "INSERT INTO t VALUES(4,'1','d')",
+      "INSERT INTO t VALUES(4,2,'d')",
+      "CREATE UNIQUE INDEX ux ON t(b,a)",
+      "INSERT INTO t VALUES(5,NULL,'a')",
+      "UPDATE t SET a=1 WHERE id=4",
+      "SELECT * FROM t ORDER BY id",
+      "BEGIN",
+      "UPDATE t SET a=3 WHERE id=4",
+      "INSERT INTO t VALUES(6,4,'f'),(7,3,'g')",
+      "SELECT * FROM t ORDER BY id",
+      "ROLLBACK",
+      "DELETE FROM t WHERE id=1",
+      "INSERT INTO t VALUES(8,1,'x')",
+      "SELECT * FROM t ORDER BY id"
+    ]
+  },
+  {
+    "id": "unique_build",
+    "steps": [
+      "CREATE TABLE t(id INTEGER PRIMARY KEY, a TEXT, b INTEGER)",
+      "INSERT INTO t VALUES(1,'x',1),(2,'x',1),(3,'x',NULL),(4,'x',NULL)",
+      "CREATE UNIQUE INDEX ux ON t(a,b)",
+      "DELETE FROM t WHERE id=2",
+      "CREATE UNIQUE INDEX ux ON t(a,b)",
+      "INSERT INTO t VALUES(5,'x',1)",
+      "INSERT INTO t VALUES(5,'x',2)",
+      "INSERT INTO t VALUES(6,'x',NULL)",
+      "SELECT * FROM t WHERE a='x' ORDER BY id",
+      "DROP INDEX ux",
+      "INSERT INTO t VALUES(7,'x',1)",
+      "SELECT * FROM t ORDER BY id"
+    ]
+  },
+  {
+    "id": "numeric_and_blob",
+    "steps": [
+      "CREATE TABLE t(id INTEGER PRIMARY KEY, v BLOB)",
+      "CREATE INDEX ix ON t(v)",
+      "INSERT INTO t VALUES(1,1),(2,1.0),(3,'1'),(4,x'31'),(5,-0.0),(6,0),(7,9007199254740993),(8,9007199254740992.0)",
+      "SELECT id FROM t WHERE v=1 ORDER BY id",
+      "SELECT id FROM t WHERE v=1.0 ORDER BY id",
+      "SELECT id FROM t WHERE v='1' ORDER BY id",
+      "SELECT id FROM t WHERE v=x'31' ORDER BY id",
+      "SELECT id FROM t WHERE v=0 ORDER BY id",
+      "SELECT id FROM t WHERE v=9007199254740993 ORDER BY id",
+      "SELECT id FROM t WHERE v=9007199254740992.0 ORDER BY id"
+    ]
+  },
+  {
+    "id": "affinity",
+    "steps": [
+      "CREATE TABLE t(id INTEGER PRIMARY KEY, a TEXT, b REAL, c NUMERIC)",
+      "CREATE INDEX ia ON t(a)",
+      "CREATE INDEX ib ON t(b)",
+      "CREATE INDEX ic ON t(c)",
+      "INSERT INTO t VALUES(1,1,1,1),(2,1.0,1.5,1.5),(3,'1',NULL,'foo')",
+      "SELECT id FROM t WHERE a=1 ORDER BY id",
+      "SELECT id FROM t WHERE a=1.0 ORDER BY id",
+      "SELECT id FROM t WHERE b='1' ORDER BY id",
+      "SELECT id FROM t WHERE b=1 ORDER BY id",
+      "SELECT id FROM t WHERE c='1.5' ORDER BY id",
+      "SELECT id FROM t WHERE c='foo' ORDER BY id"
+    ]
+  }
+]

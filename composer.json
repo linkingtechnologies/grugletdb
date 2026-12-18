@@ -1,0 +1,42 @@
+{
+  "name": "linkingtechnologies/grugletdb",
+  "description": "Serverless relational database built through software archaeology, for local storage",
+  "type": "library",
+  "license": "LGPL-3.0-only",
+  "require": {
+    "php": ">=8.3 <9.0",
+    "php-64bit": "*"
+  },
+  "suggest": {
+    "ext-openssl": "Optional AES-GCM encryption, key envelopes and HTTPS S3 backend",
+    "ext-simplexml": "Optional, for reading XML schemas through the ADOdb driver",
+    "adodb/adodb-php": "Optional ADOdb driver (tested with 5.22.12)"
+  },
+  "autoload": {
+    "files": [
+      "src/GrugletDB.php"
+    ]
+  },
+  "keywords": [
+    "database",
+    "embedded",
+    "serverless",
+    "storage",
+    "sql",
+    "software-archaeology"
+  ],
+  "bin": [
+    "bin/grugletdb"
+  ],
+  "archive": {
+    "exclude": [
+      "/experimental",
+      "/benchmarks",
+      "/tests",
+      "/tools",
+      "/.github",
+      "/RELEASE_MANIFEST.json",
+      "/.gitignore"
+    ]
+  }
+}

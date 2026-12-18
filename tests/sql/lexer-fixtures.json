@@ -1,0 +1,652 @@
+{
+  "source": "rqlite/sql scanner_test.go",
+  "revision": "5c0832fea6e181e88826f212bff8107fa0a6947e",
+  "license": "MIT",
+  "fixtures": [
+    {
+      "source_line": 13,
+      "sql": "foo_BAR123",
+      "upstream_token": "IDENT",
+      "literal": "foo_BAR123",
+      "kind": "word"
+    },
+    {
+      "source_line": 17,
+      "sql": "日本語 ",
+      "upstream_token": "IDENT",
+      "literal": "日本語",
+      "kind": "word"
+    },
+    {
+      "source_line": 18,
+      "sql": "café,",
+      "upstream_token": "IDENT",
+      "literal": "café",
+      "kind": "word"
+    },
+    {
+      "source_line": 19,
+      "sql": "a$b)",
+      "upstream_token": "IDENT",
+      "literal": "a$b",
+      "kind": "word"
+    },
+    {
+      "source_line": 22,
+      "sql": "\"crazy ~!#*&# column name\"\" foo\"",
+      "upstream_token": "QIDENT",
+      "literal": "crazy ~!#*&# column name\" foo",
+      "kind": "ident"
+    },
+    {
+      "source_line": 25,
+      "sql": "`crazy ~!#*&# column name foo`",
+      "upstream_token": "BIDENT",
+      "literal": "crazy ~!#*&# column name foo",
+      "kind": "ident"
+    },
+    {
+      "source_line": 30,
+      "sql": "\"a`b\"",
+      "upstream_token": "QIDENT",
+      "literal": "a`b",
+      "kind": "ident"
+    },
+    {
+      "source_line": 33,
+      "sql": "`a\"b`",
+      "upstream_token": "BIDENT",
+      "literal": "a\"b",
+      "kind": "ident"
+    },
+    {
+      "source_line": 38,
+      "sql": "[crazy ~!#*&# column name]",
+      "upstream_token": "QIDENT",
+      "literal": "crazy ~!#*&# column name",
+      "kind": "ident"
+    },
+    {
+      "source_line": 41,
+      "sql": "[unfinished",
+      "upstream_token": "ILLEGAL",
+      "literal": "[unfinished",
+      "kind": "error"
+    },
+    {
+      "source_line": 44,
+      "sql": "\"a``b\"",
+      "upstream_token": "QIDENT",
+      "literal": "a``b",
+      "kind": "ident"
+    },
+    {
+      "source_line": 47,
+      "sql": "\"unfinished",
+      "upstream_token": "ILLEGAL",
+      "literal": "\"unfinished",
+      "kind": "error"
+    },
+    {
+      "source_line": 50,
+      "sql": "x",
+      "upstream_token": "IDENT",
+      "literal": "x",
+      "kind": "word"
+    },
+    {
+      "source_line": 53,
+      "sql": "xyz",
+      "upstream_token": "IDENT",
+      "literal": "xyz",
+      "kind": "word"
+    },
+    {
+      "source_line": 83,
+      "sql": "BEGIN",
+      "upstream_token": "BEGIN",
+      "literal": "BEGIN",
+      "kind": "word"
+    },
+    {
+      "source_line": 88,
+      "sql": "'this is ''a'' string'",
+      "upstream_token": "STRING",
+      "literal": "this is 'a' string",
+      "kind": "text"
+    },
+    {
+      "source_line": 91,
+      "sql": "'unfinished",
+      "upstream_token": "ILLEGAL",
+      "literal": "'unfinished",
+      "kind": "error"
+    },
+    {
+      "source_line": 96,
+      "sql": "x'0123456789abcdef'",
+      "upstream_token": "BLOB",
+      "literal": "0123456789abcdef",
+      "kind": "blob"
+    },
+    {
+      "source_line": 99,
+      "sql": "X'0123456789ABCDEF'",
+      "upstream_token": "BLOB",
+      "literal": "0123456789ABCDEF",
+      "kind": "blob"
+    },
+    {
+      "source_line": 102,
+      "sql": "x'0123",
+      "upstream_token": "ILLEGAL",
+      "literal": "x'0123",
+      "kind": "error"
+    },
+    {
+      "source_line": 105,
+      "sql": "x'hello",
+      "upstream_token": "ILLEGAL",
+      "literal": "x'h",
+      "kind": "error"
+    },
+    {
+      "source_line": 109,
+      "sql": "x'abc'",
+      "upstream_token": "ILLEGAL",
+      "literal": "x'abc'",
+      "kind": "error"
+    },
+    {
+      "source_line": 110,
+      "sql": "x'0'",
+      "upstream_token": "ILLEGAL",
+      "literal": "x'0'",
+      "kind": "error"
+    },
+    {
+      "source_line": 113,
+      "sql": "x''",
+      "upstream_token": "BLOB",
+      "literal": "",
+      "kind": "blob"
+    },
+    {
+      "source_line": 118,
+      "sql": "012",
+      "upstream_token": "INTEGER",
+      "literal": "012",
+      "kind": "int"
+    },
+    {
+      "source_line": 119,
+      "sql": "123",
+      "upstream_token": "INTEGER",
+      "literal": "123",
+      "kind": "int"
+    },
+    {
+      "source_line": 120,
+      "sql": "0xe3",
+      "upstream_token": "INTEGER",
+      "literal": "0xe3",
+      "kind": "int"
+    },
+    {
+      "source_line": 121,
+      "sql": "0X1F",
+      "upstream_token": "INTEGER",
+      "literal": "0x1F",
+      "kind": "int"
+    },
+    {
+      "source_line": 123,
+      "sql": "0x",
+      "upstream_token": "ILLEGAL",
+      "literal": "0x",
+      "kind": "error"
+    },
+    {
+      "source_line": 124,
+      "sql": "0xg",
+      "upstream_token": "ILLEGAL",
+      "literal": "0x",
+      "kind": "error"
+    },
+    {
+      "source_line": 128,
+      "sql": "123.456",
+      "upstream_token": "FLOAT",
+      "literal": "123.456",
+      "kind": "real"
+    },
+    {
+      "source_line": 129,
+      "sql": "0.01",
+      "upstream_token": "FLOAT",
+      "literal": "0.01",
+      "kind": "real"
+    },
+    {
+      "source_line": 130,
+      "sql": ".1",
+      "upstream_token": "FLOAT",
+      "literal": ".1",
+      "kind": "real"
+    },
+    {
+      "source_line": 131,
+      "sql": "123e456",
+      "upstream_token": "FLOAT",
+      "literal": "123e456",
+      "kind": "real"
+    },
+    {
+      "source_line": 132,
+      "sql": "123E456",
+      "upstream_token": "FLOAT",
+      "literal": "123E456",
+      "kind": "real"
+    },
+    {
+      "source_line": 133,
+      "sql": "123.456E78",
+      "upstream_token": "FLOAT",
+      "literal": "123.456E78",
+      "kind": "real"
+    },
+    {
+      "source_line": 134,
+      "sql": "123.E45",
+      "upstream_token": "FLOAT",
+      "literal": "123.E45",
+      "kind": "real"
+    },
+    {
+      "source_line": 135,
+      "sql": "123E+4",
+      "upstream_token": "FLOAT",
+      "literal": "123E+4",
+      "kind": "real"
+    },
+    {
+      "source_line": 136,
+      "sql": "123E-4",
+      "upstream_token": "FLOAT",
+      "literal": "123E-4",
+      "kind": "real"
+    },
+    {
+      "source_line": 137,
+      "sql": ".0E-2",
+      "upstream_token": "FLOAT",
+      "literal": ".0E-2",
+      "kind": "real"
+    },
+    {
+      "source_line": 138,
+      "sql": "123E",
+      "upstream_token": "ILLEGAL",
+      "literal": "123E",
+      "kind": "error"
+    },
+    {
+      "source_line": 139,
+      "sql": "123E+",
+      "upstream_token": "ILLEGAL",
+      "literal": "123E+",
+      "kind": "error"
+    },
+    {
+      "source_line": 140,
+      "sql": "123E-",
+      "upstream_token": "ILLEGAL",
+      "literal": "123E-",
+      "kind": "error"
+    },
+    {
+      "source_line": 143,
+      "sql": "?'",
+      "upstream_token": "BIND",
+      "literal": "?",
+      "kind": "bind"
+    },
+    {
+      "source_line": 144,
+      "sql": "?123'",
+      "upstream_token": "BIND",
+      "literal": "?123",
+      "kind": "bind"
+    },
+    {
+      "source_line": 145,
+      "sql": ":foo_bar123'",
+      "upstream_token": "BIND",
+      "literal": ":foo_bar123",
+      "kind": "bind"
+    },
+    {
+      "source_line": 146,
+      "sql": "@bar'",
+      "upstream_token": "BIND",
+      "literal": "@bar",
+      "kind": "bind"
+    },
+    {
+      "source_line": 147,
+      "sql": "$baz'",
+      "upstream_token": "BIND",
+      "literal": "$baz",
+      "kind": "bind"
+    },
+    {
+      "source_line": 149,
+      "sql": "$v::int",
+      "upstream_token": "BIND",
+      "literal": "$v::int",
+      "kind": "bind"
+    },
+    {
+      "source_line": 150,
+      "sql": "$v(1)",
+      "upstream_token": "BIND",
+      "literal": "$v(1)",
+      "kind": "bind"
+    },
+    {
+      "source_line": 151,
+      "sql": "$a::b::c(xy)",
+      "upstream_token": "BIND",
+      "literal": "$a::b::c(xy)",
+      "kind": "bind"
+    },
+    {
+      "source_line": 152,
+      "sql": "$v()",
+      "upstream_token": "BIND",
+      "literal": "$v()",
+      "kind": "bind"
+    },
+    {
+      "source_line": 153,
+      "sql": "$v:x",
+      "upstream_token": "ILLEGAL",
+      "literal": "$v:",
+      "kind": "error"
+    },
+    {
+      "source_line": 154,
+      "sql": "$v(x y)",
+      "upstream_token": "ILLEGAL",
+      "literal": "$v(x",
+      "kind": "error"
+    },
+    {
+      "source_line": 155,
+      "sql": "$v(1",
+      "upstream_token": "ILLEGAL",
+      "literal": "$v(1",
+      "kind": "error"
+    },
+    {
+      "source_line": 157,
+      "sql": "$",
+      "upstream_token": "ILLEGAL",
+      "literal": "$",
+      "kind": "error"
+    },
+    {
+      "source_line": 158,
+      "sql": ": ",
+      "upstream_token": "ILLEGAL",
+      "literal": ":",
+      "kind": "error"
+    },
+    {
+      "source_line": 159,
+      "sql": "@)",
+      "upstream_token": "ILLEGAL",
+      "literal": "@",
+      "kind": "error"
+    },
+    {
+      "source_line": 163,
+      "sql": " \n\t\r",
+      "upstream_token": "EOF",
+      "literal": "",
+      "kind": "eof"
+    },
+    {
+      "source_line": 167,
+      "sql": ";",
+      "upstream_token": "SEMI",
+      "literal": ";",
+      "kind": "op"
+    },
+    {
+      "source_line": 170,
+      "sql": "(",
+      "upstream_token": "LP",
+      "literal": "(",
+      "kind": "op"
+    },
+    {
+      "source_line": 173,
+      "sql": ")",
+      "upstream_token": "RP",
+      "literal": ")",
+      "kind": "op"
+    },
+    {
+      "source_line": 176,
+      "sql": ",",
+      "upstream_token": "COMMA",
+      "literal": ",",
+      "kind": "op"
+    },
+    {
+      "source_line": 179,
+      "sql": "!=",
+      "upstream_token": "NE",
+      "literal": "!=",
+      "kind": "op"
+    },
+    {
+      "source_line": 180,
+      "sql": "<>",
+      "upstream_token": "NE",
+      "literal": "<>",
+      "kind": "op"
+    },
+    {
+      "source_line": 183,
+      "sql": "~",
+      "upstream_token": "BITNOT",
+      "literal": "~",
+      "kind": "op"
+    },
+    {
+      "source_line": 186,
+      "sql": "=",
+      "upstream_token": "EQ",
+      "literal": "=",
+      "kind": "op"
+    },
+    {
+      "source_line": 187,
+      "sql": "==",
+      "upstream_token": "EQ",
+      "literal": "==",
+      "kind": "op"
+    },
+    {
+      "source_line": 190,
+      "sql": "<=",
+      "upstream_token": "LE",
+      "literal": "<=",
+      "kind": "op"
+    },
+    {
+      "source_line": 193,
+      "sql": "<<",
+      "upstream_token": "LSHIFT",
+      "literal": "<<",
+      "kind": "op"
+    },
+    {
+      "source_line": 196,
+      "sql": "<",
+      "upstream_token": "LT",
+      "literal": "<",
+      "kind": "op"
+    },
+    {
+      "source_line": 199,
+      "sql": ">=",
+      "upstream_token": "GE",
+      "literal": ">=",
+      "kind": "op"
+    },
+    {
+      "source_line": 202,
+      "sql": ">>",
+      "upstream_token": "RSHIFT",
+      "literal": ">>",
+      "kind": "op"
+    },
+    {
+      "source_line": 205,
+      "sql": ">",
+      "upstream_token": "GT",
+      "literal": ">",
+      "kind": "op"
+    },
+    {
+      "source_line": 208,
+      "sql": "&",
+      "upstream_token": "BITAND",
+      "literal": "&",
+      "kind": "op"
+    },
+    {
+      "source_line": 211,
+      "sql": "||",
+      "upstream_token": "CONCAT",
+      "literal": "||",
+      "kind": "op"
+    },
+    {
+      "source_line": 214,
+      "sql": "|",
+      "upstream_token": "BITOR",
+      "literal": "|",
+      "kind": "op"
+    },
+    {
+      "source_line": 217,
+      "sql": "+",
+      "upstream_token": "PLUS",
+      "literal": "+",
+      "kind": "op"
+    },
+    {
+      "source_line": 220,
+      "sql": "-",
+      "upstream_token": "MINUS",
+      "literal": "-",
+      "kind": "op"
+    },
+    {
+      "source_line": 223,
+      "sql": "*",
+      "upstream_token": "STAR",
+      "literal": "*",
+      "kind": "op"
+    },
+    {
+      "source_line": 226,
+      "sql": "/",
+      "upstream_token": "SLASH",
+      "literal": "/",
+      "kind": "op"
+    },
+    {
+      "source_line": 229,
+      "sql": "%",
+      "upstream_token": "REM",
+      "literal": "%",
+      "kind": "op"
+    },
+    {
+      "source_line": 232,
+      "sql": ".",
+      "upstream_token": "DOT",
+      "literal": ".",
+      "kind": "op"
+    },
+    {
+      "source_line": 233,
+      "sql": ".E2",
+      "upstream_token": "DOT",
+      "literal": ".",
+      "kind": "op"
+    },
+    {
+      "source_line": 242,
+      "sql": "^",
+      "upstream_token": "ILLEGAL",
+      "literal": "^",
+      "kind": "error"
+    }
+  ],
+  "excluded": [
+    {
+      "source_line": 60,
+      "sql": "-- foo bar\n--baz",
+      "upstream_token": "COMMENT",
+      "literal": "-- foo bar"
+    },
+    {
+      "source_line": 63,
+      "sql": "-- foo bar",
+      "upstream_token": "COMMENT",
+      "literal": "-- foo bar"
+    },
+    {
+      "source_line": 66,
+      "sql": "--",
+      "upstream_token": "COMMENT",
+      "literal": "--"
+    },
+    {
+      "source_line": 71,
+      "sql": "/* foo bar */",
+      "upstream_token": "COMMENT",
+      "literal": "/* foo bar */"
+    },
+    {
+      "source_line": 74,
+      "sql": "/* foo bar",
+      "upstream_token": "COMMENT",
+      "literal": "/* foo bar"
+    },
+    {
+      "source_line": 77,
+      "sql": "/**/",
+      "upstream_token": "COMMENT",
+      "literal": "/**/"
+    },
+    {
+      "source_line": 236,
+      "sql": "->",
+      "upstream_token": "JSON_EXTRACT_JSON",
+      "literal": "->"
+    },
+    {
+      "source_line": 239,
+      "sql": "->>",
+      "upstream_token": "JSON_EXTRACT_SQL",
+      "literal": "->>"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+#!/usr/bin/env php
+<?php
+
+// SPDX-License-Identifier: LGPL-3.0-only
+// Composer-compatible native launcher; historical CLI remains available.
+require __DIR__ . '/grugletdb.php';
