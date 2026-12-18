@@ -28,6 +28,7 @@ from .canonical_json import encode_bytes  # noqa: E402
 from .encryption import EncryptionError  # noqa: E402
 
 MAX_OBJECT_BYTES = 67108832
+MAX_QUEUE_REQUEST = 2097152
 OBJECT_CACHE_BYTES = 4194304
 ID = re.compile(r'\A[0-9a-f]{64}\Z')
 WINDOWS = os.name == 'nt'
@@ -765,11 +766,14 @@ def same_runs(a, b):
 
 
 class Database:
-    def __init__(self, store, engine, clock=None, collect_every=0, retain=64):
+    def __init__(self, store, engine, clock=None, collect_every=0, retain=64, group_commit=False):
         if collect_every < 0 or retain < 1:
             raise ValueError('collect_every/retain')
+        if group_commit and not hasattr(store, 'queued_publish'):
+            raise ValueError('group_commit requires an S3 store')
         self.store, self.engine, self.clock = store, engine, clock or SystemClock()
         self.collect_every, self.retain = collect_every, retain
+        self.group_commit = group_commit
         self.maintenance_error = None
 
     # -- manifest
@@ -809,12 +813,105 @@ class Database:
                 refs.append(self.store.put(encode_bytes({'format': 'grugletdb-run-v1', 'run': r})))
         return {'run_refs': refs}
 
-    def manifest(self, parent, state, tx):
+    def manifest(self, parent, state, tx, txs=None):
         previous = json.loads(self.store.get(parent)) if parent is not None else None
         now = max(self.clock.now_micros(), (previous['time_us'] if previous else 0) + 1)
         m = {'format': 4, 'engine': self.engine.name(), 'parent': parent, 'tx': tx, 'time_us': now,
              'state': self.pack(state), 'sql_index_format': 'O1'}
+        if txs is not None:
+            m['txs'] = txs
         return self.store.put(encode_bytes(m))
+
+    def plan_group(self, head, requests):
+        """One ordered batch of compatible queued transactions, one immutable run and one HEAD (PHP planGroup)."""
+        previous = json.loads(self.store.get(head)) if head is not None else None
+        state = self.engine.empty() if head is None else self.read_manifest(head)['state']
+        overlay, accepted, out, base_reads = {}, [], {}, {}
+        needed = {r['snapshot'] or '' for r in requests.values()}
+        seen, prior = set(), {}
+        h, m = head, previous
+        while h is not None and needed:
+            if h != head:
+                m = json.loads(self.store.get(h))
+            seen.add(h)
+            for tid in ([m['tx']] if m.get('tx') is not None else []) + (m.get('txs') or []):
+                if tid in requests:
+                    prior[tid] = h
+            needed.discard(h)
+            h = m.get('parent')
+        if h is None:
+            seen.add('')
+        for tid, r in requests.items():
+            if tid in prior:
+                out[tid] = {'status': 'ok', 'head': prior[tid]}
+                continue
+            snapshot = r['snapshot']
+            if snapshot != head and (snapshot or '') not in seen:
+                raise StorageError('Group snapshot not in history')
+            conflict = r['scanned'] and (snapshot != head or bool(accepted))
+            for a, b in r['ranges']:
+                if conflict:
+                    break
+                lo = None if a is None else base64.b64decode(a)
+                hi = None if b is None else base64.b64decode(b)
+                if snapshot != head and not self.same_range(self.state(snapshot), state, lo, hi):
+                    conflict = True
+                    break
+                if any((lo is None or k >= lo) and (hi is None or k < hi) for k in overlay):
+                    conflict = True
+                    break
+            for key, val in r['reads']:
+                if conflict:
+                    break
+                k = base64.b64decode(key)
+                v = None if val is None else base64.b64decode(val)
+                if k in overlay:
+                    current = overlay[k]
+                elif snapshot == head:
+                    continue
+                else:
+                    if k not in base_reads:
+                        base_reads[k] = self.engine.get(state, k)
+                    current = base_reads[k]
+                if current != v:
+                    conflict = True
+                    break
+            if conflict:
+                out[tid] = {'status': 'conflict', 'message': 'Group read/write or scan conflict'}
+                continue
+            for key, val in r['writes']:
+                overlay[base64.b64decode(key)] = None if val is None else base64.b64decode(val)
+            accepted.append(tid)
+        if not accepted:
+            return None, out
+        nxt = self.engine.attach(state, self.engine.prepare(overlay))
+        manifest = self.manifest(head, nxt, None, accepted)
+        for tid in accepted:
+            out[tid] = {'status': 'ok', 'head': manifest}
+        return manifest, out
+
+    def committed(self, txid):
+        """True when found in visible history. For S3 anything else is None: a queued request may still commit."""
+        lease = self.store.protect()
+        try:
+            s3 = hasattr(self.store, 'queue_result')
+            if s3:
+                c = self.store.control()
+                if 't:' + txid in c['queue']:
+                    return None
+                head = c['head']
+            else:
+                head = self.store.head()
+            while head is not None:
+                m = json.loads(self.store.get(head))
+                if m.get('tx') == txid or txid in (m.get('txs') or []):
+                    return True
+                if 'history_truncated' in m:
+                    return None
+                head = m.get('parent')
+            return None if s3 else False
+        finally:
+            lease.release()
 
     # -- operations
     def begin(self):
@@ -1002,11 +1099,32 @@ class Transaction:
             self.db.collect_if_due()
         return result
 
+    def batch_request(self):
+        """The queue request of this transaction; byte-identical to PHP's Transaction::batchRequest."""
+        enc = lambda b: None if b is None else base64.b64encode(b).decode('ascii')  # noqa: E731
+        pairs = lambda m: [[enc(k), enc(v)] for k, v in m.items()]  # noqa: E731
+        return {'id': self.id, 'snapshot': self.snapshot, 'scanned': self.scanned,
+                'ranges': [[enc(lo), enc(hi)] for lo, hi in self.ranges.values()],
+                'reads': pairs(self.reads), 'writes': pairs(self.writes)}
+
+    def _commit_queued(self):
+        request = self.batch_request()
+        if len(encode_bytes(request)) > MAX_QUEUE_REQUEST:
+            raise StorageError('Queued write exceeds 2 MiB limit')
+        with self.db.store.writer():
+            return self.db.store.queued_publish(request, self.db.plan_group)
+
     def _commit(self):
         db = self.db
         try:
             if not self.writes:
                 return self.snapshot
+            if db.group_commit:
+                try:
+                    return self._commit_queued()
+                except UnknownCommit as e:
+                    e.transaction_id = self.id
+                    raise
 
             def build(head):
                 state = self.base_state if head == self.snapshot else db.state(head)

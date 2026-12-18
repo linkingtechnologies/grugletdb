@@ -69,7 +69,7 @@ class Php:
 
 def py_worker(endpoint, prefix, key, worker, n, framed):
     db = open_s3_database(transport(endpoint), prefix, Aes256Gcm.from_key_file(key) if key != '-' else None,
-                          range_packs=framed == '1')
+                          range_packs=framed == '1', group_commit=worker.endswith('1'))
     for i in range(n):
         t = db.begin()
         t.put(b'w%s:%d' % (worker.encode(), i), b'1')
@@ -421,6 +421,79 @@ def main():
             except writer.StorageError:
                 pass
             print('ok %s: portable archives identical in PHP and Python, cross verified, restored, reconciled; witness equal' % mode)
+
+            # group-commit queue: byte-identical requests, either runtime leads a batch, conflicts, replay
+            pq = mode + '/queue'
+            php.run('init', pq, keyarg)
+            qdb = open_s3_database(http, pq, enc, group_commit=True, **opts)
+            qs = qdb.store
+            tx = qdb.begin()
+            tx.put(b'qa', b'v1')
+            tx.id = os.urandom(16).hex()
+            req = tx.batch_request()
+            with qs.writer():
+                qs.enqueue(req)
+            tx.rollback()
+            if php.out('q-stage', pq, keyarg, 'qa', 'v1', tx.id) != tx.id:
+                fail(mode + ': PHP does not accept the Python request as identical')
+            if not php.run('q-stage', pq, keyarg, 'qa', 'other', tx.id, check=False).returncode:
+                fail(mode + ': a reused transaction ID with another payload was accepted')
+            if qdb.committed(tx.id) is not None or qs.queue_result(tx.id) != {'status': 'pending'}:
+                fail(mode + ': a pending request must read as unresolved')
+            if php.out('q-drain', pq, keyarg) != '1':
+                fail(mode + ': PHP did not drain the Python request')
+            receipt = qs.queue_result(tx.id)
+            if receipt['status'] != 'ok' or qdb.committed(tx.id) is not True or qs.head() != receipt['head']:
+                fail('%s: unexpected receipt %s' % (mode, receipt))
+            if json.loads(php.out('q-result', pq, keyarg, tx.id)) != receipt:
+                fail(mode + ': PHP reads another receipt')
+            if b'qa'.hex() not in json.loads(php.out('verify', pq, keyarg)):
+                fail(mode + ': drained write not visible to PHP')
+            qs.acknowledge(tx.id, receipt['object'])
+            if qs.queue_result(tx.id) is not None:
+                fail(mode + ': receipt not acknowledged')
+            # PHP queues, Python leads: two PHP requests and one Python request; the Python one conflicts with the overlay
+            stale = qdb.begin()
+            stale.put(b'qc', b'py')
+            stale_req = stale.batch_request()
+            stale.rollback()
+            ids = [php.out('q-stage', pq, keyarg, 'qb', 'php1'), php.out('q-stage', pq, keyarg, 'qc', 'php2')]
+            with qs.writer():
+                qs.enqueue(stale_req)
+            if qs.drain_queue(qdb.plan_group) != 3:
+                fail(mode + ': Python did not drain the batch')
+            results = [qs.queue_result(i) for i in ids + [stale.id]]
+            if [r['status'] for r in results] != ['ok', 'ok', 'conflict'] or results[0]['head'] != results[1]['head']:
+                fail('%s: unexpected batch results %s' % (mode, results))
+            if qdb.committed(ids[0]) is not True or qdb.committed(stale.id) is not None:
+                fail(mode + ': committed() disagrees with the receipts')
+            for i, r in zip(ids + [stale.id], results):
+                qs.acknowledge(i, r['object'])
+            seen = json.loads(php.out('verify', pq, keyarg))
+            if snapshot(open_s3_database(http, pq, enc, **opts)) != seen or b'qb'.hex() not in seen or seen[b'qc'.hex()] != hashlib.md5(b'php2').hexdigest():
+                fail(mode + ': rows after the Python-led batch')
+            # a Python transaction through the queue conflicts with a concurrent direct commit
+            loser = qdb.begin()
+            loser.get(b'qd')
+            loser.put(b'qd', b'late')
+            winner = open_s3_database(http, pq, enc, **opts).begin()
+            winner.put(b'qd', b'first')
+            winner.commit()
+            try:
+                loser.commit()
+                fail(mode + ': queued stale write accepted')
+            except writer.Conflict:
+                pass
+            ok = qdb.begin()
+            ok.put(b'qe', b'1')
+            qid = ok.id
+            ok.commit()
+            if qdb.committed(qid) is not True:
+                fail(mode + ': queued Python commit not found in history')
+            ctl = json.loads(php.out('control', pq, keyarg))
+            if ctl['queue'] or ctl['receipts'] or ctl['writers'] or ctl['readers'] or ctl['owner'] is not None:
+                fail('%s: queue state left behind: %s' % (mode, ctl))
+            print('ok %s: group-commit queue: identical requests, PHP and Python leaders, replay, conflicts, receipts' % mode)
 
             # SQL
             from grugletdb.sql.connection import Connection

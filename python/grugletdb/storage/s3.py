@@ -8,9 +8,11 @@ control document (grugletdb-control-v6); objects use generation-aware physical I
 (admission), uploads with If-None-Match: *, validates and publishes with a conditional PUT of the control document, and
 pins its snapshot while a transaction reads. Optional AES-256-GCM encryption and the framed range-pack layout.
 
-Not ported (PHP-side): the group queue (Python commits directly) and credential refresh.
+Not ported (PHP-side): credential refresh. Python commits directly by default; Database(group_commit=True) (or
+open_s3_database(..., group_commit=True)) routes commits through the PHP-compatible group queue.
 Portable archives and recovery witnesses are in portable.py. Older protocol versions (v1-v8) are refused: the STORAGE_MODE marker does not match.
 """
+import base64
 import contextlib
 import hashlib
 import hmac
@@ -307,6 +309,58 @@ CLEANUP_WAIT, CLEANUP_ATTEMPTS = 5.0, 200
 OBJECT_CACHE_BYTES = 4194304
 
 
+class UnknownBatchCommit(UnknownCommit):
+    def __init__(self, transaction_ids, cause):
+        super().__init__('Batch outcome unknown; inspect transaction IDs and fence state')
+        self.transaction_ids, self.__cause__ = transaction_ids, cause
+
+
+def _b64(v, nullable):
+    if nullable and v is None:
+        return None
+    try:
+        decoded = base64.b64decode(v, validate=True) if isinstance(v, str) else None
+    except ValueError:
+        decoded = None
+    if decoded is None or base64.b64encode(decoded).decode('ascii') != v:
+        raise StorageError('Invalid request encoding')
+    return decoded
+
+
+def validate_request(r):
+    """DistributedQueue::request: exactly six keys, unique keys, every write validated by a read, 2 MiB at most."""
+    if (not isinstance(r, dict) or len(r) != 6 or not isinstance(r.get('id'), str) or 'snapshot' not in r
+            or not isinstance(r.get('scanned'), bool)):
+        raise StorageError('Invalid queue request')
+    _check_token(r['id'])
+    _snapshot(r['snapshot'])
+    reads = set()
+    for name in ('reads', 'writes', 'ranges'):
+        if not isinstance(r.get(name), list):
+            raise StorageError('Invalid queue request list')
+        seen = set()
+        for pair in r[name]:
+            if not isinstance(pair, list) or len(pair) != 2:
+                raise StorageError('Invalid request pair')
+            if name == 'ranges':
+                _b64(pair[0], True)
+                _b64(pair[1], True)
+                continue
+            key = _b64(pair[0], False)
+            _b64(pair[1], True)
+            if key in seen:
+                raise StorageError('Duplicate request key')
+            seen.add(key)
+            if name == 'writes' and key not in reads:
+                raise StorageError('Write missing read validation')
+        if name == 'reads':
+            reads = seen
+        if name == 'writes' and not seen:
+            raise StorageError('Empty write request')
+    if len(encode_bytes(r)) > MAX_QUEUE_BYTES:
+        raise StorageError('Oversized queue request')
+
+
 def _frame_purpose(oid, total, index):
     return 's3-pack-frame-v1:%s:%d:%d' % (oid, total, index)
 
@@ -334,8 +388,8 @@ class _Lease:
 class S3Store:
     """S3 protocol v9 (GrugletDB-s3-v9, grugletdb-control-v6), interchangeable with PHP's S3Store on one prefix.
 
-    Python commits directly (writer admission, then a compare-and-swap of the control document); it does not
-    join the PHP group queue and runs portable backup through portable.py (publish_portable_replica, initial_replica_id). It runs lifecycle recovery (lifecycle_* methods) and the explicit
+    Python commits directly by default (writer admission, then a compare-and-swap of the control document); with
+    group_commit it joins the same queue as PHP (enqueue, queued_publish, drain_queue) and either runtime may lead a batch. It runs portable backup through portable.py (publish_portable_replica, initial_replica_id). It runs lifecycle recovery (lifecycle_* methods) and the explicit
     garbage-collection cycle (gc_plan, acquire_gc_barrier, begin_gc_intent, sweep_gc_target, finish_gc_intent). A store object serves one thread."""
 
     def __init__(self, http, prefix, encryption=None, create=False, range_packs=False, adaptive_polling=True):
@@ -347,6 +401,7 @@ class S3Store:
         self.unresolved_reader_pins, self.unresolved_writer_pins = {}, {}
         self._wtoken = None
         self._wgen = None
+        self._deferred_receipts, self._cleaning = {}, False
         self._poisoned = False
         self._cache, self._cache_bytes = {}, 0
         marker = ('GrugletDB-s3-v9\n%s\n%s\n' % (self.identity_domain(), 'framed' if self.framed else 'classic')).encode()
@@ -574,6 +629,11 @@ class S3Store:
                 self.unresolved_writer_pins[token] = 'upload/publication uncertain; external exclusion required'
             else:
                 self._release_writer(token)
+                if self._deferred_receipts and not self._cleaning:
+                    try:
+                        self.retry_receipt_cleanup()
+                    except Exception:
+                        pass
 
     def _release_writer(self, token):
         deadline = time.monotonic() + CLEANUP_WAIT
@@ -687,8 +747,251 @@ class S3Store:
                 manifest = build(head)
                 if self.compare_and_swap(head, manifest):
                     return manifest
-                time.sleep(min(2000, 50 * (i + 1)) / 1e6)
+                # A queue leader may hold the fence for a whole batch; back off instead of spending the budget.
+                time.sleep(random.uniform(0.5, 1) * min(30000, 1000 * (i + 1)) / 1e6)
         raise Conflict('CAS retry budget exhausted')
+
+    # -- group commit queue (same control-v6 queue and receipts as PHP's S3Store; either runtime may lead a batch)
+    def enqueue(self, request):
+        """Trusted internal encoding. Upload first, then register in the control; an orphan upload is harmless."""
+        validate_request(request)
+        raw = encode_bytes(request)
+        key = 't:' + request['id']
+        obj = self.put(raw)
+        deadline = time.monotonic() + ADMISSION_WAIT
+        for i in range(100):
+            c, etag = self._read_control()
+            self._assert_writer_admission(c)
+            existing = c['queue'].get(key) or c['receipts'].get(key)
+            if existing is not None:
+                if existing['object'] != obj:
+                    raise StorageError('Transaction ID reused with different payload')
+                return
+            if (c['owner'] is not None or len(c['queue']) >= MAX_PENDING
+                    or len(c['queue']) + len(c['receipts']) >= MAX_RECEIPTS
+                    or sum(p['bytes'] for p in c['queue'].values()) + len(raw) > MAX_QUEUE_BYTES):
+                if not self._wait(i, deadline, 10000, 150000):
+                    break
+                continue
+            c['queue'][key] = {'object': obj, 'bytes': len(raw), 'snapshot': request['snapshot']}
+            if self._write_control(c, etag):
+                return
+            if not self._wait(i, deadline, 2000, 40000):
+                break
+        raise Conflict('Queue full or coordinator busy; request was not registered')
+
+    def queue_result(self, tx_id):
+        """None means absent (not proof of abort); pending cannot be assumed aborted."""
+        _check_token(tx_id)
+        c = self.control()
+        k = 't:' + tx_id
+        return c['receipts'].get(k) or ({'status': 'pending'} if k in c['queue'] else None)
+
+    def acknowledge(self, tx_id, obj):
+        """Remove only a terminal receipt after consuming it; never reuse that transaction ID."""
+        self._acknowledge_receipt(tx_id, obj, None)
+
+    def _acknowledge_receipt(self, tx_id, obj, observed):
+        _check_token(tx_id)
+        check_id(obj)
+        k = 't:' + tx_id
+        deadline = time.monotonic() + CLEANUP_WAIT
+        for i in range(CLEANUP_ATTEMPTS):
+            c, etag = self._read_control()
+            receipt = c['receipts'].get(k)
+            if receipt is None:
+                if k in c['queue']:
+                    raise Conflict('Cannot acknowledge pending transaction')
+                return
+            if receipt['object'] != obj or (observed is not None and receipt != observed):
+                raise Conflict('Receipt identity mismatch')
+            if c['owner'] is None:
+                del c['receipts'][k]
+                try:
+                    if self._write_control(c, etag):
+                        return
+                except UnknownCommit:
+                    if self._wtoken is not None:
+                        raise
+            if time.monotonic() >= deadline:
+                break
+            time.sleep(random.uniform(500, min(30000, 1000 * (1 + i))) / 1e6)
+        raise Conflict('Receipt acknowledgement contention')
+
+    def retry_receipt_cleanup(self, limit=4):
+        """Retry only exact terminal receipts this store observed, outside writer scopes."""
+        if not 1 <= limit <= MAX_RECEIPTS:
+            raise ValueError('Receipt cleanup limit 1..128')
+        if self._wtoken is not None or self._cleaning:
+            raise Conflict('Receipt cleanup requires an idle store')
+        self._cleaning = True
+        try:
+            for tx_id, r in list(self._deferred_receipts.items())[:limit]:
+                try:
+                    self._acknowledge_receipt(tx_id, r['object'], r)
+                    del self._deferred_receipts[tx_id]
+                except Exception:
+                    pass
+        finally:
+            self._cleaning = False
+        return len(self._deferred_receipts)
+
+    def _remember_receipt(self, tx_id, receipt):
+        if tx_id in self._deferred_receipts or len(self._deferred_receipts) < MAX_RECEIPTS:
+            self._deferred_receipts[tx_id] = receipt
+
+    def _acquire_observed_fence(self, token, c, etag):
+        _check_token(token)
+        if c['owner'] is not None:
+            raise Conflict('Writer fence already held')
+        if c['epoch'] >= 2 ** 63 - 1:
+            raise StorageError('Fence epoch exhausted')
+        c = dict(c, epoch=c['epoch'] + 1, owner=token)
+        if not self._write_control(c, etag):
+            raise Conflict('Fence acquisition raced')
+        return c['epoch']
+
+    def acquire_fence(self, token):
+        c, etag = self._read_control()
+        self._assert_writer_admission(c)
+        return self._acquire_observed_fence(token, c, etag)
+
+    def release_fence(self, epoch, token):
+        c, etag = self._read_control()
+        self._assert_writer_admission(c)
+        self._assert_owner(c, epoch, token)
+        c['owner'] = None
+        if not self._write_control(c, etag):
+            raise Conflict('Fence release raced')
+
+    def drain_queue(self, plan):
+        """Cooperative leader: a frozen queue is planned under the epoch fence. Returns the transactions resolved."""
+        if self._wtoken is None:
+            with self.writer():
+                return self.drain_queue(plan)
+        c, etag = self._read_control()
+        self._assert_writer_admission(c)
+        if not c['queue'] or c['owner'] is not None:
+            return 0
+        return self._drain_observed(plan, c, etag)
+
+    def _drain_observed(self, plan, before, etag):
+        self._assert_writer_admission(before)
+        if not before['queue'] or before['owner'] is not None:
+            return 0
+        token = secrets.token_hex(16)
+        try:
+            epoch = self._acquire_observed_fence(token, before, etag)
+        except Conflict:
+            return 0
+        # An unknown outcome never releases the fence silently; an administrator reconciles and revokes the epoch.
+        c = self.control()
+        self._assert_owner(c, epoch, token)
+        self._assert_writer_admission(c)
+        requests = {}
+        for key, p in c['queue'].items():
+            raw = self.get(p['object'], True)
+            r = json.loads(raw)
+            validate_request(r)
+            if len(raw) != p['bytes'] or key != 't:' + r['id'] or p['snapshot'] != r['snapshot']:
+                raise StorageError('Queue request identity mismatch')
+            requests[r['id']] = r
+        if not requests:
+            self.release_fence(epoch, token)
+            return 0
+        nxt, results = plan(c['head'], requests)
+        if len(results) != len(requests):
+            raise StorageError('Incomplete batch results')
+        if nxt is not None:
+            check_id(nxt)
+            self._validate_publication(c['head'], nxt)
+        latest, etag = self._read_control()
+        self._assert_owner(latest, epoch, token)
+        self._assert_writer_admission(latest)
+        if latest['head'] != c['head'] or latest['queue'] != c['queue']:
+            raise Conflict('Queue changed under fence')
+        for tx_id in requests:
+            k = 't:' + tx_id
+            result = results.get(tx_id)
+            if not isinstance(result, dict) or result.get('status') not in ('ok', 'conflict'):
+                raise StorageError('Invalid batch result')
+            latest['receipts'][k] = {'object': latest['queue'][k]['object'], 'status': result['status'],
+                                     'head': result['head'] if result['status'] == 'ok' else None}
+            del latest['queue'][k]
+        latest['head'] = nxt if nxt is not None else c['head']
+        latest['owner'] = None
+        try:
+            if not self._write_control(latest, etag):
+                raise Conflict('Queue publication fenced out')
+        except UnknownCommit as e:
+            raise UnknownBatchCommit(list(requests), e) from e
+        return len(requests)
+
+    def queued_publish(self, request, plan):
+        """Bounded synchronous group commit; after enqueue a failure is unknown unless a receipt says otherwise."""
+        tx_id, registered, r = request['id'], False, None
+        try:
+            self.enqueue(request)
+            registered = True
+            deadline = time.monotonic() + 10.0
+            attempt, idle_since, k = 0, None, 't:' + tx_id
+            while time.monotonic() < deadline:
+                observed, observed_etag = self._read_control()
+                r = observed['receipts'].get(k) or ({'status': 'pending'} if k in observed['queue'] else None)
+                if r is not None and r['status'] != 'pending':
+                    self._remember_receipt(tx_id, r)
+                    if r['status'] == 'conflict':
+                        raise Conflict('Queued transaction validation conflict')
+                    return r['head']
+                if r is None:
+                    raise StorageError('Registered request disappeared')
+                if observed['owner'] is not None:
+                    idle_since = None
+                    attempt += 1
+                    if not self._wait(attempt - 1, deadline, 4000, 100000):
+                        break
+                    continue
+                # Local scheduling only: the CAS of the fence still decides every election.
+                now = time.monotonic()
+                idle_since = now if idle_since is None else idle_since
+                elapsed = int((now - idle_since) * 1e6)
+                writers = len(observed['writers'])
+                target = min(8, max(2, writers))
+                window = 2000 if writers <= 1 else 16000 if writers <= 3 else 45000 if writers <= 7 else 80000
+                if len(observed['queue']) < target and elapsed < window:
+                    if not self._wait(0, deadline, window - elapsed, window - elapsed):
+                        break
+                    continue
+                preferred = min(observed['queue'])
+                grace = window + 20000
+                if preferred != k and elapsed < grace:
+                    wait = min(10000, grace - elapsed)
+                    if not self._wait(0, deadline, wait, wait):
+                        break
+                    continue
+                drained = self._drain_observed(plan, observed, observed_etag)
+                if drained > 0:
+                    idle_since = None
+                if drained == 0:
+                    attempt += 1
+                    if not self._wait(attempt - 1, deadline, 2000, 80000):
+                        break
+            raise UnknownCommit('Queued transaction still unresolved; inspect receipt and fence')
+        except UnknownCommit as e:
+            e.transaction_id = tx_id
+            raise
+        except Conflict as e:
+            if not registered or (r is not None and r['status'] == 'conflict'):
+                raise
+            u = UnknownCommit('Queued transaction outcome unknown')
+            u.transaction_id = tx_id
+            raise u from e
+        except Exception as e:
+            if not registered:
+                raise
+            u = UnknownCommit('Queued transaction outcome unknown')
+            u.transaction_id = tx_id
+            raise u from e
 
     # -- reader pins
     def protect(self):
@@ -1151,7 +1454,7 @@ class S3Store:
 
 
 def open_s3_database(http, prefix, encryption=None, create=False, block_size=16384, pack_target=262144, clock=None,
-                     range_packs=False):
+                     range_packs=False, group_commit=False):
     from .writer import BinaryLsm, Database
     store = S3Store(http, prefix, encryption, create, range_packs)
-    return Database(store, BinaryLsm(store, block_size, pack_target), clock, 0, 64)
+    return Database(store, BinaryLsm(store, block_size, pack_target), clock, 0, 64, group_commit)
