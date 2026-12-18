@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: LGPL-3.0-only
-"""Logical integrity check of one snapshot (port of src/Integrity.php): SQL catalog, rows, constraints, foreign keys,
-AUTOINCREMENT sequences and O1 secondary indexes cross-checked against the rows. Raises StorageError on the first
-violation. The report equals PHP's except `physical` (here the number of visible keys read through every block) and
-`seconds`."""
+"""Integrity check of one snapshot (port of src/Integrity.php): physical verification of every run and block, then
+SQL catalog, rows, constraints, foreign keys, AUTOINCREMENT sequences and O1 secondary indexes cross-checked against
+the rows. Raises StorageError on the first violation. The report equals PHP's except `seconds`."""
 import json
 import re
 import time
@@ -75,6 +74,7 @@ def check(db, sql=True, snapshot=None, lease=True):
             _require(m.get('format') == 4 and 'parent' in m, 'Manifest format')
         state = db.state(head)
         engine = db.engine
+        physical = engine.verify_state(state)
         tables, indexes, names, expected, actual, guards = {}, {}, {}, {}, {}, {}
         table_names, sequence_checked = {}, set()
         row_count = visible = 0
@@ -199,7 +199,7 @@ def check(db, sql=True, snapshot=None, lease=True):
             if not idx['auto']:
                 _require(_name(engine.get(state, b'sql:i:' + idx['name'].encode().hex().encode()))
                          == tables[table_id]['table'], 'Missing index name mapping')
-        return {'ok': True, 'snapshot': head, 'physical': visible, 'visible_keys': visible, 'sql_checked': sql,
+        return {'ok': True, 'snapshot': head, 'physical': physical, 'visible_keys': visible, 'sql_checked': sql,
                 'tables': len(tables), 'rows': row_count, 'indexes': len(indexes), 'index_entries': sum(actual.values()),
                 'unique_guards': sum(guards.values()), 'seconds': time.monotonic() - start}
     finally:

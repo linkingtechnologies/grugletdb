@@ -742,6 +742,83 @@ class BinaryLsm:
         items = self.merge_range(state, lo, hi)
         return reversed(list(items)) if reverse else items
 
+    # -- verification
+    def verify_state(self, state):
+        """Every physical record, tombstones and shadowed values included; bounds, counts, Bloom filters and pack
+        coverage must agree with the decoded keys (PHP BinaryEngine::verifyState)."""
+        runs = state.get('runs')
+        if not isinstance(runs, list):
+            raise StorageError('Invalid run list')
+        n_runs = n_blocks = records = tombstones = 0
+        for r in runs:
+            if (not isinstance(r, dict) or not isinstance(r.get('blocks'), list) or not r['blocks']
+                    or not isinstance(r.get('count'), int) or isinstance(r['count'], bool) or r['count'] < 1
+                    or not isinstance(r.get('bloom'), str)):
+                raise StorageError('Invalid run descriptor')
+            try:
+                bits = base64.b64decode(r['bloom'], validate=True)
+            except ValueError:
+                bits = None
+            if bits is None or not 8 <= len(bits) <= 1048576:
+                raise StorageError('Invalid bloom')
+            first = last = None
+            count = 0
+            pack_id = pack_raw = None
+            pack_end = 0
+            seen = set()
+            for b in r['blocks']:
+                if not isinstance(b, dict) or not isinstance(b.get('id'), str):
+                    raise StorageError('Invalid block descriptor')
+                check_id(b['id'])
+                packed = 'offset' in b or 'length' in b
+                if not packed or pack_id != b['id']:
+                    if pack_id is not None and pack_end != len(pack_raw):
+                        raise StorageError('Packed block coverage mismatch')
+                    pack_id = pack_raw = None
+                    pack_end = 0
+                if packed:
+                    if pack_id is None:
+                        if b['id'] in seen:
+                            raise StorageError('Noncontiguous pack')
+                        seen.add(b['id'])
+                        pack_id = b['id']
+                        pack_raw = self.store.get(pack_id)
+                        pack_end = 4
+                    raw = self.block_bytes(b)
+                    if b['offset'] != pack_end:
+                        raise StorageError('Packed block coverage mismatch')
+                    pack_end += b['length']
+                else:
+                    raw = self.store.get(b['id'])
+                b_first = b_last = None
+                try:
+                    decoded = list(reader.decode_block(raw))
+                except reader.FormatError as e:
+                    raise StorageError('Block magic' if 'magic' in str(e) else 'Block format: ' + str(e)) from e
+                for k, v in decoded:
+                    if last is not None and last >= k:
+                        raise StorageError('Overlapping or unsorted blocks')
+                    if not bloom_has(bits, k):
+                        raise StorageError('Bloom false negative')
+                    if first is None:
+                        first = k
+                    if b_first is None:
+                        b_first = k
+                    b_last = last = k
+                    count += 1
+                    if v is None:
+                        tombstones += 1
+                if b_first is None or b.get('min') != b_first.hex() or b.get('max') != b_last.hex():
+                    raise StorageError('Block bounds mismatch')
+                n_blocks += 1
+            if pack_id is not None and pack_end != len(pack_raw):
+                raise StorageError('Packed block coverage mismatch')
+            if count != r['count'] or r.get('min') != first.hex() or r.get('max') != last.hex():
+                raise StorageError('Run bounds/count mismatch')
+            records += count
+            n_runs += 1
+        return {'runs': n_runs, 'blocks': n_blocks, 'records': records, 'tombstones': tombstones}
+
     # -- compaction
     def compact(self, state):
         r = self.build(self.rows(state), sum(x['count'] for x in state['runs']))
