@@ -1,0 +1,37 @@
+[
+  {
+    "archive": "hctree.zip",
+    "sha256": "f3e79f09d2427d31f1628e2971ae1e635787db2eed79e2c6bfacc723fb4d6446",
+    "entries": 2422,
+    "integrity": true,
+    "revision": "e3820e788797940ae4556b35f7c6fd190d61d852c30637b9d3ab583b91223c5a"
+  },
+  {
+    "archive": "sqlite-parser-master.zip",
+    "sha256": "021ab027dd0b8871fc7ede846e960ef22d983e22c4659ee7fe024110264c8f48",
+    "entries": 2992,
+    "integrity": true,
+    "revision": "a50aabea6b1289aa85a88fc7664de1753f4d034e"
+  },
+  {
+    "archive": "bolt-master.zip",
+    "sha256": "68f89d8014b14fcfcacda6eb0f07650d284815c5f808c6a85305f4303f9e963e",
+    "entries": 42,
+    "integrity": true,
+    "revision": "fd01fc79c553a8e99d512a07e8e0c63d4a3ccfc5"
+  },
+  {
+    "archive": "JDBM3-master.zip",
+    "sha256": "941667080c220f36a84e4cd017063ed251c7b63afe48fb461e42772a85e7dde0",
+    "entries": 125,
+    "integrity": true,
+    "revision": "f50c92afe8ffe80b6925d36a717da3118468b8ba"
+  },
+  {
+    "archive": "sql-master.zip",
+    "sha256": "46e130066d5c24d22a6f1a03babb215fdbbb14a79c41a8097cedf7ef660b1b9c",
+    "entries": 20,
+    "integrity": true,
+    "revision": "5c0832fea6e181e88826f212bff8107fa0a6947e"
+  }
+]

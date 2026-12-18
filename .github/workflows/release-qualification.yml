@@ -1,0 +1,56 @@
+name: Experimental release qualification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.4', '8.5']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: openssl, pcntl, posix
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Test-only dependencies
+        run: |
+          python -m pip install botocore
+          # Install in a separate directory; keep the source manifest intact.
+          mkdir -p "$RUNNER_TEMP/grugletdb-deps"
+          composer --working-dir="$RUNNER_TEMP/grugletdb-deps" require adodb/adodb-php:5.22.12 --no-interaction --prefer-dist
+      - name: Composer distribution smoke (isolated copy)
+        run: |
+          cp -a "$GITHUB_WORKSPACE" "$RUNNER_TEMP/grugletdb-composer"
+          cd "$RUNNER_TEMP/grugletdb-composer"
+          composer validate --strict
+          composer install --no-interaction --prefer-dist
+          php tests/package/composer.php
+      - name: Build the reference SQLite 3.40.1
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tcl
+          sh tools/ci-sqlite-reference.sh "$RUNNER_TEMP/sqlite-reference/libsqlite3.so"
+      - name: Local and signed loopback qualification
+        env:
+          LD_PRELOAD: ${{ runner.temp }}/sqlite-reference/libsqlite3.so
+        run: |
+          python3 -c 'import sqlite3, sys; sys.exit(sqlite3.sqlite_version != "3.40.1" and "reference SQLite not loaded: " + sqlite3.sqlite_version)'
+          python3 tools/qualify-release.py --output "$RUNNER_TEMP/grugletdb-evidence" \
+            --adodb "$RUNNER_TEMP/grugletdb-deps/vendor/adodb/adodb-php/adodb.inc.php" --soak-seconds 60
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: qualification-php-${{ matrix.php }}
+          path: ${{ runner.temp }}/grugletdb-evidence
+          if-no-files-found: warn

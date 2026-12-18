@@ -1,0 +1,5393 @@
+{
+ "oracle": "SQLite",
+ "sqlite_version": "3.40.1",
+ "cases_file": "tests/sql/frozen/core.cases.json",
+ "note": "Frozen results of the SQLite oracle (tests/sql/oracle.py) for the case file; the engine output is checked against them without running SQLite again.",
+ "cases": [
+  {
+   "id": "m0_affinity",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(i INTEGER,n NUMERIC,r REAL,t TEXT,b BLOB)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES ('3.0e+5','500.0','500.0',500,500)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT i,n,r,t,b,typeof(i),typeof(n),typeof(r),typeof(t),typeof(b) FROM t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "300000"
+        ],
+        [
+         "i",
+         "500"
+        ],
+        [
+         "r",
+         "407f400000000000"
+        ],
+        [
+         "t",
+         "NTAw"
+        ],
+        [
+         "i",
+         "500"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ],
+        [
+         "t",
+         "cmVhbA=="
+        ],
+        [
+         "t",
+         "dGV4dA=="
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "m0_null",
+   "steps": [
+    {
+     "sql": "SELECT NULL= NULL, NULL IS NULL, NULL OR 1, NULL AND 0, 1 NOT IN (2,NULL)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "0"
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "m0_arithmetic",
+   "steps": [
+    {
+     "sql": "SELECT 5/2, 5/2.0, 1/0, 'abc'+1, 9223372036854775807+1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "r",
+         "4004000000000000"
+        ],
+        [
+         "n"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "r",
+         "43e0000000000000"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "m0_rowid",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY, v TEXT)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t(v) VALUES ('a'),('b')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "SELECT rowid,id,v FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Yg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=2",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t(v) VALUES ('c')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT id,v FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Yw=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "m0_rollback",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "BEGIN",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "ROLLBACK",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "m0_aggregation",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(v INTEGER)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES (1),(2),(NULL)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 3
+     }
+    },
+    {
+     "sql": "SELECT count(*),count(v),sum(v),avg(v),min(v),max(v) FROM t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "3"
+        ],
+        [
+         "r",
+         "3ff8000000000000"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "m0_blob",
+   "steps": [
+    {
+     "sql": "SELECT x'00ff',typeof(x'00ff'),length(x'00ff')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "b",
+         "AP8="
+        ],
+        [
+         "t",
+         "YmxvYg=="
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "crud",
+   "steps": [
+    {
+     "sql": "CREATE TABLE users(id INTEGER PRIMARY KEY, name TEXT NOT NULL, age INTEGER DEFAULT 20)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO users(id,name) VALUES (?,?)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO users VALUES (?,?,?)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO users(id,name) VALUES (3,'Ada')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM users ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "TWFyaW8="
+        ],
+        [
+         "i",
+         "20"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "THVpZ2k="
+        ],
+        [
+         "i",
+         "31"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "QWRh"
+        ],
+        [
+         "i",
+         "20"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT name,age FROM users WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "t",
+         "THVpZ2k="
+        ],
+        [
+         "i",
+         "31"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE users SET age=age+? WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT id,age FROM users ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "22"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "31"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "i",
+         "20"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM users WHERE id=2",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM users ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "TWFyaW8="
+        ],
+        [
+         "i",
+         "22"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "QWRh"
+        ],
+        [
+         "i",
+         "20"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DROP TABLE users",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM users",
+     "sqlite": {
+      "status": "error",
+      "message": "no such table: users"
+     }
+    }
+   ]
+  },
+  {
+   "id": "named_bind",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY,v TEXT)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(:id,:v)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT :a+:a,:b,:b||:a FROM t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "4"
+        ],
+        [
+         "t",
+         "eg=="
+        ],
+        [
+         "t",
+         "ejI="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET v=$text WHERE id=@id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM t WHERE id=?3",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "Yg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT $v::int,$v(1)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "i",
+         "9"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "statement_atomic",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY,v TEXT NOT NULL)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "BEGIN",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,'a')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(2,'b'),(1,'duplicate')",
+     "sqlite": {
+      "status": "error",
+      "message": "UNIQUE constraint failed: t.id"
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(3,NULL)",
+     "sqlite": {
+      "status": "error",
+      "message": "NOT NULL constraint failed: t.v"
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(3,'c')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "COMMIT",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "Yw=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET v=NULL",
+     "sqlite": {
+      "status": "error",
+      "message": "NOT NULL constraint failed: t.v"
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "Yw=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "BEGIN",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "ROLLBACK",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "Yw=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "ddl_transaction",
+   "steps": [
+    {
+     "sql": "BEGIN",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "ROLLBACK",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t",
+     "sqlite": {
+      "status": "error",
+      "message": "no such table: t"
+     }
+    },
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE TABLE IF NOT EXISTS t(id TEXT)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "BEGIN",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DROP TABLE t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "ROLLBACK",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DROP TABLE IF EXISTS t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DROP TABLE IF EXISTS t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "rowid_negative",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(v TEXT)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t(rowid,v) VALUES(-3,'a'),(-2,'b')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "INSERT INTO t(v) VALUES('auto')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT rowid,oid,_rowid_,v FROM t ORDER BY rowid",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "-3"
+        ],
+        [
+         "i",
+         "-3"
+        ],
+        [
+         "i",
+         "-3"
+        ],
+        [
+         "t",
+         "YQ=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "-2"
+        ],
+        [
+         "i",
+         "-2"
+        ],
+        [
+         "i",
+         "-2"
+        ],
+        [
+         "t",
+         "Yg=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "-1"
+        ],
+        [
+         "i",
+         "-1"
+        ],
+        [
+         "i",
+         "-1"
+        ],
+        [
+         "t",
+         "YXV0bw=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET rowid=5 WHERE rowid=-2",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT rowid,v FROM t ORDER BY rowid",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "-3"
+        ],
+        [
+         "t",
+         "YQ=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "-1"
+        ],
+        [
+         "t",
+         "YXV0bw=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "5"
+        ],
+        [
+         "t",
+         "Yg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE rowid=5",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t(v) VALUES('x')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT rowid,v FROM t ORDER BY rowid",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "-3"
+        ],
+        [
+         "t",
+         "YQ=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "-1"
+        ],
+        [
+         "t",
+         "YXV0bw=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "eA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "rowid_extremes",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(-9223372036854775808),(9223372036854775807),(0)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 3
+     }
+    },
+    {
+     "sql": "SELECT id,typeof(id) FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "-9223372036854775808"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "9223372036854775807"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE id=-9223372036854775808",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "-9223372036854775808"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE id=9223372036854775807",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "9223372036854775807"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1.5)",
+     "sqlite": {
+      "status": "error",
+      "message": "datatype mismatch"
+     }
+    },
+    {
+     "sql": "UPDATE t SET id=0 WHERE id=9223372036854775807",
+     "sqlite": {
+      "status": "error",
+      "message": "UNIQUE constraint failed: t.id"
+     }
+    },
+    {
+     "sql": "SELECT id FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "-9223372036854775808"
+        ]
+       ],
+       [
+        [
+         "i",
+         "0"
+        ]
+       ],
+       [
+        [
+         "i",
+         "9223372036854775807"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "primary_key_lookup",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY,v TEXT)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,'a'),(2,'b')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "SELECT * FROM t WHERE id='1'",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t WHERE 2.0=id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Yg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t WHERE id='bad'",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t WHERE id=NULL",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t WHERE t.id=2",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Yg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET id=3 WHERE id=2",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "Yg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "sql_functions",
+   "steps": [
+    {
+     "sql": "SELECT coalesce(NULL,NULL,'a'),ifnull(NULL,9),ifnull(5,9),nullif(1,1.0),nullif(1,'1'), 'a'||2, 'a'||NULL",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "i",
+         "9"
+        ],
+        [
+         "i",
+         "5"
+        ],
+        [
+         "n"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YTI="
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT upper('éAb'),lower('ABC'),length('é日'),hex(X'00FF'),hex(123),hex(NULL),abs(-2),abs('12foo'),round(3.14159,2)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "t",
+         "w6lBQg=="
+        ],
+        [
+         "t",
+         "YWJj"
+        ],
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "MDBGRg=="
+        ],
+        [
+         "t",
+         "MzEzMjMz"
+        ],
+        [
+         "t",
+         ""
+        ],
+        [
+         "i",
+         "2"
+        ],
+        [
+         "r",
+         "4028000000000000"
+        ],
+        [
+         "r",
+         "40091eb851eb851f"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT replace('abcabc','ab','x'),replace('abc','','z'),replace('a',NULL,'b'),trim('  x  '),ltrim('abbaa','ab'),rtrim('xxabc','abc'),trim('ééxé','é')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "t",
+         "eGN4Yw=="
+        ],
+        [
+         "t",
+         "YWJj"
+        ],
+        [
+         "n"
+        ],
+        [
+         "t",
+         "eA=="
+        ],
+        [
+         "t",
+         ""
+        ],
+        [
+         "t",
+         "eHg="
+        ],
+        [
+         "t",
+         "eA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT substr('abcdef',2,3),substr('abcdef',-2),substr('abcdef',0,3),substr('abcdef',4,-2),substr(X'00FF12',2,1),typeof(substr(X'00FF12',2,1))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "t",
+         "YmNk"
+        ],
+        [
+         "t",
+         "ZWY="
+        ],
+        [
+         "t",
+         "YWI="
+        ],
+        [
+         "t",
+         "YmM="
+        ],
+        [
+         "b",
+         "/w=="
+        ],
+        [
+         "t",
+         "YmxvYg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "casts",
+   "steps": [
+    {
+     "sql": "SELECT CAST('123e+5' AS INTEGER),CAST('123e+5' AS NUMERIC),CAST('123e+5' AS REAL),CAST('xyz' AS INTEGER),CAST('xyz' AS REAL),CAST('1.0' AS NUMERIC)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "123"
+        ],
+        [
+         "i",
+         "12300000"
+        ],
+        [
+         "r",
+         "416775dc00000000"
+        ],
+        [
+         "i",
+         "0"
+        ],
+        [
+         "r",
+         "0000000000000000"
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT CAST(1.5 AS INTEGER),CAST(1 AS REAL),CAST(1 AS TEXT),CAST(1.0 AS TEXT),CAST('hi' AS BLOB),CAST(X'6869' AS TEXT),CAST('9223372036854775808' AS INTEGER)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "r",
+         "3ff0000000000000"
+        ],
+        [
+         "t",
+         "MQ=="
+        ],
+        [
+         "t",
+         "MS4w"
+        ],
+        [
+         "b",
+         "aGk="
+        ],
+        [
+         "t",
+         "aGk="
+        ],
+        [
+         "i",
+         "9223372036854775807"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT typeof(CAST('3.0' AS NUMERIC)),CAST('1' AS INTEGER)=1,1='1',CAST(NULL AS TEXT)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "0"
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "type_affinity_rules",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(i FLOATING POINT, n STRING, r DOUBLE, t VARCHAR(50), b, c CLOB, d BLOB, e CHARINT)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES('12','12','12',12,12,12,'12','12')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT typeof(i),typeof(n),typeof(r),typeof(t),typeof(b),typeof(c),typeof(d),typeof(e),i,n,r,t,b,c,d,e FROM t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ],
+        [
+         "t",
+         "cmVhbA=="
+        ],
+        [
+         "t",
+         "dGV4dA=="
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ],
+        [
+         "t",
+         "dGV4dA=="
+        ],
+        [
+         "t",
+         "dGV4dA=="
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ],
+        [
+         "i",
+         "12"
+        ],
+        [
+         "i",
+         "12"
+        ],
+        [
+         "r",
+         "4028000000000000"
+        ],
+        [
+         "t",
+         "MTI="
+        ],
+        [
+         "i",
+         "12"
+        ],
+        [
+         "t",
+         "MTI="
+        ],
+        [
+         "t",
+         "MTI="
+        ],
+        [
+         "i",
+         "12"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "compare_affinity",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(i INTEGER,v TEXT,b BLOB)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,1,1),(2,'02','2'),(3,NULL,NULL)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 3
+     }
+    },
+    {
+     "sql": "SELECT i,i='1',v=1,b=1,i=v,v=b,i IN ('1',2),v IN (1,2),i BETWEEN '1' AND '2' FROM t ORDER BY i",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "0"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "0"
+        ],
+        [
+         "i",
+         "0"
+        ],
+        [
+         "i",
+         "0"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "0"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "0"
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "i",
+         "0"
+        ],
+        [
+         "n"
+        ],
+        [
+         "n"
+        ],
+        [
+         "n"
+        ],
+        [
+         "n"
+        ],
+        [
+         "i",
+         "0"
+        ],
+        [
+         "n"
+        ],
+        [
+         "i",
+         "0"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT 9007199254740993>9007199254740992.0,9223372036854775807<9223372036854775808.0,1=1.0",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "logic",
+   "steps": [
+    {
+     "sql": "SELECT NULL IS TRUE,NULL IS FALSE,2 IS TRUE,2 IS FALSE,0 IS FALSE,NULL IS NOT TRUE,NOT 1=2,NOT 0 AND 0,1 BETWEEN 0 AND 2,1 NOT BETWEEN 0 AND 2,1 IN (),NULL NOT IN (),NULL IN (1),2 NOT IN (1,NULL)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "i",
+         "0"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "0"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "0"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "0"
+        ],
+        [
+         "i",
+         "0"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "n"
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT 1+2*3,(1+2)*3,1<<3+1,1||2+3,4>=3=1,0 OR 1 AND 0",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "7"
+        ],
+        [
+         "i",
+         "9"
+        ],
+        [
+         "i",
+         "16"
+        ],
+        [
+         "i",
+         "15"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "0"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT 'Abc' LIKE 'a%', 'é' LIKE '_','é' LIKE 'É','a' NOT LIKE 'b',NULL LIKE '%'",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "0"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "arithmetic_edges",
+   "steps": [
+    {
+     "sql": "SELECT -9223372036854775808,typeof(-9223372036854775808),0xffffffffffffffff,0x1f,5%-2,-5%2,5.5%2,2<<-1,-1>>80,1<<80,~1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "-9223372036854775808"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ],
+        [
+         "i",
+         "-1"
+        ],
+        [
+         "i",
+         "31"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "-1"
+        ],
+        [
+         "r",
+         "3ff0000000000000"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "-1"
+        ],
+        [
+         "i",
+         "0"
+        ],
+        [
+         "i",
+         "-2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT 1e3,.2,1.,1e-3,012,5/2,6/2.0,9223372036854775807+1,1/0,1%0",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "r",
+         "408f400000000000"
+        ],
+        [
+         "r",
+         "3fc999999999999a"
+        ],
+        [
+         "r",
+         "3ff0000000000000"
+        ],
+        [
+         "r",
+         "3f50624dd2f1a9fc"
+        ],
+        [
+         "i",
+         "12"
+        ],
+        [
+         "i",
+         "2"
+        ],
+        [
+         "r",
+         "4008000000000000"
+        ],
+        [
+         "r",
+         "43e0000000000000"
+        ],
+        [
+         "n"
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "ordering",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY,v)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,NULL),(2,'2'),(3,10),(4,2),(5,X'01'),(6,2.0)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 6
+     }
+    },
+    {
+     "sql": "SELECT v,typeof(v) FROM t ORDER BY v,id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ],
+       [
+        [
+         "r",
+         "4000000000000000"
+        ],
+        [
+         "t",
+         "cmVhbA=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "10"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ],
+       [
+        [
+         "t",
+         "Mg=="
+        ],
+        [
+         "t",
+         "dGV4dA=="
+        ]
+       ],
+       [
+        [
+         "b",
+         "AQ=="
+        ],
+        [
+         "t",
+         "YmxvYg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT DISTINCT v FROM t ORDER BY v",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "10"
+        ]
+       ],
+       [
+        [
+         "t",
+         "Mg=="
+        ]
+       ],
+       [
+        [
+         "b",
+         "AQ=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id AS x,v FROM t ORDER BY x DESC LIMIT 2 OFFSET 1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "5"
+        ],
+        [
+         "b",
+         "AQ=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t ORDER BY id DESC LIMIT 1,2",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "5"
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t ORDER BY 1 DESC LIMIT -1 OFFSET -1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "6"
+        ]
+       ],
+       [
+        [
+         "i",
+         "5"
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t LIMIT 0",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE 0",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "aggregate_empty",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(v INTEGER)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT count(*),sum(v),avg(v),min(v),max(v),total(v) FROM t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "n"
+        ],
+        [
+         "n"
+        ],
+        [
+         "n"
+        ],
+        [
+         "n"
+        ],
+        [
+         "r",
+         "0000000000000000"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(NULL),(1),(3)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 3
+     }
+    },
+    {
+     "sql": "SELECT count(*),count(v),sum(v),avg(v),min(v),max(v),total(v) FROM t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "4"
+        ],
+        [
+         "r",
+         "4000000000000000"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "3"
+        ],
+        [
+         "r",
+         "4010000000000000"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT count(*) FROM t WHERE v>1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT count(*) FROM t LIMIT 0",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "aggregate_text",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(v)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES('1'),('2.5'),('abc'),(NULL)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 4
+     }
+    },
+    {
+     "sql": "SELECT count(v),sum(v),avg(v),total(v),min(v),max(v) FROM t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "r",
+         "400c000000000000"
+        ],
+        [
+         "r",
+         "3ff2aaaaaaaaaaab"
+        ],
+        [
+         "r",
+         "400c000000000000"
+        ],
+        [
+         "t",
+         "MQ=="
+        ],
+        [
+         "t",
+         "YWJj"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "quoted_identifiers",
+   "steps": [
+    {
+     "sql": "CREATE TABLE [weird table] (\"a\"\"b\" INTEGER PRIMARY KEY, `hello world` TEXT, café TEXT)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO [weird table] VALUES(1,'it''s ok','été')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT \"a\"\"b\", `hello world`, café FROM [weird table]",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "aXQncyBvaw=="
+        ],
+        [
+         "t",
+         "w6l0w6k="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT 1 /* hi */ + 2 -- comment",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "3"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "blob_bind",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY,v BLOB)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(?,?)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(?,?)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT v,typeof(v),length(v),hex(v) FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "b",
+         "AAD/gA=="
+        ],
+        [
+         "t",
+         "YmxvYg=="
+        ],
+        [
+         "i",
+         "4"
+        ],
+        [
+         "t",
+         "MDAwMEZGODA="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT v,typeof(v),length(v) FROM t WHERE id=2",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "t",
+         ""
+        ],
+        [
+         "t",
+         "dGV4dA=="
+        ],
+        [
+         "i",
+         "0"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT v FROM t WHERE v=x'0000ff80'",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "b",
+         "AAD/gA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "errors",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY,v TEXT NOT NULL)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT bad FROM t",
+     "sqlite": {
+      "status": "error",
+      "message": "no such column: bad"
+     }
+    },
+    {
+     "sql": "SELECT unknown(1)",
+     "sqlite": {
+      "status": "error",
+      "message": "no such function: unknown"
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1)",
+     "sqlite": {
+      "status": "error",
+      "message": "table t has 2 columns but 1 values were supplied"
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,NULL)",
+     "sqlite": {
+      "status": "error",
+      "message": "NOT NULL constraint failed: t.v"
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,'ok')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,'dup')",
+     "sqlite": {
+      "status": "error",
+      "message": "UNIQUE constraint failed: t.id"
+     }
+    },
+    {
+     "sql": "SELECT * FROM t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "b2s="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT x'01f'",
+     "sqlite": {
+      "status": "error",
+      "message": "unrecognized token: \"x'01f'\""
+     }
+    },
+    {
+     "sql": "SELECT 1 +",
+     "sqlite": {
+      "status": "error",
+      "message": "incomplete input"
+     }
+    },
+    {
+     "sql": "SELECT * FROM not_a_table",
+     "sqlite": {
+      "status": "error",
+      "message": "no such table: not_a_table"
+     }
+    },
+    {
+     "sql": "UPDATE t SET bad=1",
+     "sqlite": {
+      "status": "error",
+      "message": "no such column: bad"
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE bad=1",
+     "sqlite": {
+      "status": "error",
+      "message": "no such column: bad"
+     }
+    }
+   ]
+  },
+  {
+   "id": "random_crud",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY,n INTEGER,v TEXT)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET n=n+?,v=? WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET n=n+?,v=? WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id,n,v FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id,n,v FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id,n,v FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(?,?,?)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "UPDATE t SET n=n+?,v=? WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET n=n+?,v=? WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(?,?,?)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(?,?,?)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET n=n+?,v=? WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id,n,v FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(?,?,?)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "UPDATE t SET n=n+?,v=? WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "UPDATE t SET n=n+?,v=? WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET n=n+?,v=? WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id,n,v FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "12"
+        ],
+        [
+         "i",
+         "-50"
+        ],
+        [
+         "t",
+         "MjM="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET n=n+?,v=? WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id,n,v FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET n=n+?,v=? WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id,n,v FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id,n,v FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "12"
+        ],
+        [
+         "i",
+         "-50"
+        ],
+        [
+         "t",
+         "MjM="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(?,?,?)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(?,?,?)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "UPDATE t SET n=n+?,v=? WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "UPDATE t SET n=n+?,v=? WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id,n,v FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "12"
+        ],
+        [
+         "i",
+         "-50"
+        ],
+        [
+         "t",
+         "MjM="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET n=n+?,v=? WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(?,?,?)",
+     "sqlite": {
+      "status": "error",
+      "message": "UNIQUE constraint failed: t.id"
+     }
+    },
+    {
+     "sql": "SELECT id,n,v FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "12"
+        ],
+        [
+         "i",
+         "-50"
+        ],
+        [
+         "t",
+         "MjM="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET n=n+?,v=? WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(?,?,?)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id,n,v FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(?,?,?)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(?,?,?)",
+     "sqlite": {
+      "status": "error",
+      "message": "UNIQUE constraint failed: t.id"
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id,n,v FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "6"
+        ],
+        [
+         "i",
+         "78"
+        ],
+        [
+         "t",
+         "MTQ="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id,n,v FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "100"
+        ],
+        [
+         "t",
+         "NDg="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT id,n,v FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "100"
+        ],
+        [
+         "t",
+         "NDg="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET n=n+?,v=? WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT id,n,v FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET n=n+?,v=? WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "UPDATE t SET n=n+?,v=? WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id,n,v FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "-2"
+        ],
+        [
+         "t",
+         "NDQ="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET n=n+?,v=? WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id,n,v FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET n=n+?,v=? WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id,n,v FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id,n,v FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(?,?,?)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id,n,v FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id,n,v FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET n=n+?,v=? WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=?",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "96"
+        ],
+        [
+         "t",
+         "NTc="
+        ]
+       ],
+       [
+        [
+         "i",
+         "6"
+        ],
+        [
+         "i",
+         "-6"
+        ],
+        [
+         "t",
+         "NzM="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "random_expressions",
+   "steps": [
+    {
+     "sql": "SELECT (NULL) < (2),typeof((NULL) < (2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (NULL) / (NULL),typeof((NULL) / (NULL))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (0) || (-2),typeof((0) || (-2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "t",
+         "MC0y"
+        ],
+        [
+         "t",
+         "dGV4dA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (2.5) = ('z'),typeof((2.5) = ('z'))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT ('abc') - (1.25),typeof(('abc') - (1.25))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "r",
+         "bff4000000000000"
+        ],
+        [
+         "t",
+         "cmVhbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (2.5) % ('2'),typeof((2.5) % ('2'))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "r",
+         "0000000000000000"
+        ],
+        [
+         "t",
+         "cmVhbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (NULL) / (NULL),typeof((NULL) / (NULL))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT ('3') % (NULL),typeof(('3') % (NULL))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (NULL) % (1.25),typeof((NULL) % (1.25))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT ('3') % (0),typeof(('3') % (0))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (2.5) % (1.25),typeof((2.5) % (1.25))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "r",
+         "0000000000000000"
+        ],
+        [
+         "t",
+         "cmVhbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (-3) / (0),typeof((-3) / (0))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (-3) AND (0),typeof((-3) AND (0))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (2.5) <> ('z'),typeof((2.5) <> ('z'))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT ('3') = (2),typeof(('3') = (2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (-3) * ('z'),typeof((-3) * ('z'))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (2.5) OR ('2'),typeof((2.5) OR ('2'))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (1) / ('2'),typeof((1) / ('2'))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (2.5) + (-2),typeof((2.5) + (-2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "r",
+         "3fe0000000000000"
+        ],
+        [
+         "t",
+         "cmVhbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (-3) OR (-2),typeof((-3) OR (-2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (NULL) * (0),typeof((NULL) * (0))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT ('abc') * (NULL),typeof(('abc') * (NULL))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (2.5) >= ('2'),typeof((2.5) >= ('2'))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (1) IS NOT (NULL),typeof((1) IS NOT (NULL))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (-3) >= (NULL),typeof((-3) >= (NULL))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (-3) AND (1.25),typeof((-3) AND (1.25))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (2.5) * (NULL),typeof((2.5) * (NULL))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT ('3') || (-2),typeof(('3') || (-2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "t",
+         "My0y"
+        ],
+        [
+         "t",
+         "dGV4dA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (0) || (1.25),typeof((0) || (1.25))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "t",
+         "MDEuMjU="
+        ],
+        [
+         "t",
+         "dGV4dA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT ('abc') >= (-2),typeof(('abc') >= (-2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (NULL) <> (0),typeof((NULL) <> (0))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (-3) >= (-2),typeof((-3) >= (-2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (NULL) - (2),typeof((NULL) - (2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (2.5) % (2),typeof((2.5) % (2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "r",
+         "0000000000000000"
+        ],
+        [
+         "t",
+         "cmVhbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (NULL) IS (-2),typeof((NULL) IS (-2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (1) || (1.25),typeof((1) || (1.25))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "t",
+         "MTEuMjU="
+        ],
+        [
+         "t",
+         "dGV4dA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (2.5) = (-2),typeof((2.5) = (-2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT ('abc') IS NOT (2),typeof(('abc') IS NOT (2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (0) + (2),typeof((0) + (2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT ('3') - ('2'),typeof(('3') - ('2'))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT ('abc') <> (1.25),typeof(('abc') <> (1.25))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (2.5) IS (1.25),typeof((2.5) IS (1.25))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (NULL) * (NULL),typeof((NULL) * (NULL))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (2.5) + (2),typeof((2.5) + (2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "r",
+         "4012000000000000"
+        ],
+        [
+         "t",
+         "cmVhbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (NULL) % (-2),typeof((NULL) % (-2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT ('3') IS (NULL),typeof(('3') IS (NULL))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT ('3') IS (NULL),typeof(('3') IS (NULL))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT ('abc') - (0),typeof(('abc') - (0))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (0) >= ('2'),typeof((0) >= ('2'))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (NULL) <> (0),typeof((NULL) <> (0))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (0) <> (0),typeof((0) <> (0))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (0) + ('2'),typeof((0) + ('2'))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (-3) IS NOT (1.25),typeof((-3) IS NOT (1.25))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT ('3') AND (1.25),typeof(('3') AND (1.25))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (-3) % (2),typeof((-3) % (2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "-1"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (-3) % (NULL),typeof((-3) % (NULL))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT ('abc') + ('z'),typeof(('abc') + ('z'))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT ('3') / (-2),typeof(('3') / (-2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "-1"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (NULL) IS (1.25),typeof((NULL) IS (1.25))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (2.5) = (2),typeof((2.5) = (2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (1) <> ('2'),typeof((1) <> ('2'))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT ('abc') * (NULL),typeof(('abc') * (NULL))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (0) - (-2),typeof((0) - (-2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (-3) AND (2),typeof((-3) AND (2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (1) IS NOT (NULL),typeof((1) IS NOT (NULL))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (NULL) + ('2'),typeof((NULL) + ('2'))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (2.5) >= (2),typeof((2.5) >= (2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (NULL) IS (-2),typeof((NULL) IS (-2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (2.5) OR (1.25),typeof((2.5) OR (1.25))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (2.5) >= ('z'),typeof((2.5) >= ('z'))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT ('3') || (0),typeof(('3') || (0))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "t",
+         "MzA="
+        ],
+        [
+         "t",
+         "dGV4dA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (-3) + (1.25),typeof((-3) + (1.25))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "r",
+         "bffc000000000000"
+        ],
+        [
+         "t",
+         "cmVhbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (-3) / ('z'),typeof((-3) / ('z'))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT ('3') OR (0),typeof(('3') OR (0))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (-3) * ('2'),typeof((-3) * ('2'))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "-6"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (0) * ('2'),typeof((0) * ('2'))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT ('abc') < (2),typeof(('abc') < (2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (2.5) * ('2'),typeof((2.5) * ('2'))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "r",
+         "4014000000000000"
+        ],
+        [
+         "t",
+         "cmVhbA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (-3) IS NOT (-2),typeof((-3) IS NOT (-2))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT ('3') IS (0),typeof(('3') IS (0))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "t",
+         "aW50ZWdlcg=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "numerical_edges",
+   "steps": [
+    {
+     "sql": "SELECT CAST('9223372036854775806' AS INTEGER),CAST('-9223372036854775807' AS INTEGER),CAST('9223372036854775807' AS INTEGER)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "9223372036854775806"
+        ],
+        [
+         "i",
+         "-9223372036854775807"
+        ],
+        [
+         "i",
+         "9223372036854775807"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT typeof(1e999-1e999),typeof(0.0*1e999),1e999>9223372036854775807",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "t",
+         "bnVsbA=="
+        ],
+        [
+         "t",
+         "bnVsbA=="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT 'a%b' LIKE 'a%b','abcdef' LIKE 'a%f','abcdef' LIKE 'a%_f','abcdef' LIKE '%x%','abcdef' LIKE '%%'",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "0"
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT substr('abc',-999999,5),substr('abc',9223372036854775807,9223372036854775807),substr('abc',2,-9223372036854775808)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "t",
+         ""
+        ],
+        [
+         "t",
+         "Yg=="
+        ],
+        [
+         "t",
+         ""
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "indexed_and_bind_injection",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY, v TEXT)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(?,?)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT id,v FROM t WHERE id=1 AND v IS NOT NULL",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "eCcpOyBEUk9QIFRBQkxFIHQ7IC0t"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE 0 AND id=1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET v='changed' WHERE id=1 AND v LIKE 'x%'",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "Y2hhbmdlZA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  }
+ ]
+}

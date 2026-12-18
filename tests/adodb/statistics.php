@@ -1,0 +1,5 @@
+<?php declare(strict_types=1);
+// SPDX-License-Identifier: LGPL-3.0-only
+require $argv[1];require __DIR__.'/../../src/GrugletDB.php';require __DIR__.'/../../drivers/adodb/register.php';
+$n=0;function ck($v,$msg){global $n;if(!$v)throw new RuntimeException($msg);++$n;echo "PASS $msg\n";}
+foreach(['grugletdb'] as $name){$db=ADONewConnection($name);$db->configureStore(fn($p)=>new GrugletDB\MemoryStore(),'lsm-packed');ck($db->Connect(':memory:'),"$name connect");$db->SetFetchMode(ADODB_FETCH_NUM);$db->Execute('CREATE TABLE t(id INTEGER PRIMARY KEY,a INTEGER,b INTEGER,c INTEGER)');$db->Execute('CREATE INDEX ab ON t(a,b)');$db->Execute('CREATE INDEX cx ON t(c)');$p=[];for($i=1;$i<=20;$i++)array_push($p,$i,1,1,$i);$db->Execute('INSERT INTO t VALUES '.implode(',',array_fill(0,20,'(?,?,?,?)')),$p);ck($db->Execute('ANALYZE t')!==false,"$name ANALYZE");ck($db->GetAll('EXPLAIN QUERY PLAN SELECT id FROM t WHERE a=1 AND b=1 AND c=?',[2])===[[0,0,0,'SEARCH INDEX cx']],"$name cost based plan");ck($db->GetAll('SELECT id FROM t ORDER BY c DESC LIMIT 2 OFFSET 1')===[[19],[18]],"$name top-N");$db->Close();}echo "$n/$n PASS\n";

@@ -1,0 +1,1042 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LGPL-3.0-only
+"""Python key/value writer for plaintext local GrugletDB stores (manifest v4, engine lsm-binary).
+
+A faithful port of the PHP reference (src/BinaryEngine.php build/compact, src/Storage.php LocalStore,
+src/Database.php manifest/compact, src/Transaction.php commit), written from docs/STORAGE_FORMAT.md
+("Write protocol (local store)"). Given the same operations and a DeterministicClock it produces the
+same bytes as PHP (checked by spec/conformance/cross_write.py).
+
+Not ported: S3, group commit queue, tiered compaction policy, the SQL layer.
+Keys and values are bytes; None as a value is a deletion.
+"""
+import base64
+import contextlib
+import hashlib
+import heapq
+import json
+import os
+import re
+import secrets
+import struct
+import sys
+import time
+from pathlib import Path
+
+from . import reader  # noqa: E402  (block decoding only)
+from .canonical_json import encode_bytes  # noqa: E402
+from .encryption import EncryptionError  # noqa: E402
+
+MAX_OBJECT_BYTES = 67108832
+OBJECT_CACHE_BYTES = 4194304
+ID = re.compile(r'\A[0-9a-f]{64}\Z')
+WINDOWS = os.name == 'nt'
+STORAGE_MODE = b'GrugletDB-storage-v1\nplain-sha256\n'
+INITIALIZED = b'GrugletDB-initialized-v1\n'
+
+
+class StorageError(Exception):
+    pass
+
+
+class StorageBusy(StorageError):
+    pass
+
+
+class UnknownCommit(StorageError):
+    transaction_id = None
+
+
+class Conflict(Exception):
+    pass
+
+
+def check_id(v):
+    if not isinstance(v, str) or not ID.match(v):
+        raise StorageError('Invalid object identifier')
+    return v
+
+
+def object_id(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+# ---------------------------------------------------------------- clocks
+
+class SystemClock:
+    def now_micros(self):
+        return int(time.time() * 1000000)
+
+    def random_bytes(self, n):
+        return secrets.token_bytes(n)
+
+    def sleep_micros(self, us):
+        time.sleep(us / 1e6)
+
+
+class DeterministicClock:
+    """Same sequences as PHP DeterministicClock."""
+
+    def __init__(self, start_micros=1700000000000000, step_micros=1000):
+        self.start, self.step, self.counter, self.slept = start_micros, step_micros, 0, 0
+
+    def now_micros(self):
+        now = self.start
+        self.start += self.step
+        return now
+
+    def random_bytes(self, n):
+        out = b''
+        while len(out) < n:
+            out += hashlib.sha256(('clock-bytes:%d' % self.counter).encode()).digest()
+            self.counter += 1
+        return out[:n]
+
+    def sleep_micros(self, us):
+        self.slept += us
+
+
+# ---------------------------------------------------------------- file locks (flock on POSIX, LockFileEx on Windows)
+
+if WINDOWS:
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+
+    class _Overlapped(ctypes.Structure):
+        _fields_ = [('Internal', ctypes.c_size_t), ('InternalHigh', ctypes.c_size_t), ('Offset', wintypes.DWORD),
+                    ('OffsetHigh', wintypes.DWORD), ('hEvent', wintypes.HANDLE)]
+
+    _k32 = ctypes.WinDLL('kernel32', use_last_error=True)
+    _k32.LockFileEx.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD,
+                                ctypes.POINTER(_Overlapped)]
+    _k32.UnlockFileEx.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD,
+                                  ctypes.POINTER(_Overlapped)]
+    ERROR_LOCK_VIOLATION = 33
+else:
+    import fcntl
+
+
+class FileLock:
+    """Advisory lock on a file, compatible with PHP flock() on the same platform (Windows: one byte at offset 0)."""
+
+    def __init__(self, path, exclusive, nonblocking=False):
+        self.path, self.exclusive, self.nonblocking = str(path), exclusive, nonblocking
+        self.fd = None
+
+    def acquire(self):
+        fd = os.open(self.path, os.O_RDWR | os.O_CREAT | getattr(os, 'O_BINARY', 0), 0o666)
+        try:
+            if WINDOWS:
+                handle = msvcrt.get_osfhandle(fd)
+                flags = (2 if self.exclusive else 0) | (1 if self.nonblocking else 0)
+                if not _k32.LockFileEx(handle, flags, 0, 1, 0, ctypes.byref(_Overlapped())):
+                    if ctypes.get_last_error() == ERROR_LOCK_VIOLATION and self.nonblocking:
+                        raise StorageBusy('lock busy')
+                    raise StorageError('Acquire lock')
+            else:
+                op = (fcntl.LOCK_EX if self.exclusive else fcntl.LOCK_SH) | (fcntl.LOCK_NB if self.nonblocking else 0)
+                try:
+                    fcntl.flock(fd, op)
+                except BlockingIOError:
+                    raise StorageBusy('lock busy')
+        except BaseException:
+            os.close(fd)
+            raise
+        self.fd = fd
+        return self
+
+    def release(self):
+        if self.fd is None:
+            return
+        try:
+            if WINDOWS:
+                _k32.UnlockFileEx(msvcrt.get_osfhandle(self.fd), 0, 1, 0, ctypes.byref(_Overlapped()))
+            else:
+                fcntl.flock(self.fd, fcntl.LOCK_UN)
+        finally:
+            os.close(self.fd)
+            self.fd = None
+
+    def __enter__(self):
+        return self.acquire()
+
+    def __exit__(self, *exc):
+        self.release()
+
+
+# ---------------------------------------------------------------- local store
+
+class LocalStore:
+    def __init__(self, path, durable=True, encryption=None):
+        self.dir = Path(path)
+        self.durable = durable
+        self.encryption = encryption
+        self.max_physical = MAX_OBJECT_BYTES + (0 if encryption is None else 32)
+        self._mode = b'GrugletDB-storage-v1\n' + (b'plain-sha256' if encryption is None
+                                                  else encryption.domain().encode('ascii')) + b'\n'
+        self.defer_dir_sync = False
+        self._objects = {}
+        self._object_bytes = 0
+        self.dir_dirty = False
+        self.dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        (self.dir / 'objects').mkdir(mode=0o700, exist_ok=True)
+        if self.durable:
+            self._sync_dir(self.dir)
+        self._check_mode()
+
+    # -- helpers
+    def object_id(self, data):
+        return object_id(data) if self.encryption is None else self.encryption.object_id(data)
+
+    def identity_domain(self):
+        return 'plain-sha256' if self.encryption is None else self.encryption.domain()
+
+    def _seal(self, purpose, data):
+        if self.encryption is None:
+            return data
+        try:
+            return self.encryption.seal(purpose, data)
+        except EncryptionError as e:
+            raise StorageError(str(e))
+
+    def _unseal(self, purpose, data):
+        if self.encryption is None:
+            return data
+        try:
+            return self.encryption.open(purpose, data)
+        except EncryptionError as e:
+            raise StorageError(str(e))
+
+    def _p(self, name):
+        return str(self.dir / name)
+
+    def _sync_dir(self, path):
+        if WINDOWS or not self.durable:
+            return  # Windows cannot fsync a directory
+        fd = os.open(str(path), os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+    def _write_temp(self, directory, data):
+        path = os.path.join(str(directory), '.tmp-' + secrets.token_hex(16))
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0), 0o666)
+        try:
+            view = memoryview(data)
+            while view:
+                n = os.write(fd, view)
+                if n <= 0:
+                    raise StorageError('Short write')
+                view = view[n:]
+            if self.durable:
+                os.fsync(fd)
+        except BaseException:
+            os.close(fd)
+            with contextlib.suppress(OSError):
+                os.unlink(path)
+            raise
+        os.close(fd)
+        return path
+
+    @staticmethod
+    def _replace(tmp, path):
+        # Windows refuses to replace a file another program holds open: retry for about two seconds.
+        pause = 0.001
+        while True:
+            try:
+                os.replace(tmp, path)
+                return True
+            except OSError:
+                if not WINDOWS or pause > 1.024:
+                    return False
+                time.sleep(pause)
+                pause *= 2
+
+    @staticmethod
+    def _abandon(tmp, error):
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
+        return error
+
+    def lock(self, exclusive):
+        return FileLock(self._p('commit.lock'), exclusive)
+
+    def writer(self):
+        """Scope around uploads and publication; remote stores register a writer here."""
+        return contextlib.nullcontext()
+
+    def protect(self):
+        """Shared maintenance lease: keeps garbage collection from deleting objects in use."""
+        return FileLock(self._p('maintenance.lock'), False).acquire()
+
+    # -- mode and initialization marker
+    def _check_mode(self):
+        marker, mode = os.path.isfile(self._p('INITIALIZED')), self._p('STORAGE_MODE')
+        if marker and os.path.isfile(mode):
+            with self.lock(False):
+                if Path(mode).read_bytes()[:257] != self._mode:
+                    raise StorageError('Storage encryption mode or key mismatch')
+                self._read_head()
+                return
+        with self.lock(True):
+            if os.path.exists(mode):
+                if Path(mode).read_bytes()[:257] != self._mode:
+                    raise StorageError('Storage encryption mode or key mismatch')
+                if self._read_head() is not None:
+                    self._mark_initialized()
+                return
+            if self.encryption is not None:
+                if (os.path.exists(self._p('HEAD')) or any(os.scandir(self.dir / 'objects'))
+                        or os.path.isdir(self._p('group'))):
+                    raise StorageError('Encryption requires a new empty database directory')
+            elif self._read_head() is not None:
+                self._mark_initialized()
+            tmp = self._write_temp(self.dir, self._mode)
+            if not self._replace(tmp, mode):
+                raise self._abandon(tmp, StorageError('Publish storage mode'))
+            self._sync_dir(self.dir)
+
+    def _mark_initialized(self):
+        path = self._p('INITIALIZED')
+        if os.path.isfile(path):
+            return
+        tmp = self._write_temp(self.dir, INITIALIZED)
+        if not self._replace(tmp, path):
+            raise self._abandon(tmp, StorageError('Publish initialization marker'))
+        self._sync_dir(self.dir)
+
+    # -- objects
+    def get(self, oid):
+        check_id(oid)
+        data = self._objects.pop(oid, None)
+        if data is not None:
+            self._objects[oid] = data
+            return data
+        path = self._p('objects/' + oid)
+        try:
+            with open(path, 'rb') as f:
+                data = f.read(MAX_OBJECT_BYTES + 33)
+        except FileNotFoundError:
+            raise StorageError('Missing object: ' + oid)
+        if len(data) > self.max_physical:
+            raise StorageError('Local object size limit')
+        data = self._unseal('object:' + oid, data)
+        if len(data) > MAX_OBJECT_BYTES:
+            raise StorageError('Local object size limit')
+        if self.object_id(data) != oid:
+            raise StorageError('Object identity mismatch')
+        # Objects are immutable and content-addressed: an identity-checked copy stays valid.
+        if len(data) <= OBJECT_CACHE_BYTES:
+            self._object_bytes += len(data)
+            self._objects[oid] = data
+            while self._object_bytes > OBJECT_CACHE_BYTES or len(self._objects) > 1024:
+                self._object_bytes -= len(self._objects.pop(next(iter(self._objects))))
+        return data
+
+    def _object_barrier(self):
+        if self.defer_dir_sync:
+            self.dir_dirty = True
+        else:
+            self._sync_dir(self.dir / 'objects')
+
+    def _finish_batch(self):
+        if self.dir_dirty:
+            self._sync_dir(self.dir / 'objects')
+        self.dir_dirty = False
+        self.defer_dir_sync = False
+
+    def put(self, data):
+        data = bytes(data)
+        if len(data) > MAX_OBJECT_BYTES:
+            raise StorageError('Local object size limit')
+        oid = self.object_id(data)
+        path = self._p('objects/' + oid)
+        if os.path.isfile(path):
+            self.get(oid)
+            self._object_barrier()
+            return oid
+        sealed = self._seal('object:' + oid, data)
+        if len(sealed) > MAX_OBJECT_BYTES + 32:
+            raise StorageError('Local physical object size limit')
+        tmp = self._write_temp(self.dir / 'objects', sealed)
+        if not self._replace(tmp, path):
+            raise self._abandon(tmp, StorageError('Publish immutable object'))
+        self._object_barrier()
+        return oid
+
+    @contextlib.contextmanager
+    def staging(self):
+        """Coalesce the directory barrier of the objects staged inside (compaction output)."""
+        if self.defer_dir_sync:
+            raise RuntimeError('Nested object batch')
+        self.defer_dir_sync, self.dir_dirty = True, False
+        try:
+            yield
+            self._finish_batch()
+        finally:
+            self.defer_dir_sync = self.dir_dirty = False
+
+    # -- HEAD
+    def _read_head(self):
+        head, marker = self._p('HEAD'), self._p('INITIALIZED')
+        if not os.path.exists(head):
+            if os.path.exists(marker):
+                raise StorageError('Initialized database HEAD missing')
+            return None
+        with open(head, 'rb') as f:
+            data = f.read(257)
+        if len(data) > 256:
+            raise StorageError('HEAD size limit')
+        try:
+            return check_id(self._unseal('head', data).decode('ascii').strip())
+        except UnicodeDecodeError:
+            raise StorageError('Invalid object identifier')
+
+    def head(self):
+        with self.lock(False):
+            return self._read_head()
+
+    def _publish_locked(self, nxt):
+        self.get(nxt)
+        tmp = self._write_temp(self.dir, self._seal('head', (nxt + '\n').encode('ascii')))
+        if not self._replace(tmp, self._p('HEAD')):
+            raise self._abandon(tmp, UnknownCommit('HEAD publication uncertain'))
+        try:
+            self._sync_dir(self.dir)
+            self._mark_initialized()
+        except Exception as e:
+            raise UnknownCommit('HEAD published, durability unknown') from e
+
+    def compare_and_swap(self, expected, nxt):
+        if self.defer_dir_sync:
+            raise RuntimeError('Publication inside object batch')
+        with self.lock(True):
+            if self._read_head() != expected:
+                return False
+            self._publish_locked(nxt)
+            return True
+
+    def publish(self, build):
+        """Run build(head) under the exclusive commit lock and publish its manifest."""
+        if self.defer_dir_sync:
+            raise RuntimeError('Publication inside object batch')
+        with self.lock(True):
+            self.defer_dir_sync, self.dir_dirty = True, False
+            try:
+                nxt = build(self._read_head())
+                self._finish_batch()
+                self._publish_locked(nxt)
+                return nxt
+            finally:
+                self.defer_dir_sync = self.dir_dirty = False
+
+    def try_compaction(self, work):
+        try:
+            lease = FileLock(self._p('compaction.lock'), True, True).acquire()
+        except StorageBusy:
+            return False
+        try:
+            return work()
+        finally:
+            lease.release()
+
+    # -- garbage collection
+    def _durable_head(self):
+        with self.lock(True):
+            head = self._read_head()
+            self._sync_dir(self.dir)
+            if head is not None:
+                self._mark_initialized()
+            return head
+
+    @staticmethod
+    def _unlink_patiently(path):
+        pause = 0.001
+        while True:
+            try:
+                os.unlink(path)
+                return True
+            except OSError:
+                if not WINDOWS or pause > 1.024:
+                    return False
+                time.sleep(pause)
+                pause *= 2
+
+    def collect(self, mark):
+        """Delete objects outside mark(head, ids) and stale temporary files, as src/Storage.php LocalStore::collect."""
+        try:
+            lease = FileLock(self._p('maintenance.lock'), True, True).acquire()
+        except StorageBusy:
+            return {'busy': True, 'deleted': 0, 'bytes': 0}
+        try:
+            objects = self.dir / 'objects'
+            ids = {}
+            for entry in os.scandir(objects):
+                if ID.match(entry.name) and entry.is_file(follow_symlinks=False):
+                    ids[entry.name] = True
+            live = mark(self._durable_head(), ids)
+            deleted = size = 0
+            for oid in ids:
+                if oid in live:
+                    continue
+                path = str(objects / oid)
+                try:
+                    length = os.path.getsize(path)
+                except OSError:
+                    length = 0
+                if not self._unlink_patiently(path):
+                    if WINDOWS:
+                        continue
+                    raise StorageError('GC unlink: ' + oid)
+                deleted += 1
+                size += length
+            temps = 0
+            for base in (objects, self.dir):
+                for entry in os.scandir(base):
+                    if re.match(r'\A\.tmp-[0-9a-f]{32}\Z', entry.name) and entry.is_file(follow_symlinks=False):
+                        if not self._unlink_patiently(entry.path):
+                            if WINDOWS:
+                                continue
+                            raise StorageError('GC temp unlink')
+                        temps += 1
+                self._sync_dir(base)
+            group = self.dir / 'group'
+            if group.is_dir():
+                for entry in os.scandir(group):
+                    if (re.match(r'\A(?:request-|result-|\.request-|\.result-)[0-9a-f]{32}\Z', entry.name)
+                            and entry.is_file(follow_symlinks=False)):
+                        try:
+                            os.unlink(entry.path)
+                        except OSError:
+                            raise StorageError('GC queue unlink')
+                        temps += 1
+            self._objects.clear()
+            self._object_bytes = 0
+            return {'busy': False, 'deleted': deleted, 'bytes': size, 'retained': len(live), 'temps': temps}
+        finally:
+            lease.release()
+
+    def collection_due(self, interval):
+        """Advisory automatic-GC bookkeeping: GC_PENDING counts commits, GC_LIVE the objects kept last time."""
+        pending = self._p('GC_PENDING')
+        try:
+            with open(pending, 'ab') as f:
+                f.write(b'.')
+            commits = os.path.getsize(pending)
+        except OSError:
+            return False
+        if commits < interval:
+            return False
+        try:
+            live = int(Path(self._p('GC_LIVE')).read_bytes()[:20] or 0)
+        except (OSError, ValueError):
+            live = 0
+        return commits >= live // 8
+
+    def collection_done(self, retained):
+        with contextlib.suppress(OSError):
+            os.unlink(self._p('GC_PENDING'))
+        with contextlib.suppress(OSError):
+            Path(self._p('GC_LIVE')).write_bytes(str(retained).encode('ascii'))
+
+    def checkpoints(self):
+        path = Path(self._p('CHECKPOINTS'))
+        if not path.exists():
+            return {}
+        data = json.loads(self._unseal('checkpoints', path.read_bytes()))
+        pins = data.get('pins') if isinstance(data, dict) else None
+        if not isinstance(data, dict) or data.get('format') != 1 or not isinstance(pins, dict):
+            raise StorageError('Checkpoint catalog format')
+        for name, pin in pins.items():
+            if (not re.match(r'\Acp:[A-Za-z0-9_-]{1,64}\Z', name) or not isinstance(pin, dict)
+                    or not isinstance(pin.get('manifest_id'), str)):
+                raise StorageError('Invalid checkpoint')
+            check_id(pin['manifest_id'])
+        return pins
+
+
+# ---------------------------------------------------------------- engine (BinaryLsm)
+
+def _positions(key, length):
+    return [h % (length * 8) for h in struct.unpack('>4I', hashlib.sha256(key).digest()[:16])]
+
+
+def bloom_add(bits, key):
+    for p in _positions(key, len(bits)):
+        bits[p // 8] |= 1 << (p % 8)
+
+
+def bloom_has(bits, key):
+    if not 8 <= len(bits) <= 1048576:
+        raise StorageError('Invalid bloom')
+    return all(bits[p // 8] & (1 << (p % 8)) for p in _positions(key, len(bits)))
+
+
+def record(k, v):
+    if len(k) > 1048576 or (v is not None and len(v) > 16777216):
+        raise StorageError('Record size limit')
+    return struct.pack('>II', len(k), 0xFFFFFFFF if v is None else len(v)) + k + (v or b'')
+
+
+class BinaryLsm:
+    def __init__(self, store, block_size=16384, pack_target=0):
+        if block_size < 256 or pack_target < 0 or pack_target > 1048576 or (pack_target and pack_target < block_size):
+            raise ValueError('block/cache size')
+        self.store, self.block_size, self.pack_target = store, block_size, pack_target
+
+    def name(self):
+        return 'lsm-binary'
+
+    def empty(self):
+        return {'runs': []}
+
+    # -- building
+    def build(self, entries, estimated_count):
+        blocks, pending = [], []
+        buf, pack = bytearray(b'GDB3'), bytearray(b'GDP1')
+        first = last = lo = hi = None
+        bits = bytearray(max(8, min(1048576, -(-estimated_count * 5 // 4))))
+        count = 0
+
+        def flush_pack():
+            nonlocal pack
+            if not pending:
+                return
+            if len(pending) == 1:
+                b = pending[0]
+                for f in ('offset', 'length', 'sha256'):
+                    del b[f]
+                b['id'] = self.store.put(bytes(pack[4:]))
+                blocks.append(b)
+            else:
+                oid = self.store.put(bytes(pack))
+                for b in pending:
+                    b['id'] = oid
+                    b['pack_size'] = len(pack)
+                    blocks.append(b)
+            pending.clear()
+            pack = bytearray(b'GDP1')
+
+        def flush():
+            nonlocal buf, first, pack
+            if first is None:
+                return
+            b = {'min': first.hex(), 'max': last.hex()}
+            # Large individual records and singleton packs retain the ordinary block format.
+            if not self.pack_target or len(buf) + 4 > self.pack_target:
+                flush_pack()
+                b['id'] = self.store.put(bytes(buf))
+                blocks.append(b)
+            else:
+                if len(pack) + len(buf) > self.pack_target:
+                    flush_pack()
+                b['offset'] = len(pack)
+                b['length'] = len(buf)
+                b['sha256'] = object_id(bytes(buf))
+                pending.append(b)
+                pack += buf
+            buf = bytearray(b'GDB3')
+            first = None
+
+        for k, v in entries:
+            if hi is not None and hi >= k:
+                raise StorageError('Unsorted run')
+            rec = record(k, v)
+            if first is not None and len(buf) + len(rec) > self.block_size:
+                flush()
+            if first is None:
+                first = k
+            last = k
+            if lo is None:
+                lo = k
+            hi = k
+            buf += rec
+            bloom_add(bits, k)
+            count += 1
+        flush()
+        flush_pack()
+        if not count:
+            return None
+        return {'min': lo.hex(), 'max': hi.hex(), 'blocks': blocks,
+                'bloom': base64.b64encode(bytes(bits)).decode('ascii'), 'count': count}
+
+    def prepare(self, writes):
+        run = self.build(((k, writes[k]) for k in sorted(writes)), len(writes))
+        if run is None:
+            raise StorageError('Empty run')
+        return run
+
+    def attach(self, state, run):
+        return {**state, 'runs': [run] + state['runs']}
+
+    def apply(self, state, writes):
+        return self.attach(state, self.prepare(writes)) if writes else state
+
+    # -- reading
+    def block_bytes(self, ref):
+        raw = self.store.get(ref['id'])
+        if 'offset' in ref:
+            if ref.get('pack_size') is not None and ref['pack_size'] != len(raw):
+                raise StorageError('pack size mismatch')
+            if raw[:4] != b'GDP1':
+                raise StorageError('pack magic')
+            piece = raw[ref['offset']:ref['offset'] + ref['length']]
+            if len(piece) != ref['length'] or object_id(piece) != ref['sha256']:
+                raise StorageError('packed block digest mismatch')
+            return piece
+        return raw
+
+    def get(self, state, key):
+        hexkey = key.hex()
+        for r in state['runs']:
+            if hexkey < r['min'] or hexkey > r['max']:
+                continue
+            if not bloom_has(base64.b64decode(r['bloom'], validate=True), key):
+                continue
+            bs = r['blocks']
+            lo, hi = 0, len(bs) - 1
+            while lo < hi:
+                m = (lo + hi) // 2
+                if hexkey <= bs[m]['max']:
+                    hi = m
+                else:
+                    lo = m + 1
+            b = bs[lo]
+            if hexkey < b['min'] or hexkey > b['max']:
+                continue
+            for k, v in reader.decode_block(self.block_bytes(b)):
+                if k == key:
+                    return v
+                if k > key:
+                    break
+        return None
+
+    def _run(self, r, lo, hi):
+        if (lo is not None and r['max'] < lo.hex()) or (hi is not None and r['min'] >= hi.hex()):
+            return
+        for b in r['blocks']:
+            if (lo is not None and b['max'] < lo.hex()) or (hi is not None and b['min'] >= hi.hex()):
+                continue
+            for k, v in reader.decode_block(self.block_bytes(b)):
+                if (lo is None or k >= lo) and (hi is None or k < hi):
+                    yield k, v
+
+    def merge_range(self, state, lo, hi, keep_tombstones=False):
+        """Ascending merge of all runs; the newest run (lowest index) wins a tie."""
+        its = [((k, i, v) for k, v in self._run(r, lo, hi)) for i, r in enumerate(state['runs'])]
+        last = None
+        for k, _, v in heapq.merge(*its, key=lambda t: (t[0], t[1])):
+            if k == last:
+                continue
+            last = k
+            if v is not None or keep_tombstones:
+                yield k, v
+
+    def rows(self, state):
+        return self.merge_range(state, None, None)
+
+    def range(self, state, lo, hi, reverse=False):
+        items = self.merge_range(state, lo, hi)
+        return reversed(list(items)) if reverse else items
+
+    # -- compaction
+    def compact(self, state):
+        r = self.build(self.rows(state), sum(x['count'] for x in state['runs']))
+        return {'runs': [] if r is None else [r]}
+
+    def compact_slice(self, state, offset, length):
+        runs = state['runs']
+        if offset < 0 or length < 2 or offset + length > len(runs):
+            raise ValueError('Compaction slice')
+        piece = {'runs': runs[offset:offset + length]}
+        # A partial merge must keep deletion markers unless it includes the oldest run.
+        r = self.build(self.merge_range(piece, None, None, offset + length < len(runs)),
+                       sum(x['count'] for x in piece['runs']))
+        return {'runs': runs[:offset] + ([] if r is None else [r]) + runs[offset + length:]}
+
+
+# ---------------------------------------------------------------- database and transactions
+
+def same_runs(a, b):
+    strip = lambda r: {k: v for k, v in r.items() if k != '_ref'}  # noqa: E731
+    return len(a) == len(b) and all(strip(x) == strip(y) for x, y in zip(a, b))
+
+
+class Database:
+    def __init__(self, store, engine, clock=None, collect_every=0, retain=64):
+        if collect_every < 0 or retain < 1:
+            raise ValueError('collect_every/retain')
+        self.store, self.engine, self.clock = store, engine, clock or SystemClock()
+        self.collect_every, self.retain = collect_every, retain
+        self.maintenance_error = None
+
+    # -- manifest
+    def read_manifest(self, oid):
+        m = json.loads(self.store.get(oid))
+        if m.get('format') != 4:
+            raise StorageError('Invalid or incompatible manifest format')
+        if m.get('sql_index_format') != 'O1' or m.get('engine') != 'lsm-binary':
+            raise StorageError('Invalid O1 manifest')
+        if not isinstance(m.get('state'), dict) or 'parent' not in m:
+            raise StorageError('Invalid manifest format')
+        if m['parent'] is not None:
+            check_id(m['parent'])
+        refs = m['state'].get('run_refs')
+        if not isinstance(refs, list) or list(m['state']) != ['run_refs']:
+            raise StorageError('Invalid manifest run references')
+        runs = []
+        for ref in refs:
+            doc = json.loads(self.store.get(check_id(ref)))
+            if doc.get('format') != 'grugletdb-run-v1' or not isinstance(doc.get('run'), dict):
+                raise StorageError('Invalid immutable run descriptor')
+            run = doc['run']
+            run['_ref'] = ref
+            runs.append(run)
+        m['state'] = {'runs': runs}
+        return m
+
+    def state(self, head):
+        return self.engine.empty() if head is None else self.read_manifest(head)['state']
+
+    def pack(self, state):
+        refs = []
+        for r in state['runs']:
+            if '_ref' in r:
+                refs.append(r['_ref'])
+            else:
+                refs.append(self.store.put(encode_bytes({'format': 'grugletdb-run-v1', 'run': r})))
+        return {'run_refs': refs}
+
+    def manifest(self, parent, state, tx):
+        previous = json.loads(self.store.get(parent)) if parent is not None else None
+        now = max(self.clock.now_micros(), (previous['time_us'] if previous else 0) + 1)
+        m = {'format': 4, 'engine': self.engine.name(), 'parent': parent, 'tx': tx, 'time_us': now,
+             'state': self.pack(state), 'sql_index_format': 'O1'}
+        return self.store.put(encode_bytes(m))
+
+    # -- operations
+    def begin(self):
+        return Transaction(self)
+
+    def same_range(self, a, b, lo, hi):
+        return list(self.engine.range(a, lo, hi)) == list(self.engine.range(b, lo, hi))
+
+    def compact(self, minimum_runs=2, offset=None, length=None):
+        """Merge all runs (or the slice offset..offset+length) into one. False if nothing to do or beaten."""
+        lease = self.store.protect()
+        try:
+            return self.store.try_compaction(lambda: self._compact(minimum_runs, offset, length))
+        finally:
+            lease.release()
+
+    def _compact(self, minimum_runs, offset, length):
+        head = self.store.head()
+        if head is None:
+            return False
+        base = self.state(head)
+        if len(base['runs']) < minimum_runs:
+            return False
+        with self.store.writer(), self.store.staging():
+            if offset is None:
+                merged = self.engine.compact(base)
+                offset, length = 0, len(base['runs'])
+            else:
+                merged = self.engine.compact_slice(base, offset, length)
+
+        def build(current):
+            now = base if current == head else self.state(current)
+            n = len(base['runs'])
+            extra = len(now['runs']) - n
+            # A concurrent writer may prepend runs; a competing compaction invalidates this merge.
+            if extra < 0 or not same_runs(now['runs'][extra:], base['runs']):
+                raise Conflict('Compaction base replaced')
+            return self.manifest(current, {'runs': now['runs'][:extra] + merged['runs']}, None)
+
+        try:
+            with self.store.writer():
+                for _ in range(8):
+                    current = self.store.head()
+                    nxt = build(current)
+                    if self.store.compare_and_swap(current, nxt):
+                        return True
+            return False
+        except Conflict:
+            return False
+
+    def items(self, head=None):
+        head = head or self.store.head()
+        return list(self.engine.rows(self.state(head)))
+
+    def collect_if_due(self):
+        """Automatic GC after a write commit; never blocks and never turns a committed write into an error."""
+        if self.collect_every == 0:
+            return
+        try:
+            if not self.store.collection_due(self.collect_every):
+                return
+            result = self.collect(self.retain)
+            if not result['busy']:
+                self.store.collection_done(result['retained'])
+        except Exception as e:
+            self.maintenance_error = str(e)
+
+    def collect(self, retain=8):
+        """Keep the newest `retain` manifests with their runs and blocks plus every checkpointed lineage."""
+        if retain < 1:
+            raise ValueError('retain')
+
+        def mark(head, ids):
+            pins = self.store.checkpoints()
+            roots = {}
+            if head is not None:
+                roots[head] = self.read_manifest(head)
+            for pin in pins.values():
+                roots.setdefault(pin['manifest_id'], None)
+            for oid in roots:
+                if roots[oid] is None:
+                    roots[oid] = self.read_manifest(oid)
+            pending = {p['manifest_id'] for p in pins.values()}
+            live = {}
+            i = 0
+            while head is not None and (i < retain or pending):
+                if head not in ids:
+                    if i == 0 or pending:
+                        raise StorageError('Missing retained history')
+                    break
+                if head in live:
+                    raise StorageError('Manifest cycle')
+                m = roots.get(head) or self.read_manifest(head)
+                live[head] = True
+                for run in m['state']['runs']:
+                    last = None
+                    for block in run['blocks']:
+                        if block['id'] != last:
+                            self._keep(live, block['id'])
+                        last = block['id']
+                    self._keep(live, run['_ref'])
+                pending.discard(head)
+                head = m['parent']
+                i += 1
+            if pending:
+                raise StorageError('Checkpoint not in current lineage')
+            return live
+
+        return self.store.collect(mark)
+
+    def _keep(self, live, oid):
+        if oid not in live:
+            self.store.get(oid)
+        live[oid] = True
+
+
+class Transaction:
+    def __init__(self, db):
+        self.db = db
+        self.reads, self.writes, self.ranges, self.scanned, self.closed = {}, {}, {}, False, False
+        self.cas_retries = 0
+        self.id = db.clock.random_bytes(16).hex()
+        self.lease = db.store.protect()
+        try:
+            self.snapshot = db.store.head()
+            self.base_state = db.state(self.snapshot)
+        except BaseException:
+            self._release()
+            raise
+
+    def _release(self):
+        if self.lease is not None:
+            self.lease.release()
+            self.lease = None
+
+    def _active(self):
+        if self.closed:
+            raise RuntimeError('Transaction closed')
+
+    def get(self, key):
+        self._active()
+        if key in self.writes:
+            return self.writes[key]
+        if key not in self.reads:
+            self.reads[key] = self.db.engine.get(self.base_state, key)
+        return self.reads[key]
+
+    def put(self, key, value):
+        self.get(key)
+        self.writes[bytes(key)] = bytes(value)
+
+    def delete(self, key):
+        self.get(key)
+        self.writes[bytes(key)] = None
+
+    def _overlay(self, items, lo, hi):
+        merged = dict(items)
+        for k, v in self.writes.items():
+            if (lo is None or k >= lo) and (hi is None or k < hi):
+                merged[k] = v
+        return [(k, merged[k]) for k in sorted(merged) if merged[k] is not None]
+
+    def rows(self):
+        self._active()
+        self.scanned = True
+        return self._overlay(self.db.engine.rows(self.base_state), None, None)
+
+    def range(self, lo, hi, reverse=False):
+        self._active()
+        if lo is not None and hi is not None and lo >= hi:
+            return []
+        self.ranges[(lo, hi)] = (lo, hi)
+        out = self._overlay(self.db.engine.range(self.base_state, lo, hi), lo, hi)
+        return out[::-1] if reverse else out
+
+    def rollback(self):
+        self.closed = True
+        self._release()
+
+    def commit(self):
+        self._active()
+        wrote = bool(self.writes)
+        result = self._commit()
+        if wrote:
+            self.db.collect_if_due()
+        return result
+
+    def _commit(self):
+        db = self.db
+        try:
+            if not self.writes:
+                return self.snapshot
+
+            def build(head):
+                state = self.base_state if head == self.snapshot else db.state(head)
+                if head != self.snapshot:
+                    if self.scanned:
+                        raise Conflict('Scan snapshot changed')
+                    for lo, hi in self.ranges.values():
+                        if not db.same_range(self.base_state, state, lo, hi):
+                            raise Conflict('Range changed')
+                    for k, v in self.reads.items():
+                        if db.engine.get(state, k) != v:
+                            raise Conflict('Read/write conflict: %r' % k)
+                return db.manifest(head, db.engine.attach(state, prepared), self.id)
+
+            try:
+                with db.store.writer():
+                    prepared = db.engine.prepare(self.writes)
+                    return db.store.publish(build)
+            except UnknownCommit as e:
+                e.transaction_id = self.id
+                raise
+        finally:
+            self.closed = True
+            self._release()
+
+
+def open_database(path, block_size=16384, pack_target=262144, clock=None, durable=True, collect_every=0, retain=64,
+                  encryption=None):
+    """Same defaults as PHP openDatabase('lsm-o1') without group commit or automatic compaction.
+
+    Automatic GC is off unless collect_every > 0 (PHP's openSql uses 256 commits and retain 64)."""
+    store = LocalStore(path, durable, encryption)
+    return Database(store, BinaryLsm(store, block_size, pack_target), clock, collect_every, retain)

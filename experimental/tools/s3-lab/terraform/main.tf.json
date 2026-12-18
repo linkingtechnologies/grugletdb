@@ -1,0 +1,117 @@
+{
+  "terraform": {
+    "required_version": ">= 1.5.0, < 2.0.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "~> 6.0"
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.region}",
+      "allowed_account_ids": [
+        "${var.account_id}"
+      ]
+    }
+  },
+  "variable": {
+    "region": {
+      "type": "string",
+      "default": "eu-west-1"
+    },
+    "account_id": {
+      "type": "string",
+      "validation": {
+        "condition": "${can(regex(\"^[0-9]{12}$\", var.account_id))}",
+        "error_message": "Set the dedicated AWS lab account ID."
+      }
+    },
+    "bucket_name": {
+      "type": "string",
+      "validation": {
+        "condition": "${can(regex(\"^grugletdb-m123-[a-z0-9-]{3,48}[a-z0-9]$\", var.bucket_name))}",
+        "error_message": "Use a unique grugletdb-m123-* dedicated lab bucket name."
+      }
+    }
+  },
+  "resource": {
+    "aws_s3_bucket": {
+      "lab": {
+        "bucket": "${var.bucket_name}",
+        "force_destroy": false,
+        "tags": {
+          "Purpose": "GrugletDB-M12.3-disposable-synthetic-only"
+        }
+      }
+    },
+    "aws_s3_bucket_public_access_block": {
+      "lab": {
+        "bucket": "${aws_s3_bucket.lab.id}",
+        "block_public_acls": true,
+        "ignore_public_acls": true,
+        "block_public_policy": true,
+        "restrict_public_buckets": true
+      }
+    },
+    "aws_s3_bucket_ownership_controls": {
+      "lab": {
+        "bucket": "${aws_s3_bucket.lab.id}",
+        "rule": {
+          "object_ownership": "BucketOwnerEnforced"
+        }
+      }
+    },
+    "aws_s3_bucket_server_side_encryption_configuration": {
+      "lab": {
+        "bucket": "${aws_s3_bucket.lab.id}",
+        "rule": {
+          "apply_server_side_encryption_by_default": {
+            "sse_algorithm": "AES256"
+          }
+        }
+      }
+    },
+    "aws_s3_bucket_policy": {
+      "lab": {
+        "bucket": "${aws_s3_bucket.lab.id}",
+        "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"DenyInsecureTransport\",\"Effect\":\"Deny\",\"Principal\":\"*\",\"Action\":\"s3:*\",\"Resource\":[\"${aws_s3_bucket.lab.arn}\",\"${aws_s3_bucket.lab.arn}/*\"],\"Condition\":{\"Bool\":{\"aws:SecureTransport\":\"false\"}}}]}",
+        "depends_on": [
+          "aws_s3_bucket_public_access_block.lab"
+        ]
+      }
+    },
+    "aws_kms_key": {
+      "lab": {
+        "description": "Disposable GrugletDB M12.3 envelope key; synthetic data only",
+        "deletion_window_in_days": 7,
+        "enable_key_rotation": true
+      }
+    },
+    "aws_iam_policy": {
+      "qualification": {
+        "name_prefix": "grugletdb-m123-",
+        "description": "Attach manually only to an authorized disposable test role",
+        "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"ListDedicatedBucket\",\"Effect\":\"Allow\",\"Action\":[\"s3:ListBucket\",\"s3:GetBucketLocation\"],\"Resource\":\"${aws_s3_bucket.lab.arn}\"},{\"Sid\":\"SyntheticObjects\",\"Effect\":\"Allow\",\"Action\":[\"s3:GetObject\",\"s3:PutObject\",\"s3:DeleteObject\"],\"Resource\":\"${aws_s3_bucket.lab.arn}/qualification/*\"},{\"Sid\":\"SyntheticKeyEnvelope\",\"Effect\":\"Allow\",\"Action\":[\"kms:GenerateDataKeyWithoutPlaintext\",\"kms:Decrypt\"],\"Resource\":\"${aws_kms_key.lab.arn}\",\"Condition\":{\"StringLike\":{\"kms:EncryptionContext:grugletdb-domain\":\"qualification/*\"}}}]}"
+      }
+    }
+  },
+  "output": {
+    "bucket": {
+      "value": "${aws_s3_bucket.lab.id}"
+    },
+    "endpoint": {
+      "value": "https://s3.${var.region}.amazonaws.com"
+    },
+    "test_root": {
+      "value": "qualification"
+    },
+    "kms_key_arn": {
+      "value": "${aws_kms_key.lab.arn}"
+    },
+    "qualification_policy_arn": {
+      "value": "${aws_iam_policy.qualification.arn}"
+    }
+  }
+}

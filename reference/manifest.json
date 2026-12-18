@@ -1,0 +1,44 @@
+[
+  {
+    "archive": "Posql-master.zip",
+    "sha256": "065e77adda78174b924947dbe98a70693f97017a392e3c4e189733810fa4c149",
+    "entries": 47,
+    "integrity": true,
+    "zip_comment": "4c0961a96ec05a56d5d60d1a7e3d72571ed41abf"
+  },
+  {
+    "archive": "YetiSQL-main.zip",
+    "sha256": "5b58b44d931671e5f51700394585563dd68cc3d4b68d526a828cfad0c168cde6",
+    "entries": 83,
+    "integrity": true,
+    "zip_comment": "4a0d984a7d8c68ee4e23e25d0ceaa4d8dac285ef"
+  },
+  {
+    "archive": "adodb_lite1.42.zip",
+    "sha256": "2e589e8633f1e30092468ca01f34b631dcef6a0c24584811d3f973a3f69dafb2",
+    "entries": 215,
+    "integrity": true,
+    "zip_comment": ""
+  },
+  {
+    "archive": "gladius-0.8.1.zip",
+    "sha256": "11a59fa0c7d508633b4d2b19981aea56db29fdd5d171aa3ac3753eef739540bb",
+    "entries": 32,
+    "integrity": true,
+    "zip_comment": ""
+  },
+  {
+    "archive": "ldba-php-master.zip",
+    "sha256": "a7fdae0919e605a822e7d0c74858da487c8b4784bef6756ae6567db5dd628b27",
+    "entries": 8,
+    "integrity": true,
+    "zip_comment": "3a7b7179df048b7f18fb23bb772db1b50617feeb"
+  },
+  {
+    "archive": "sqlite-src-3400100.zip",
+    "sha256": "5064126aa50db20c35578b612b56c3129425c0506ed4d1610efa4a0f01bdf8d0",
+    "entries": 2106,
+    "integrity": true,
+    "zip_comment": ""
+  }
+]

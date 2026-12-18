@@ -1,0 +1,34 @@
+[
+  {
+    "archive": "simple-s3-main.zip",
+    "entries": 5,
+    "sha256": "86cfd10800e2a8a7352068e7e3c468bbf40fdbc24886f1ef2c6e3e77cb09c6ee",
+    "revision": "1dcb740603510a01cce057346c14087531b688be",
+    "integrity": "passed",
+    "license": "MIT"
+  },
+  {
+    "archive": "slatedb-main.zip",
+    "entries": 682,
+    "sha256": "22e9b64995237c8111f8e84b3c1ca9e42836e837ecaf8aa51e37ca01e4e57ede",
+    "revision": "b44a85cc22bf225d88758d58f38b81c1eead94b6",
+    "integrity": "passed",
+    "license": "Apache-2.0"
+  },
+  {
+    "archive": "flysystem-3.x.zip",
+    "entries": 64,
+    "sha256": "a1bddc1799f56431a4d4e9b34a25a46233ec95fb987de7a010dd005bdc64255b",
+    "revision": "53fd5d4aa1946d00b12406ad21743146b952aa79",
+    "integrity": "passed",
+    "license": "MIT"
+  },
+  {
+    "archive": "flatbase-master.zip",
+    "entries": 56,
+    "sha256": "fcef59599b61614b2fff88edc5678679cc47c58ed7f18d315e0694d2da6b816e",
+    "revision": "8bfb373429d3359b064b39e226015e48f1c1243f",
+    "integrity": "passed",
+    "license": "MIT"
+  }
+]

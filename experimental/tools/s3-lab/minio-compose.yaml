@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: LGPL-3.0-only
+# Local disposable fixture. Provide a pinned image digest and private TLS cert directory.
+services:
+  minio:
+    image: ${MINIO_IMAGE:?set a trusted MinIO image pinned by sha256 digest}
+    command: ["server", "/data", "--certs-dir", "/certs", "--console-address", ":9001"]
+    env_file:
+      - ${MINIO_PRIVATE_ENV:?path to private credential env file}
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio-test-data:/data
+      - ${MINIO_CERT_DIR:?private cert directory}:/certs:ro
+volumes:
+  minio-test-data:

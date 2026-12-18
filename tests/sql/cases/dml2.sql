@@ -1,0 +1,57 @@
+-- INSERT OR IGNORE / REPLACE / ON CONFLICT, INSERT ... SELECT, textual and composite keys
+CREATE TABLE k(code TEXT PRIMARY KEY, n INTEGER, u TEXT UNIQUE)
+INSERT INTO k VALUES('a',1,'x'),('b',2,'y')
+INSERT OR IGNORE INTO k VALUES('a',9,'z')
+INSERT OR IGNORE INTO k VALUES('c',3,'x')
+INSERT OR IGNORE INTO k VALUES('c',3,'w'),('a',8,'v'),('d',4,'q')
+SELECT * FROM k ORDER BY code
+INSERT OR REPLACE INTO k VALUES('a',10,'new')
+INSERT OR REPLACE INTO k VALUES('e',5,'new')
+SELECT * FROM k ORDER BY code
+INSERT OR ABORT INTO k VALUES('b',0,'zz')
+INSERT INTO k VALUES('b',0,'zz')
+INSERT INTO k VALUES('f',6,'k') ON CONFLICT(code) DO NOTHING
+INSERT INTO k VALUES('f',7,'k2') ON CONFLICT(code) DO UPDATE SET n = n + excluded.n
+INSERT INTO k VALUES('g',1,'k') ON CONFLICT DO NOTHING
+INSERT INTO k VALUES('g',1,'k') ON CONFLICT(u) DO UPDATE SET code = excluded.code
+SELECT * FROM k ORDER BY code
+INSERT INTO k(code) VALUES(NULL)
+INSERT INTO k(code, n) SELECT code || '2', n * 10 FROM k WHERE n < 6
+SELECT code, n, u FROM k ORDER BY code
+INSERT OR IGNORE INTO k(code, n) SELECT code, 0 FROM k WHERE n < 6
+INSERT INTO k(code, n) SELECT code, 0 FROM k WHERE n < 6
+SELECT code, n FROM k ORDER BY code
+REPLACE INTO k VALUES('a',77,'r')
+SELECT * FROM k WHERE code = 'a'
+UPDATE k SET code = 'A' WHERE code = 'a'
+UPDATE k SET code = 'b' WHERE code = 'c'
+SELECT code FROM k ORDER BY code
+DELETE FROM k WHERE code LIKE '%2'
+SELECT count(*) FROM k
+CREATE TABLE ck(a INTEGER, b TEXT, v REAL, PRIMARY KEY(a, b))
+INSERT INTO ck VALUES(1,'x',1.5),(1,'y',2.5),(2,'x',3.5)
+INSERT INTO ck VALUES(1,'x',9)
+INSERT INTO ck VALUES(NULL,'x',9)
+INSERT INTO ck VALUES(3,NULL,9)
+INSERT OR REPLACE INTO ck VALUES(1,'x',9)
+INSERT INTO ck VALUES(2,'x',1) ON CONFLICT(a, b) DO UPDATE SET v = v + excluded.v
+SELECT * FROM ck ORDER BY a, b
+SELECT * FROM ck WHERE a = 1 AND b = 'y'
+SELECT * FROM ck WHERE b = 'x' ORDER BY a
+UPDATE ck SET a = 5 WHERE a = 2
+UPDATE ck SET b = 'y' WHERE a = 1 AND b = 'x'
+SELECT * FROM ck ORDER BY a, b
+DELETE FROM ck WHERE a = 1 AND b = 'x'
+SELECT count(*) FROM ck
+CREATE TABLE w(id INTEGER, b INTEGER, PRIMARY KEY(id, b)) WITHOUT ROWID
+PRAGMA table_info(ck)
+PRAGMA index_list(ck)
+PRAGMA index_info(sqlite_autoindex_ck_1)
+SELECT name FROM sqlite_master WHERE tbl_name = 'ck'
+INSERT INTO w VALUES(1, 1)
+INSERT INTO w VALUES(1, 1)
+INSERT INTO w VALUES(1, NULL)
+INSERT INTO w VALUES(NULL, 2)
+SELECT * FROM w ORDER BY id, b
+CREATE TABLE w2(x) WITHOUT ROWID
+SELECT sql FROM sqlite_master WHERE name = 'w'

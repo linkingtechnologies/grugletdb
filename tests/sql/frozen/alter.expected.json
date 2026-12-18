@@ -1,0 +1,1977 @@
+{
+ "oracle": "SQLite",
+ "sqlite_version": "3.40.1",
+ "cases_file": "tests/sql/frozen/alter.cases.json",
+ "note": "Frozen results of the SQLite oracle for the case file; the engine output is checked against them without running SQLite again.",
+ "cases": [
+  {
+   "id": "sqlite-alter-8",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t2(a INTEGER)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t2 VALUES(1)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t2 VALUES(1)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t2 VALUES(2)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "ALTER TABLE t2 ADD COLUMN b INTEGER DEFAULT 9",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT sum(b) FROM t2",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "27"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT a, sum(b) FROM t2 GROUP BY a ORDER BY a",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "18"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "9"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "sqlite-fkey2-adapted-tree",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t1(node INTEGER PRIMARY KEY,parent REFERENCES t1 ON DELETE CASCADE)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t1 VALUES(1,NULL)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t1 VALUES(2,1)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t1 VALUES(3,1)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t1 VALUES(4,2)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t1 VALUES(5,2)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t1 VALUES(6,3)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t1 VALUES(7,3)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "BEGIN",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t1 WHERE node=1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT node FROM t1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "ROLLBACK",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT node FROM t1 ORDER BY node",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ]
+       ],
+       [
+        [
+         "i",
+         "5"
+        ]
+       ],
+       [
+        [
+         "i",
+         "6"
+        ]
+       ],
+       [
+        [
+         "i",
+         "7"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t1 WHERE node=2",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT node FROM t1 ORDER BY node",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ]
+       ],
+       [
+        [
+         "i",
+         "6"
+        ]
+       ],
+       [
+        [
+         "i",
+         "7"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "cascade-indexed",
+   "steps": [
+    {
+     "sql": "CREATE TABLE p(id INTEGER PRIMARY KEY)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE TABLE c(id INTEGER PRIMARY KEY,pid INTEGER REFERENCES p(id) ON UPDATE CASCADE ON DELETE CASCADE)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE INDEX ix ON c(pid)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE TABLE g(id INTEGER PRIMARY KEY,cid INTEGER REFERENCES c(id) ON DELETE CASCADE)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO p VALUES(1),(2),(3)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 3
+     }
+    },
+    {
+     "sql": "INSERT INTO c VALUES(10,1),(11,1),(12,2),(13,NULL)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 4
+     }
+    },
+    {
+     "sql": "INSERT INTO g VALUES(100,10),(101,11),(102,12)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 3
+     }
+    },
+    {
+     "sql": "UPDATE p SET id=5 WHERE id=1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM c ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "10"
+        ],
+        [
+         "i",
+         "5"
+        ]
+       ],
+       [
+        [
+         "i",
+         "11"
+        ],
+        [
+         "i",
+         "5"
+        ]
+       ],
+       [
+        [
+         "i",
+         "12"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "13"
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM p WHERE id=5",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM c ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "12"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "13"
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM g ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "102"
+        ],
+        [
+         "i",
+         "12"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM p WHERE id=2",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM g",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM c",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "13"
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "set-null",
+   "steps": [
+    {
+     "sql": "CREATE TABLE p(id INTEGER PRIMARY KEY)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE TABLE c(id INTEGER PRIMARY KEY,pid INTEGER REFERENCES p(id) ON UPDATE SET NULL ON DELETE SET NULL)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE INDEX ix ON c(pid)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO p VALUES(1),(2)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "INSERT INTO c VALUES(10,1),(11,2)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "UPDATE p SET id=5 WHERE id=1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM c ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "10"
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "11"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM p WHERE id=2",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM c ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "10"
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "11"
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO c VALUES(12,2)",
+     "sqlite": {
+      "status": "error",
+      "message": "FOREIGN KEY constraint failed"
+     }
+    }
+   ]
+  },
+  {
+   "id": "cascade-atomic",
+   "steps": [
+    {
+     "sql": "CREATE TABLE p(id INTEGER PRIMARY KEY)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE TABLE c(id INTEGER PRIMARY KEY,pid INTEGER NOT NULL REFERENCES p(id) ON DELETE SET NULL ON UPDATE CASCADE CHECK(pid<5))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE INDEX ix ON c(pid)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO p VALUES(1),(2)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "INSERT INTO c VALUES(1,1),(2,2)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "DELETE FROM p WHERE id=1",
+     "sqlite": {
+      "status": "error",
+      "message": "NOT NULL constraint failed: c.pid"
+     }
+    },
+    {
+     "sql": "SELECT * FROM p ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM c ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE p SET id=9 WHERE id=1",
+     "sqlite": {
+      "status": "error",
+      "message": "CHECK constraint failed: pid<5"
+     }
+    },
+    {
+     "sql": "SELECT * FROM p ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM c ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE p SET id=3 WHERE id=1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM c ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "3"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "BEGIN",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SAVEPOINT s",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE p SET id=4 WHERE id=3",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM c ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "4"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "ROLLBACK TO s",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "RELEASE s",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "COMMIT",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM c ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "3"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "cascade-text-fallback",
+   "steps": [
+    {
+     "sql": "CREATE TABLE p(id INTEGER PRIMARY KEY)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE TABLE c(id INTEGER PRIMARY KEY,pid TEXT REFERENCES p(id) ON UPDATE CASCADE ON DELETE CASCADE)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE INDEX ix ON c(pid)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO p VALUES(1),(2)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "INSERT INTO c VALUES(1,'01'),(2,'1'),(3,'02')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 3
+     }
+    },
+    {
+     "sql": "UPDATE p SET id=3 WHERE id=1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM c ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "Mw=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Mw=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "MDI="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM p WHERE id=3",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM c ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "MDI="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "self-cycle",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY,pid INTEGER REFERENCES t(id) ON DELETE CASCADE ON UPDATE CASCADE)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE INDEX ix ON t(pid)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,2),(2,1),(3,2)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 3
+     }
+    },
+    {
+     "sql": "UPDATE t SET id=4 WHERE id=1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "4"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=2",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "no-action-indexed",
+   "steps": [
+    {
+     "sql": "CREATE TABLE p(id INTEGER PRIMARY KEY)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE TABLE c(id INTEGER PRIMARY KEY,pid INTEGER REFERENCES p(id))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE INDEX ix ON c(pid,id)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO p VALUES(1),(2)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "INSERT INTO c VALUES(1,1)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "DELETE FROM p WHERE id=2",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "DELETE FROM p WHERE id=1",
+     "sqlite": {
+      "status": "error",
+      "message": "FOREIGN KEY constraint failed"
+     }
+    },
+    {
+     "sql": "UPDATE c SET pid=2 WHERE id=1",
+     "sqlite": {
+      "status": "error",
+      "message": "FOREIGN KEY constraint failed"
+     }
+    },
+    {
+     "sql": "INSERT INTO p VALUES(2)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "UPDATE c SET pid=2 WHERE id=1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "DELETE FROM p WHERE id=1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM c",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "alter-indexed",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT, v TEXT UNIQUE)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t(v) VALUES('a'),('b')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "ALTER TABLE t ADD COLUMN n INT NOT NULL DEFAULT 7",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "i",
+         "7"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Yg=="
+        ],
+        [
+         "i",
+         "7"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM t WHERE v='a'",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t(v) VALUES('c')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "i",
+         "7"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Yg=="
+        ],
+        [
+         "i",
+         "7"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "Yw=="
+        ],
+        [
+         "i",
+         "7"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "ALTER TABLE t ADD COLUMN n2 TEXT",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "i",
+         "7"
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Yg=="
+        ],
+        [
+         "i",
+         "7"
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "Yw=="
+        ],
+        [
+         "i",
+         "7"
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "ALTER TABLE t ADD COLUMN n2 INT",
+     "sqlite": {
+      "status": "error",
+      "message": "duplicate column name: n2"
+     }
+    },
+    {
+     "sql": "ALTER TABLE t ADD COLUMN bad INT NOT NULL",
+     "sqlite": {
+      "status": "error",
+      "message": "Cannot add a NOT NULL column with default value NULL"
+     }
+    },
+    {
+     "sql": "ALTER TABLE t ADD COLUMN bad INT UNIQUE",
+     "sqlite": {
+      "status": "error",
+      "message": "Cannot add a UNIQUE column"
+     }
+    },
+    {
+     "sql": "BEGIN",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "ALTER TABLE t ADD COLUMN tmp TEXT DEFAULT 'x'",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT tmp FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "t",
+         "eA=="
+        ]
+       ],
+       [
+        [
+         "t",
+         "eA=="
+        ]
+       ],
+       [
+        [
+         "t",
+         "eA=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "ROLLBACK",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT tmp FROM t",
+     "sqlite": {
+      "status": "error",
+      "message": "no such column: tmp"
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "i",
+         "7"
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Yg=="
+        ],
+        [
+         "i",
+         "7"
+        ],
+        [
+         "n"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "Yw=="
+        ],
+        [
+         "i",
+         "7"
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "subquery",
+   "steps": [
+    {
+     "sql": "CREATE TABLE p(id INTEGER PRIMARY KEY,v TEXT)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE TABLE q(id INTEGER PRIMARY KEY,n INTEGER)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO p VALUES(1,'01'),(2,'2'),(3,NULL),(4,'x')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 4
+     }
+    },
+    {
+     "sql": "INSERT INTO q VALUES(1,1),(2,2),(3,NULL)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 3
+     }
+    },
+    {
+     "sql": "CREATE INDEX ix ON p(v)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM p WHERE v IN (SELECT n FROM q) ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM p WHERE v NOT IN (SELECT n FROM q) ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM p WHERE v = (SELECT n FROM q WHERE id=1) ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM p WHERE EXISTS (SELECT id FROM q WHERE n=2) ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM p WHERE NOT EXISTS (SELECT id FROM q WHERE n=99) ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (SELECT n FROM q ORDER BY id DESC LIMIT 1 OFFSET 1) AS n",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (SELECT n FROM q WHERE id=99) AS n",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (SELECT max(n) FROM q) AS n",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT 1 IN (SELECT n FROM q WHERE id=99), NULL NOT IN (SELECT n FROM q WHERE id=99)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT 1 IN (SELECT n FROM q), 3 IN (SELECT n FROM q), NULL IN (SELECT n FROM q)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "n"
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM p WHERE v IN (SELECT n FROM q WHERE id>=?) ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (SELECT (SELECT 42))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "42"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (SELECT n FROM q LIMIT 0)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT EXISTS (SELECT n FROM q LIMIT 0)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "0"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT id FROM p WHERE v IN (SELECT CAST(n AS TEXT) FROM q) ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT (SELECT q.n FROM q WHERE q.id=1) AS n",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "sqlite-select1-15",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t1(a)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE INDEX i1 ON t1(a)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t1 VALUES(1)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t1 VALUES(2)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t1 VALUES(3)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT 2 IN (SELECT a FROM t1)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  }
+ ]
+}

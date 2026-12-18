@@ -1,0 +1,269 @@
+{
+  "terraform": {
+    "required_version": ">= 1.5.0, < 2.0.0",
+    "required_providers": {
+      "aws": {
+        "source": "hashicorp/aws",
+        "version": "~> 6.0"
+      }
+    }
+  },
+  "provider": {
+    "aws": {
+      "region": "${var.region}"
+    }
+  },
+  "variable": {
+    "region": {
+      "type": "string",
+      "default": "eu-west-1"
+    },
+    "availability_zones": {
+      "type": "list(string)",
+      "validation": {
+        "condition": "${length(var.availability_zones) == 2 && length(distinct(var.availability_zones)) == 2}",
+        "error_message": "Specify exactly two distinct AZ names in the selected region."
+      }
+    },
+    "ami_id": {
+      "type": "string",
+      "description": "Pinned Ubuntu 24.04 LTS amd64 AMI in this region; verify Canonical owner."
+    },
+    "operator_cidr": {
+      "type": "string",
+      "validation": {
+        "condition": "${can(cidrnetmask(var.operator_cidr)) && endswith(var.operator_cidr, \"/32\")}",
+        "error_message": "A single public IPv4 operator address /32 is required."
+      }
+    },
+    "ssh_public_key": {
+      "type": "string",
+      "description": "Operator public key only; no private key."
+    },
+    "instance_type": {
+      "type": "string",
+      "default": "t3.small"
+    },
+    "name": {
+      "type": "string",
+      "default": "grugletdb-m122"
+    }
+  },
+  "resource": {
+    "aws_vpc": {
+      "lab": {
+        "cidr_block": "10.84.0.0/16",
+        "enable_dns_support": true,
+        "enable_dns_hostnames": true,
+        "tags": {
+          "Name": "${var.name}"
+        }
+      }
+    },
+    "aws_internet_gateway": {
+      "lab": {
+        "vpc_id": "${aws_vpc.lab.id}"
+      }
+    },
+    "aws_subnet": {
+      "lab": {
+        "count": 2,
+        "vpc_id": "${aws_vpc.lab.id}",
+        "cidr_block": "${cidrsubnet(aws_vpc.lab.cidr_block, 8, count.index + 1)}",
+        "availability_zone": "${var.availability_zones[count.index]}",
+        "map_public_ip_on_launch": true
+      }
+    },
+    "aws_route_table": {
+      "lab": {
+        "vpc_id": "${aws_vpc.lab.id}",
+        "route": [
+          {
+            "cidr_block": "0.0.0.0/0",
+            "gateway_id": "${aws_internet_gateway.lab.id}"
+          }
+        ]
+      }
+    },
+    "aws_route_table_association": {
+      "lab": {
+        "count": 2,
+        "subnet_id": "${aws_subnet.lab[count.index].id}",
+        "route_table_id": "${aws_route_table.lab.id}"
+      }
+    },
+    "aws_security_group": {
+      "clients": {
+        "name_prefix": "${var.name}-clients-",
+        "vpc_id": "${aws_vpc.lab.id}",
+        "description": "Disposable M12.2 clients"
+      },
+      "nfs": {
+        "name_prefix": "${var.name}-nfs-",
+        "vpc_id": "${aws_vpc.lab.id}",
+        "description": "Disposable M12.2 nfs"
+      },
+      "efs": {
+        "name_prefix": "${var.name}-efs-",
+        "vpc_id": "${aws_vpc.lab.id}",
+        "description": "Disposable M12.2 efs"
+      }
+    },
+    "aws_vpc_security_group_ingress_rule": {
+      "ssh_clients": {
+        "security_group_id": "${aws_security_group.clients.id}",
+        "cidr_ipv4": "${var.operator_cidr}",
+        "ip_protocol": "tcp",
+        "from_port": 22,
+        "to_port": 22
+      },
+      "ssh_nfs": {
+        "security_group_id": "${aws_security_group.nfs.id}",
+        "cidr_ipv4": "${var.operator_cidr}",
+        "ip_protocol": "tcp",
+        "from_port": 22,
+        "to_port": 22
+      },
+      "peer_ssh": {
+        "security_group_id": "${aws_security_group.clients.id}",
+        "referenced_security_group_id": "${aws_security_group.clients.id}",
+        "ip_protocol": "tcp",
+        "from_port": 22,
+        "to_port": 22
+      },
+      "nfs_efs": {
+        "security_group_id": "${aws_security_group.efs.id}",
+        "referenced_security_group_id": "${aws_security_group.clients.id}",
+        "ip_protocol": "tcp",
+        "from_port": 2049,
+        "to_port": 2049
+      },
+      "nfs_nfs": {
+        "security_group_id": "${aws_security_group.nfs.id}",
+        "referenced_security_group_id": "${aws_security_group.clients.id}",
+        "ip_protocol": "tcp",
+        "from_port": 2049,
+        "to_port": 2049
+      }
+    },
+    "aws_vpc_security_group_egress_rule": {
+      "out_clients": {
+        "security_group_id": "${aws_security_group.clients.id}",
+        "cidr_ipv4": "0.0.0.0/0",
+        "ip_protocol": "-1"
+      },
+      "out_nfs": {
+        "security_group_id": "${aws_security_group.nfs.id}",
+        "cidr_ipv4": "0.0.0.0/0",
+        "ip_protocol": "-1"
+      }
+    },
+    "aws_key_pair": {
+      "operator": {
+        "key_name_prefix": "${var.name}-",
+        "public_key": "${var.ssh_public_key}"
+      }
+    },
+    "aws_instance": {
+      "client": {
+        "count": 2,
+        "subnet_id": "${aws_subnet.lab[count.index].id}",
+        "vpc_security_group_ids": [
+          "${aws_security_group.clients.id}"
+        ],
+        "user_data": "${file(\"${path.module}/client.sh\")}",
+        "tags": {
+          "Name": "${var.name}-client-${count.index}"
+        },
+        "ami": "${var.ami_id}",
+        "instance_type": "${var.instance_type}",
+        "associate_public_ip_address": true,
+        "key_name": "${aws_key_pair.operator.key_name}",
+        "metadata_options": {
+          "http_tokens": "required",
+          "http_endpoint": "enabled"
+        },
+        "root_block_device": {
+          "encrypted": true,
+          "volume_type": "gp3",
+          "volume_size": 16,
+          "delete_on_termination": true
+        },
+        "depends_on": [
+          "aws_route_table_association.lab",
+          "aws_vpc_security_group_egress_rule.out_clients",
+          "aws_vpc_security_group_ingress_rule.ssh_clients"
+        ]
+      },
+      "nfs": {
+        "subnet_id": "${aws_subnet.lab[0].id}",
+        "vpc_security_group_ids": [
+          "${aws_security_group.nfs.id}"
+        ],
+        "user_data": "${file(\"${path.module}/nfs-server.sh\")}",
+        "tags": {
+          "Name": "${var.name}-nfs"
+        },
+        "ami": "${var.ami_id}",
+        "instance_type": "${var.instance_type}",
+        "associate_public_ip_address": true,
+        "key_name": "${aws_key_pair.operator.key_name}",
+        "metadata_options": {
+          "http_tokens": "required",
+          "http_endpoint": "enabled"
+        },
+        "root_block_device": {
+          "encrypted": true,
+          "volume_type": "gp3",
+          "volume_size": 16,
+          "delete_on_termination": true
+        },
+        "depends_on": [
+          "aws_route_table_association.lab",
+          "aws_vpc_security_group_egress_rule.out_nfs",
+          "aws_vpc_security_group_ingress_rule.ssh_nfs"
+        ]
+      }
+    },
+    "aws_efs_file_system": {
+      "lab": {
+        "encrypted": true,
+        "performance_mode": "generalPurpose",
+        "throughput_mode": "elastic",
+        "tags": {
+          "Name": "${var.name}"
+        }
+      }
+    },
+    "aws_efs_mount_target": {
+      "lab": {
+        "count": 2,
+        "file_system_id": "${aws_efs_file_system.lab.id}",
+        "subnet_id": "${aws_subnet.lab[count.index].id}",
+        "security_groups": [
+          "${aws_security_group.efs.id}"
+        ]
+      }
+    }
+  },
+  "output": {
+    "client_public_ips": {
+      "value": "${aws_instance.client[*].public_ip}"
+    },
+    "client_private_ips": {
+      "value": "${aws_instance.client[*].private_ip}"
+    },
+    "nfs_public_ip": {
+      "value": "${aws_instance.nfs.public_ip}"
+    },
+    "nfs_private_ip": {
+      "value": "${aws_instance.nfs.private_ip}"
+    },
+    "efs_id": {
+      "value": "${aws_efs_file_system.lab.id}"
+    },
+    "efs_mount_target_ips": {
+      "value": "${aws_efs_mount_target.lab[*].ip_address}"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../../src/Backup.php';require __DIR__.'/../../src/Integrity.php';
+use GrugletDB\{LocalStore,Aes256Gcm,BackupRepository,Integrity};use function GrugletDB\{openSql,openDatabase};
+function ck($b,$s){if(!$b)throw new RuntimeException($s);echo "PASS $s\n";}
+foreach([false,true] as $encrypted){$root=$argv[1].'/'.(int)$encrypted;$key=$encrypted?new Aes256Gcm(random_bytes(32)):null;$store=fn($p)=>new LocalStore($root.'/'.$p,encryption:$key);$src=$store('source');$db=openSql($src,'lsm-o1',0);$kv=openDatabase('lsm-o1',$src,0);
+$db->execute('CREATE TABLE p(id INTEGER PRIMARY KEY)');$db->execute('CREATE TABLE c(id INTEGER PRIMARY KEY,pid INT REFERENCES p(id) ON UPDATE CASCADE ON DELETE SET NULL)');$db->execute('CREATE INDEX ix ON c(pid)');$db->execute('INSERT INTO p VALUES(1),(2)');$db->execute('INSERT INTO c VALUES(1,1),(2,2)');$src->createCheckpoint('before');$repo=new BackupRepository($store('archive'));$repo->capture($kv);
+$db->execute('ALTER TABLE c ADD COLUMN n INT DEFAULT 9');$db->execute('UPDATE p SET id=3 WHERE id=1');$repo->capture($kv,true);$rest=$store('restored');$repo->restore($rest);$d=openSql($rest,'lsm-o1');ck($d->query('SELECT * FROM c ORDER BY id')->rows===[[1,3,9],[2,2,9]],'ALTER and CASCADE restored');$d->execute('DELETE FROM p WHERE id=3');ck($d->query('SELECT * FROM c ORDER BY id')->rows===[[1,null,9],[2,2,9]],'restored SET NULL semantics');ck($d->query('SELECT id FROM c WHERE pid IN (SELECT id FROM p)')->rows===[[2]],'subquery restored snapshot');ck(Integrity::check(openDatabase('lsm-o1',$rest,0))['ok'],'restored integrity');}

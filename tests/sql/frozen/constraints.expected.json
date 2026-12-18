@@ -1,0 +1,2043 @@
+{
+ "oracle": "SQLite",
+ "sqlite_version": "3.40.1",
+ "cases_file": "tests/sql/frozen/constraints.cases.json",
+ "note": "Frozen results of the SQLite oracle for the case file; the engine output is checked against them without running SQLite again.",
+ "cases": [
+  {
+   "id": "sqlite-check-1",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t1(x INTEGER CHECK(x<5), y REAL CHECK(y>x))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t1 VALUES(3,4)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM t1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "r",
+         "4010000000000000"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t1 VALUES(6,7)",
+     "sqlite": {
+      "status": "error",
+      "message": "CHECK constraint failed: x<5"
+     }
+    },
+    {
+     "sql": "SELECT * FROM t1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "r",
+         "4010000000000000"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t1 VALUES(4,3)",
+     "sqlite": {
+      "status": "error",
+      "message": "CHECK constraint failed: y>x"
+     }
+    },
+    {
+     "sql": "SELECT * FROM t1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "r",
+         "4010000000000000"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t1 VALUES(NULL,6)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t1 VALUES(2,NULL)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM t1 ORDER BY rowid",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "r",
+         "4010000000000000"
+        ]
+       ],
+       [
+        [
+         "n"
+        ],
+        [
+         "r",
+         "4018000000000000"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t1 WHERE x IS NULL OR x!=3",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "UPDATE t1 SET x=2 WHERE x==3",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM t1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "r",
+         "4010000000000000"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t1 SET x=7 WHERE x==2",
+     "sqlite": {
+      "status": "error",
+      "message": "CHECK constraint failed: x<5"
+     }
+    },
+    {
+     "sql": "UPDATE t1 SET x=5 WHERE x==2",
+     "sqlite": {
+      "status": "error",
+      "message": "CHECK constraint failed: x<5"
+     }
+    },
+    {
+     "sql": "SELECT * FROM t1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "r",
+         "4010000000000000"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "sqlite-upsert1-100-120",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t1(a INTEGER PRIMARY KEY, b TEXT, c DEFAULT 0)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE UNIQUE INDEX t1x1 ON t1(b)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t1(a,b) VALUES(1,2) ON CONFLICT DO NOTHING",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t1(a,b) VALUES(1,99),(99,2) ON CONFLICT DO NOTHING",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "Mg=="
+        ],
+        [
+         "i",
+         "0"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t1(a,b) VALUES(2,3) ON CONFLICT(a) DO NOTHING",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t1(a,b) VALUES(2,99) ON CONFLICT(a) DO NOTHING",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Mw=="
+        ],
+        [
+         "i",
+         "0"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t1(a,b) VALUES(3,4) ON CONFLICT(b) DO NOTHING",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t1(a,b) VALUES(99,4) ON CONFLICT(b) DO NOTHING",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "NA=="
+        ],
+        [
+         "i",
+         "0"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t1(a,b) VALUES(5,6) ON CONFLICT(x) DO NOTHING",
+     "sqlite": {
+      "status": "error",
+      "message": "no such column: x"
+     }
+    },
+    {
+     "sql": "INSERT INTO t1(a,b) VALUES(5,6) ON CONFLICT(c) DO NOTHING",
+     "sqlite": {
+      "status": "error",
+      "message": "ON CONFLICT clause does not match any PRIMARY KEY or UNIQUE constraint"
+     }
+    }
+   ]
+  },
+  {
+   "id": "check-atomic",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY, a INT, b INT, CHECK(a<b))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE INDEX ix ON t(a)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,1,2),(2,2,3)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(3,1,9),(4,5,4)",
+     "sqlite": {
+      "status": "error",
+      "message": "CHECK constraint failed: a<b"
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "3"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET b=2",
+     "sqlite": {
+      "status": "error",
+      "message": "CHECK constraint failed: a<b"
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "3"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "BEGIN",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET b=10 WHERE id=1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SAVEPOINT s",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE t SET a=20 WHERE id=1",
+     "sqlite": {
+      "status": "error",
+      "message": "CHECK constraint failed: a<b"
+     }
+    },
+    {
+     "sql": "SELECT * FROM t WHERE a=1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "10"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "ROLLBACK TO s",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "RELEASE s",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "COMMIT",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "10"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "3"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE TABLE invalid(a CHECK(no_such>1))",
+     "sqlite": {
+      "status": "error",
+      "message": "no such column: no_such"
+     }
+    },
+    {
+     "sql": "CREATE TABLE invalid(a CHECK(a>?))",
+     "sqlite": {
+      "status": "error",
+      "message": "parameters prohibited in CHECK constraints"
+     }
+    }
+   ]
+  },
+  {
+   "id": "upsert-update",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY, v TEXT UNIQUE, n INTEGER CHECK(n>=0))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,'a',2),(2,'b',4)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(3,'a',5) ON CONFLICT(v) DO UPDATE SET n=n+excluded.n",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "i",
+         "7"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Yg=="
+        ],
+        [
+         "i",
+         "4"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,'x',7) ON CONFLICT(id) DO UPDATE SET v=excluded.v,n=excluded.n WHERE n<excluded.n",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "i",
+         "7"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Yg=="
+        ],
+        [
+         "i",
+         "4"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,'y',2) ON CONFLICT(id) DO UPDATE SET n=excluded.n WHERE n<excluded.n",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "i",
+         "7"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Yg=="
+        ],
+        [
+         "i",
+         "4"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,'b',8) ON CONFLICT(id) DO UPDATE SET v=excluded.v",
+     "sqlite": {
+      "status": "error",
+      "message": "UNIQUE constraint failed: t.v"
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "i",
+         "7"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Yg=="
+        ],
+        [
+         "i",
+         "4"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(4,'z',2),(1,'q',1) ON CONFLICT(id) DO UPDATE SET n=-1",
+     "sqlite": {
+      "status": "error",
+      "message": "CHECK constraint failed: n>=0"
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "i",
+         "7"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Yg=="
+        ],
+        [
+         "i",
+         "4"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(5,'x',-1) ON CONFLICT(v) DO NOTHING",
+     "sqlite": {
+      "status": "error",
+      "message": "CHECK constraint failed: n>=0"
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,'b',0) ON CONFLICT DO NOTHING",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "i",
+         "7"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Yg=="
+        ],
+        [
+         "i",
+         "4"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "compound",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY, a TEXT,b INT,c INT)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE UNIQUE INDEX u ON t(a,b)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,'a',1,2),(2,'a',NULL,3)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(3,'a',1,4) ON CONFLICT(b,a) DO UPDATE SET c=excluded.c",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(4,'a',NULL,5) ON CONFLICT(a,b) DO NOTHING",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "4"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "n"
+        ],
+        [
+         "i",
+         "3"
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ],
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "n"
+        ],
+        [
+         "i",
+         "5"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(5,'a',1,6) ON CONFLICT(a) DO NOTHING",
+     "sqlite": {
+      "status": "error",
+      "message": "ON CONFLICT clause does not match any PRIMARY KEY or UNIQUE constraint"
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "4"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "n"
+        ],
+        [
+         "i",
+         "3"
+        ]
+       ],
+       [
+        [
+         "i",
+         "4"
+        ],
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "n"
+        ],
+        [
+         "i",
+         "5"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "fk",
+   "steps": [
+    {
+     "sql": "CREATE TABLE p(id INTEGER PRIMARY KEY, name TEXT)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE TABLE c(id INTEGER PRIMARY KEY, pid TEXT REFERENCES p(id), v INT)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO p VALUES(1,'p'),(2,'q')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "INSERT INTO c VALUES(1,'01',1),(2,NULL,2)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "INSERT INTO c VALUES(3,99,1)",
+     "sqlite": {
+      "status": "error",
+      "message": "FOREIGN KEY constraint failed"
+     }
+    },
+    {
+     "sql": "INSERT INTO c VALUES(3,2,1),(4,99,1)",
+     "sqlite": {
+      "status": "error",
+      "message": "FOREIGN KEY constraint failed"
+     }
+    },
+    {
+     "sql": "SELECT * FROM c ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "MDE="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "n"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "UPDATE c SET pid=99 WHERE id=1",
+     "sqlite": {
+      "status": "error",
+      "message": "FOREIGN KEY constraint failed"
+     }
+    },
+    {
+     "sql": "DELETE FROM p WHERE id=1",
+     "sqlite": {
+      "status": "error",
+      "message": "FOREIGN KEY constraint failed"
+     }
+    },
+    {
+     "sql": "UPDATE p SET id=3 WHERE id=1",
+     "sqlite": {
+      "status": "error",
+      "message": "FOREIGN KEY constraint failed"
+     }
+    },
+    {
+     "sql": "UPDATE p SET name='new' WHERE id=1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO c VALUES(1,2,8) ON CONFLICT(id) DO UPDATE SET pid=excluded.pid,v=excluded.v",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "DELETE FROM p WHERE id=1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM c ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "Mg=="
+        ],
+        [
+         "i",
+         "8"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "n"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM p ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "cQ=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "BEGIN",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM c WHERE id=1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "DELETE FROM p WHERE id=2",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "ROLLBACK",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM p ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "cQ=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "SELECT * FROM c ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "Mg=="
+        ],
+        [
+         "i",
+         "8"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "n"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "fk-self",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY, pid INT, FOREIGN KEY(pid) REFERENCES t(id) ON DELETE NO ACTION)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,2),(2,NULL)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "n"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=2",
+     "sqlite": {
+      "status": "error",
+      "message": "FOREIGN KEY constraint failed"
+     }
+    },
+    {
+     "sql": "DELETE FROM t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "SELECT * FROM t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(1,1)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "UPDATE t SET id=2,pid=2 WHERE id=1",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "i",
+         "2"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DROP TABLE t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "rowid-upsert",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY, v TEXT UNIQUE)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t(v) VALUES('a')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t(v) VALUES('a'),('b') ON CONFLICT(v) DO NOTHING",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t(v) VALUES('a'),('c') ON CONFLICT(v) DO UPDATE SET v=excluded.v",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 2
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "YQ=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Yg=="
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "Yw=="
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "sqlite-fkey1-2.1",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t4(a integer primary key)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE TABLE t5(x references t4)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE TABLE t6(x references t4)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE TABLE t7(x references t4)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE TABLE t8(x references t4)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE TABLE t9(x references t4)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE TABLE t10(x references t4)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DROP TABLE t7",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DROP TABLE t9",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DROP TABLE t5",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DROP TABLE t8",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DROP TABLE t6",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DROP TABLE t10",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DROP TABLE t4",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "autoincrement",
+   "steps": [
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT, v TEXT UNIQUE, n INT CHECK(n>=0))",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(-3,'a',1)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t(v,n) VALUES('a',1) ON CONFLICT(v) DO NOTHING",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t(v,n) VALUES('b',1)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "-3"
+        ],
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "2"
+        ],
+        [
+         "t",
+         "Yg=="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DELETE FROM t WHERE id=2",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t(v,n) VALUES('c',1)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t VALUES(99,'c',1) ON CONFLICT(v) DO NOTHING",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t(v,n) VALUES('d',1)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "-3"
+        ],
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "Yw=="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "100"
+        ],
+        [
+         "t",
+         "ZA=="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "BEGIN",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t(v,n) VALUES('e',1)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "ROLLBACK",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t(v,n) VALUES('f',1)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t(v,n) VALUES('bad',-1)",
+     "sqlite": {
+      "status": "error",
+      "message": "CHECK constraint failed: n>=0"
+     }
+    },
+    {
+     "sql": "INSERT INTO t(v,n) VALUES('g',1)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "UPDATE t SET id=150 WHERE v='g'",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "INSERT INTO t(v,n) VALUES('h',1)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM t ORDER BY id",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "-3"
+        ],
+        [
+         "t",
+         "YQ=="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "3"
+        ],
+        [
+         "t",
+         "Yw=="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "100"
+        ],
+        [
+         "t",
+         "ZA=="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "101"
+        ],
+        [
+         "t",
+         "Zg=="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "150"
+        ],
+        [
+         "t",
+         "Zw=="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ],
+       [
+        [
+         "i",
+         "151"
+        ],
+        [
+         "t",
+         "aA=="
+        ],
+        [
+         "i",
+         "1"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "DROP TABLE t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT, v TEXT)",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 0
+     }
+    },
+    {
+     "sql": "INSERT INTO t(v) VALUES('new')",
+     "sqlite": {
+      "status": "ok",
+      "rows": [],
+      "affected": 1
+     }
+    },
+    {
+     "sql": "SELECT * FROM t",
+     "sqlite": {
+      "status": "ok",
+      "rows": [
+       [
+        [
+         "i",
+         "1"
+        ],
+        [
+         "t",
+         "bmV3"
+        ]
+       ]
+      ],
+      "affected": 0
+     }
+    }
+   ]
+  }
+ ]
+}

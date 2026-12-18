@@ -1,0 +1,59 @@
+name: Storage profile comparison
+# Manual only. Runs the profiles of benchmarks/profiles.py on the checked out revision and on a baseline,
+# alternating them in the same job, because separate runs on a shared runner differ by more than most changes do.
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: 'Commit, tag or branch to compare against'
+        required: true
+        default: 'HEAD~1'
+      profiles:
+        description: 'Profiles of benchmarks/profiles.py, separated by spaces'
+        required: true
+        default: 'o1-packed o1 sqlite'
+      repeat:
+        description: 'Trials'
+        required: true
+        default: '5'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: openssl
+          coverage: none
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Extract the baseline source
+        env:
+          BASELINE: ${{ inputs.baseline }}
+        run: |
+          commit=$(git rev-parse --verify --end-of-options "$BASELINE^{commit}")
+          mkdir -p "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/profile-comparison"
+          git archive "$commit" src | tar -x -C "$RUNNER_TEMP/baseline"
+          printf 'revision %s\nbaseline %s\n' "$(git rev-parse HEAD)" "$commit" > "$RUNNER_TEMP/profile-comparison/revisions.txt"
+          nproc > "$RUNNER_TEMP/profile-comparison/processors.txt"
+      - name: Compare the profiles
+        env:
+          PROFILES: ${{ inputs.profiles }}
+          REPEAT: ${{ inputs.repeat }}
+        run: |
+          read -r -a profiles <<< "$PROFILES"
+          python3 benchmarks/profiles.py --writes 60 --repeat "$REPEAT" --profiles "${profiles[@]}" \
+            --baseline "$RUNNER_TEMP/baseline/src" --output-dir "$RUNNER_TEMP/profile-comparison"
+          cat "$RUNNER_TEMP/profile-comparison/revisions.txt" "$RUNNER_TEMP/profile-comparison/profiles.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: profile-comparison
+          path: ${{ runner.temp }}/profile-comparison

@@ -1,0 +1,40 @@
+name: Storage performance
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'docs/IMPLEMENTATION_CONTRACT.md'
+      - 'docs/SUPPORT_MATRIX.md'
+      - 'tools/check-baseline.py'
+      - 'benchmarks/maintenance.py'
+      - 'benchmarks/storage_regression.py'
+      - 'benchmarks/run.py'
+      - 'benchmarks/worker.php'
+      - 'src/Storage.php'
+      - 'src/Database.php'
+      - '.github/workflows/storage-performance.yml'
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: openssl
+          coverage: none
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Repeated durable storage trials
+        run: python3 benchmarks/maintenance.py --rows 1000 --ops 30 --workers 1 4 --repeat 3 --output-dir "$RUNNER_TEMP/storage-performance"
+      - name: Evaluate matched storage regressions
+        run: python3 benchmarks/storage_regression.py --input "$RUNNER_TEMP/storage-performance/maintenance.json" --output "$RUNNER_TEMP/storage-performance/regression.json"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: storage-performance
+          path: ${{ runner.temp }}/storage-performance

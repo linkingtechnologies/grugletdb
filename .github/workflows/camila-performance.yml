@@ -1,0 +1,56 @@
+name: Camila Framework performance
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'docs/IMPLEMENTATION_CONTRACT.md'
+      - 'docs/SUPPORT_MATRIX.md'
+      - 'tools/check-baseline.py'
+      - 'benchmarks/camila*'
+      - 'src/Sql/Connection.php'
+      - 'tests/adodb/camila_http_bootstrap.php'
+      - '.github/workflows/camila-performance.yml'
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: openssl, pdo_sqlite, sqlite3
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Pinned ADOdb
+        run: |
+          git clone --no-checkout https://github.com/ADOdb/ADOdb.git "$RUNNER_TEMP/adodb"
+          git -C "$RUNNER_TEMP/adodb" checkout --detach 51e7797ab0a1040ecca15c6bd08f7f4927f0af9a
+      - name: Native and ADOdb baseline
+        run: python3 benchmarks/camila.py --adodb "$RUNNER_TEMP/adodb/adodb.inc.php" --rows 1000 10000 --repeat 30 --commit "$GITHUB_SHA" --report "$RUNNER_TEMP/camila-performance.json"
+      - name: Pinned Camila Framework HTTP dependencies
+        run: |
+          mkdir -p "$RUNNER_TEMP/camila-api" "$RUNNER_TEMP/camila-psr"
+          base=https://raw.githubusercontent.com/linkingtechnologies/camila-php-framework/4be43f46febaf4c606c0ea452e0f0923329a481a/camila
+          curl -fsSL --retry 3 "$base/api.include.php" -o "$RUNNER_TEMP/camila-api/api.include.php"
+          curl -fsSL --retry 3 "$base/api_adodb.inc.php" -o "$RUNNER_TEMP/camila-api/api_adodb.inc.php"
+          test "$(git hash-object "$RUNNER_TEMP/camila-api/api.include.php")" = df3250eaae632f6bf5d0cafeafb00d889fa50852
+          test "$(git hash-object "$RUNNER_TEMP/camila-api/api_adodb.inc.php")" = 568cbcf9ad5203bde2da5220857e61cbad0fde8c
+          composer --working-dir="$RUNNER_TEMP/camila-psr" require psr/http-message:2.0 psr/http-factory:1.1.0 psr/http-server-handler:1.0.2 psr/http-server-middleware:1.0.2 nyholm/psr7:1.8.2 nyholm/psr7-server:1.1.0 --no-interaction --prefer-dist --no-plugins --no-scripts
+      - name: HTTP and concurrent baseline
+        run: python3 benchmarks/camila_http.py --adodb "$RUNNER_TEMP/adodb/adodb.inc.php" --camila "$RUNNER_TEMP/camila-api" --autoload "$RUNNER_TEMP/camila-psr/vendor/autoload.php" --rows 1000 10000 --clients 1 4 16 --repeat 10 --commit "$GITHUB_SHA" --report "$RUNNER_TEMP/camila-http-performance.json"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: camila-http-performance
+          path: ${{ runner.temp }}/camila-http-performance.json
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: camila-performance
+          path: ${{ runner.temp }}/camila-performance.json

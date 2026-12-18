@@ -1,0 +1,9 @@
+# Contributing to GrugletDB
+
+This is an experimental engine. Use synthetic data, isolate databases, and do not submit keys, credentials, production data or secret-bearing logs. Bug reports should include PHP version, backend/profile, minimal reproduction, expected/observed behavior and relevant test output. Follow SECURITY.md for sensitive issues; no security response SLA is promised.
+
+Preserve original sources and notices when recovering algorithms. Record exact origin, revision, path, license, adaptation and validation in CODE_PROVENANCE.md. Never merge code with unverified LGPL-3.0 compatibility; GPL-only code cannot be included. Label design references separately. New original contributions are LGPL-3.0-only. Add deterministic positive and negative tests; do not modify historical test evidence in place. Persistence/protocol changes require an ADR, compatibility and corruption tests. Prefer changes that keep the shared storage format independent of language. No production guarantee until qualification gates are independently reviewed.
+
+## Shared data and authentication material
+
+Use synthetic records in fixtures, examples, reports, benchmarks and issue reproductions. Do not share real personal contact details, production records, passwords, API keys, OAuth tokens, session cookies, client secrets or private keys. Use unmistakably nonfunctional placeholders; deterministic cryptographic test vectors are permitted only when explicitly public test material and never deployed. Review logs and artifacts before sharing; do not dump environment variables or authorization headers. Preserve legally required donor attribution and license notices. If a live credential was exposed, revoke or rotate it and assess historical copies separately; removing it from the current tree is insufficient.

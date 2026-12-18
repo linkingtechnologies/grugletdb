@@ -1,0 +1,28 @@
+# sql_features.py --rows 2000 (PHP 8.3.31 static, WSL2 Debian 12; SQLite 3.40.1 via Python; median of 3 runs, ms)
+# PHP interpretation costs 25-500x SQLite's C code on small statements; the point is the absence of quadratic cases.
+2000 items, memory store; setup 905 ms vs 53 ms (SQLite), peak 24 MB
+statement                     GrugletDB ms  SQLite ms    ratio  rows
+text PK point x500                   311.2       9.84       32  1:0
+composite PK point x500              309.2       9.40       33  1:0
+composite PK prefix x200             199.9       5.78       35  1:0
+group by + CASE                       40.2       1.27       32  20:0
+count distinct                        22.7       0.55       42  1:0
+join 3 tables                        560.4       2.01      279  50:0
+IN (SELECT)                           37.8       0.37      103  1:0
+correlated scalar                    288.5       0.63      460  1:0
+correlated EXISTS                    410.0       1.52      271  1:0
+derived table                         23.7       1.00       24  20:0
+CTE + join                            69.4       0.61      114  1:0
+recursive CTE 20000                  929.7       8.28      112  1:0
+UNION                                 36.1       1.00       36  174:0
+INTERSECT/EXCEPT                      34.5       2.69       13  1172:0
+ORDER BY LIMIT                        18.4       0.28       66  20:0
+strftime group                         7.2       0.27       27  12:0
+LIKE prefix                           26.7       0.19      144  1:0
+NOCASE compare                        22.2       0.13      168  1:0
+group_concat                          22.0       0.84       26  20:0
+CREATE TABLE AS                      114.9       0.66      173  0:950
+INSERT SELECT                         44.0       0.40      110  0:400
+UPDATE IN (SELECT)                   230.6       0.72      319  0:400
+DELETE IN (SELECT)                    18.7       0.15      125  0:40
+ALTER ADD/RENAME/DROP                  0.6       1.47        0  0:0

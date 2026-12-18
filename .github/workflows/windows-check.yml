@@ -1,0 +1,77 @@
+name: Windows check
+# Windows belongs to the intended first Beta without any power-loss guarantee (docs/SUPPORT_MATRIX.md): a green run
+# qualifies no durability. tools/test-windows.py runs every test and states which ones, or which parts, Windows cannot
+# run.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.4', '8.5']
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: openssl, sqlite3, pdo_sqlite
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Composer package and public API
+        run: |
+          set -eu
+          composer validate --strict
+          composer install --no-interaction --prefer-dist
+          php tests/package/composer.php
+          rm -rf vendor composer.lock
+      - name: Fetch pinned ADOdb and Camila Framework test dependencies
+        run: |
+          set -eu
+          T="$(cygpath -m "$RUNNER_TEMP")"
+          mkdir -p "$T/deps" "$T/camila-api" "$T/camila-adodb" "$T/camila-psr"
+          composer --working-dir="$T/deps" require adodb/adodb-php:5.22.12 --no-interaction --prefer-dist --no-plugins --no-scripts
+          base=https://raw.githubusercontent.com/linkingtechnologies/camila-php-framework/4be43f46febaf4c606c0ea452e0f0923329a481a/camila
+          curl --fail --silent --show-error --location --retry 3 "$base/api.include.php" -o "$T/camila-api/api.include.php"
+          curl --fail --silent --show-error --location --retry 3 "$base/api_adodb.inc.php" -o "$T/camila-api/api_adodb.inc.php"
+          test "$(git hash-object --no-filters "$T/camila-api/api.include.php")" = df3250eaae632f6bf5d0cafeafb00d889fa50852
+          test "$(git hash-object --no-filters "$T/camila-api/api_adodb.inc.php")" = 568cbcf9ad5203bde2da5220857e61cbad0fde8c
+          git -C "$T/camila-adodb" init -q
+          git -C "$T/camila-adodb" config core.autocrlf false
+          git -C "$T/camila-adodb" fetch --depth=1 https://github.com/ADOdb/ADOdb.git 51e7797ab0a1040ecca15c6bd08f7f4927f0af9a
+          git -C "$T/camila-adodb" checkout --detach FETCH_HEAD
+          test "$(git -C "$T/camila-adodb" rev-parse HEAD)" = 51e7797ab0a1040ecca15c6bd08f7f4927f0af9a
+          composer --working-dir="$T/camila-psr" require psr/http-message:2.0 psr/http-factory:1.1.0 psr/http-server-handler:1.0.2 psr/http-server-middleware:1.0.2 nyholm/psr7:1.8.2 nyholm/psr7-server:1.1.0 --no-interaction --prefer-dist --no-plugins --no-scripts
+      - name: Every test that Windows can run
+        run: |
+          T="$(cygpath -m "$RUNNER_TEMP")"
+          python tools/test-windows.py \
+            --adodb "$T/deps/vendor/adodb/adodb-php/adodb.inc.php" \
+            --camila "$T/camila-api" \
+            --camila-adodb "$T/camila-adodb/adodb.inc.php" \
+            --autoload "$T/camila-psr/vendor/autoload.php"
+      - name: Disk full on a volume of its own
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $disk = Join-Path $env:RUNNER_TEMP 'small.vhdx'
+          $script = Join-Path $env:RUNNER_TEMP 'small.txt'
+          Set-Content $script "create vdisk file=`"$disk`" maximum=64 type=fixed", 'attach vdisk', 'create partition primary', 'format fs=ntfs quick', 'assign letter=R'
+          diskpart /s $script
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path 'R:\')) { throw 'The small volume was not created' }
+          python tests/storage/disk_full.py R:\
+          if ($LASTEXITCODE -ne 0) { throw 'Disk full test failed' }

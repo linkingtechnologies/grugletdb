@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LGPL-3.0-only
+"""EXPERIMENTAL S3 backend: Python and PHP on one bucket prefix (storage mode v9), against a loopback endpoint.
+
+The endpoint is experimental/tests/mock_s3.py, which verifies every SigV4 signature independently with botocore
+(`pip install botocore`). Checks, plain, encrypted and encrypted with framed range packs:
+  * PHP creates a prefix; Python reads it, writes to it, and PHP reads everything back; the reverse;
+  * 2 PHP + 2 Python processes commit concurrently to one prefix (HEAD arbitrated by If-Match); no commit is lost;
+  * SQL: a table created by PHP is extended by Python and read by PHP (and the reverse);
+  * writer and reader registrations are all released afterwards; a checkpoint pinned by Python is seen by PHP;
+  * a wrong encryption mode, an older (v8) prefix, a missing HEAD and a tampered object are refused;
+  * the server saw no bad signature.
+
+Usage: s3_cross.py [--php PATH] [--php-arg=ARG]... [--commits N]
+"""
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / 'python'))
+sys.path.insert(0, str(ROOT / 'experimental' / 'tests'))
+from grugletdb.storage import writer  # noqa: E402
+from grugletdb.storage.encryption import Aes256Gcm  # noqa: E402
+from grugletdb.storage.s3 import S3HttpTransport, S3Signer, S3Store, open_s3_database  # noqa: E402
+
+BUCKET = 'test-bucket'
+
+
+def transport(endpoint):
+    return S3HttpTransport(S3Signer('TESTACCESS', 'test-secret-not-a-real-key', None if os.environ.get('GRUGLETDB_S3_NO_TOKEN') else 'test-session', 'us-east-1'),
+                           endpoint, BUCKET, 10, True)
+
+
+def fail(msg):
+    raise SystemExit('FAIL ' + msg)
+
+
+def snapshot(db):
+    return {k.hex(): hashlib.md5(v).hexdigest() for k, v in db.items()}
+
+
+class Php:
+    def __init__(self, cmd, endpoint):
+        self.cmd, self.env = cmd, dict(os.environ, GRUGLETDB_M7_ENDPOINT=endpoint)
+
+    def run(self, *args, check=True):
+        r = subprocess.run([*self.cmd, str(HERE / 's3_php.php'), *map(str, args)], env=self.env, capture_output=True,
+                           text=True, timeout=300)
+        if check and r.returncode:
+            raise RuntimeError('s3_php %s failed: %s%s' % (args[:2], r.stdout[-500:], r.stderr[-1500:]))
+        return r
+
+    def out(self, *args):
+        return self.run(*args).stdout.strip().splitlines()[-1]
+
+    def popen(self, *args):
+        return subprocess.Popen([*self.cmd, str(HERE / 's3_php.php'), *map(str, args)], env=self.env,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+
+def py_worker(endpoint, prefix, key, worker, n, framed):
+    db = open_s3_database(transport(endpoint), prefix, Aes256Gcm.from_key_file(key) if key != '-' else None,
+                          range_packs=framed == '1')
+    for i in range(n):
+        t = db.begin()
+        t.put(b'w%s:%d' % (worker.encode(), i), b'1')
+        t.commit()
+
+
+def main():
+    if len(sys.argv) > 1 and sys.argv[1] == '--py-worker':
+        return py_worker(*sys.argv[2:6], int(sys.argv[6]), sys.argv[7])
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--php', default='php')
+    ap.add_argument('--php-arg', action='append', default=[])
+    ap.add_argument('--commits', type=int, default=12)
+    ap.add_argument('--moto', action='store_true', help='use moto instead of the botocore-verifying mock')
+    ap.add_argument('--port', type=int, help='use the S3 server already listening on this loopback port (implies --moto)')
+    args = ap.parse_args()
+    if args.moto or args.port:
+        sys.path.insert(0, str(HERE))
+        from moto_shim import make_server
+        server = make_server(BUCKET, args.port)
+    else:
+        from mock_s3 import Server
+        server = Server()
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+    endpoint = 'http://127.0.0.1:%d' % server.server_port
+    php = Php([args.php, *args.php_arg], endpoint)
+    tmp = tempfile.mkdtemp(prefix='gdbs3')
+    try:
+        key = os.path.join(tmp, 'key')
+        Path(key).write_bytes(os.urandom(32))
+        os.chmod(key, 0o600)
+        for mode, keyarg, framed in (('plain', '-', False), ('encrypted', key, False), ('framed', key, True)):
+            enc = None if keyarg == '-' else Aes256Gcm.from_key_file(key)
+            php.env['GRUGLETDB_S3_FRAMED'] = '1' if framed else ''
+            opts = {'range_packs': framed}
+            http = transport(endpoint)
+            # PHP first
+            p1 = mode + '/php-first'
+            php.run('init', p1, keyarg)
+            db = open_s3_database(http, p1, enc, **opts)
+            if snapshot(db) != json.loads(php.out('verify', p1, keyarg)):
+                fail(mode + ': Python reads other data than PHP')
+            for i in range(args.commits):
+                t = db.begin()
+                t.put(b'py:%d' % i, b'v' * (i * 40))
+                t.commit()
+            db.compact()
+            php.run('add', p1, keyarg, 'p', 3)
+            if snapshot(open_s3_database(http, p1, enc, **opts)) != json.loads(php.out('verify', p1, keyarg)):
+                fail(mode + ': PHP reads other data than Python after extension')
+            # Python first
+            p2 = mode + '/py-first'
+            db = open_s3_database(http, p2, enc, create=True, **opts)
+            for i in range(args.commits):
+                t = db.begin()
+                t.put(b'k%03d' % i, b'x' * 100)
+                t.commit()
+            if snapshot(db) != json.loads(php.out('verify', p2, keyarg)):
+                fail(mode + ': PHP reads other data than Python in a Python-created prefix')
+            php.run('add', p2, keyarg, 'p', 3)
+            if snapshot(open_s3_database(http, p2, enc, **opts)) != json.loads(php.out('verify', p2, keyarg)):
+                fail(mode + ': Python and PHP disagree after PHP extended a Python prefix')
+            print('ok %s: PHP-created and Python-created prefixes read, extended and compacted by both' % mode)
+
+            # concurrency: 2 PHP + 2 Python
+            p3 = mode + '/race'
+            php.run('init', p3, keyarg)
+            procs = [php.popen('add', p3, keyarg, 'php%d' % i, args.commits) for i in range(2)]
+            procs += [subprocess.Popen([sys.executable, __file__, '--py-worker', endpoint, p3, keyarg, 'py%d' % i,
+                                        str(args.commits), '1' if framed else '0'], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                      for i in range(2)]
+            for p in procs:
+                out, err = p.communicate(timeout=300)
+                if p.returncode:
+                    fail('%s: worker failed: %s%s' % (mode, out[-300:], err[-1500:]))
+            seen = json.loads(php.out('verify', p3, keyarg))
+            want = {('w%s%d:%d' % (n, i, j)).encode().hex() for n in ('php', 'py') for i in range(2) for j in range(args.commits)}
+            if not want <= set(seen) or snapshot(open_s3_database(http, p3, enc, **opts)) != seen:
+                fail('%s: a concurrent commit was lost (%d of %d)' % (mode, len(want & set(seen)), len(want)))
+            ctl = json.loads(php.out('control', p3, keyarg))
+            if ctl['writers'] or ctl['readers'] or ctl['owner'] is not None:
+                fail('%s: registrations left behind: %s' % (mode, ctl))
+            print('ok %s: 2 PHP + 2 Python writers, %d commits, none lost, no registration left' % (mode, 4 * args.commits))
+
+            # checkpoint pinned by Python is seen (and removed) by PHP
+            store = S3Store(http, p3, enc, range_packs=framed)
+            pinned = store.pin('cp1')
+            if json.loads(php.out('control', p3, keyarg))['pins']['cp:cp1']['manifest_id'] != pinned:
+                fail(mode + ': PHP does not see the Python checkpoint')
+            ctl = store.control()
+            store.unpin('cp1', pinned, ctl['revision'])
+
+            # a transaction pins its snapshot while it reads; a GC barrier keeps Python out
+            db3 = open_s3_database(http, p3, enc, **opts)
+            t = db3.begin()
+            if len(json.loads(php.out('control', p3, keyarg))['readers']) != 1:
+                fail(mode + ': open transaction is not pinned')
+            t.rollback()
+            if json.loads(php.out('control', p3, keyarg))['readers']:
+                fail(mode + ': reader pin not released')
+            if mode == 'plain':
+                gc_token = os.urandom(16).hex()
+                gc_epoch = php.out('barrier', p3, keyarg, gc_token)
+                try:
+                    db3.begin()
+                    fail('Python entered under a GC barrier')
+                except writer.Conflict:
+                    pass
+                php.run('barrier-release', p3, keyarg, gc_epoch, gc_token)
+                t = db3.begin()
+                t.put(b'after-barrier', b'1')
+                t.commit()
+                if b'after-barrier'.hex() not in json.loads(php.out('verify', p3, keyarg)):
+                    fail('commit after the barrier is not visible to PHP')
+            print('ok %s: reader pins, checkpoint and GC barrier interplay' % mode)
+
+            # SQL
+            from grugletdb.sql.connection import Connection
+            p4 = mode + '/sql'
+            php.run('sql-init', p4, keyarg)
+            cx = Connection(open_s3_database(http, p4, enc, **opts))
+            cx.execute(b'INSERT INTO t VALUES(?,?)', [2, b'from-python'])
+            php.run('sql-add', p4, keyarg, 3)
+            rows = json.loads(php.out('sql-verify', p4, keyarg))
+            if rows != [[1, 'from-php'], [2, 'from-python'], [3, 'php-3']]:
+                fail('%s: SQL rows %s' % (mode, rows))
+            if [list(r) for r in Connection(open_s3_database(http, p4, enc, **opts)).query(b'SELECT id FROM t ORDER BY id').rows] != [[1], [2], [3]]:
+                fail(mode + ': Python SQL read differs')
+            print('ok %s: SQL table shared between PHP and Python' % mode)
+
+        # refusals
+        for label, prefix, enc_arg in (('plain prefix opened encrypted', 'plain/php-first', Aes256Gcm.from_key_file(key)),
+                                       ('encrypted prefix opened plain', 'encrypted/php-first', None),
+                                       ('framed prefix opened classic', 'framed/php-first', Aes256Gcm.from_key_file(key))):
+            try:
+                S3Store(transport(endpoint), prefix, enc_arg)
+                fail(label + ' accepted')
+            except writer.StorageError:
+                pass
+        if not php.run('open', 'plain/php-first', key, check=False).returncode:
+            fail('PHP accepted an encrypted open of a plain prefix')
+        marker = '/%s/older/STORAGE_MODE' % BUCKET
+        server.objects[marker] = (b'GrugletDB-s3-v8\nplain-sha256\nclassic\n', '"x"')
+        try:
+            S3Store(transport(endpoint), 'older')
+            fail('v8 prefix accepted')
+        except writer.StorageError:
+            pass
+        del server.objects['/%s/plain/py-first/HEAD' % BUCKET]
+        try:
+            S3Store(transport(endpoint), 'plain/py-first')
+            fail('missing HEAD accepted')
+        except writer.StorageError as e:
+            if 'Control HEAD read failed' not in str(e):
+                fail('missing HEAD gave: ' + str(e))
+        for mode in ('plain', 'encrypted'):
+            enc = None if mode == 'plain' else Aes256Gcm.from_key_file(key)
+            head = S3Store(transport(endpoint), mode + '/php-first', enc).head()
+            k = '/%s/%s/php-first/objects/%s' % (BUCKET, mode, head)
+            data, tag = server.objects[k]
+            server.objects[k] = (data[:-1] + bytes([data[-1] ^ 1]), tag)
+            try:
+                db = open_s3_database(transport(endpoint), mode + '/php-first', enc)
+                db.items()
+                fail(mode + ': tampered object accepted')
+            except writer.StorageError:
+                pass
+        for k, (data, tag) in server.objects.items():
+            if k.startswith('/%s/encrypted/' % BUCKET) and b'from-python' in data:
+                fail('plaintext in an encrypted prefix: ' + k)
+        if server.stats['bad_signatures']:
+            fail('the endpoint rejected %d signatures' % server.stats['bad_signatures'])
+        print('ok refusals: wrong mode, v8 prefix, missing HEAD, tampered object; no plaintext leaked')
+        print('PASS s3 cross: Python and PHP share an S3 prefix (SigV4 verified by botocore); ' + json.dumps(server.stats))
+    finally:
+        server.shutdown()
+        server.server_close()
+        import shutil
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == '__main__':
+    main()
