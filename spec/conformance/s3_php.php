@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // PHP side of s3_cross.py (S3Store, storage mode v9). Endpoint in GRUGLETDB_M7_ENDPOINT; GRUGLETDB_S3_FRAMED=1 selects framed range packs.
 // Usage: s3_php.php <action> <prefix> <keyfile|-> [args]
-//   init | add <worker> <n> | verify | sql-init | sql-add | sql-verify | open | head | control | pin <name> | unpin <name> | barrier <token> | barrier-release <epoch> <token> | gc (orphan + full GC cycle)
+//   init | add <worker> <n> | verify | sql-init | sql-add | sql-verify | open | head | control | pin <name> | unpin <name> | barrier <token> | barrier-release <epoch> <token> | gc (orphan + full GC cycle) | gc-plan <epoch> <token> <inventory-json> | gc-begin <epoch> <token> <planfile>
 require __DIR__ . '/../../src/Sql.php';
 require __DIR__ . '/../../experimental/src/S3Store.php';
 require __DIR__ . '/../../experimental/src/RemoteGarbageCollector.php';
@@ -45,6 +45,11 @@ if ($action === 'gc') {
     foreach ($p['candidates'] as $cand) $s->sweepGcTarget($e, $token, $p['digest'], $cand['id']);
     $s->finishGcIntent($e, $token, $p['digest']);
     echo json_encode(['deleted' => count($p['candidates']), 'generation' => $s->control()['object_generation']]), "\n";
+} elseif ($action === 'gc-plan') {
+    echo json_encode(GC::plan($db, json_decode($argv[6], true), (int) $argv[4], $argv[5])), "\n";
+} elseif ($action === 'gc-begin') {
+    $p = json_decode(file_get_contents($argv[6]), true);
+    echo json_encode($s->beginGcIntent($p, (int) $argv[4], $argv[5], $p['digest'])), "\n";
 } elseif ($action === 'init') {
     $t = $db->begin(); $t->put('init', '1'); $t->commit();
 } elseif ($action === 'add') {

@@ -210,6 +210,72 @@ def main():
             seen = json.loads(php.out('verify', p5, keyarg))
             if snapshot(open_s3_database(http, p5, enc, **opts)) != seen or b'post-reopened'.hex() not in seen or b'post-open across GC'.hex() not in seen:
                 fail(mode + ': Python commits after PHP GC are not shared')
+            # Python-side GC: same plan as PHP, PHP accepts a Python plan, Python sweeps and finishes
+            gcs = S3Store(http, p5, enc, range_packs=framed)
+            for rnd, who in ((3, 'php-begins'), (4, 'python-all')):
+                with gcs.writer():
+                    orphan = gcs.put(b'py-orphan-%d-%s' % (rnd, mode.encode()))
+                token = os.urandom(16).hex()
+                epoch = gcs.acquire_gc_barrier(token)
+                inv = [orphan, gcs.head()]
+                plan = gcs.gc_plan(inv, epoch, token)
+                if json.loads(php.out('gc-plan', p5, keyarg, epoch, token, json.dumps(inv))) != plan:
+                    fail('%s: Python and PHP GC plans differ' % mode)
+                if [c['id'] for c in plan['candidates']] != [orphan]:
+                    fail(mode + ': unexpected GC candidates')
+                if who == 'php-begins':
+                    planfile = os.path.join(tmp, 'plan.json')
+                    Path(planfile).write_text(json.dumps(plan))
+                    php.run('gc-begin', p5, keyarg, epoch, token, planfile)
+                else:
+                    gcs.begin_gc_intent(plan, epoch, token, plan['digest'])
+                if gcs.control()['object_generation'] != rnd:
+                    fail('%s: object generation after round %d' % (mode, rnd))
+                if gcs.sweep_gc_target(epoch, token, plan['digest'], orphan) != 'deleted':
+                    fail(mode + ': orphan not deleted')
+                if gcs.sweep_gc_target(epoch, token, plan['digest'], orphan) != 'already_absent':
+                    fail(mode + ': second sweep was not a no-op')
+                gcs.finish_gc_intent(epoch, token, plan['digest'])
+                ctl = gcs.control()
+                if ctl['gc_intent'] is not None or ctl['gc_barrier'] is not None or ctl['owner'] is not None:
+                    fail('%s: GC not closed: %s' % (mode, ctl))
+                t = db5.begin()
+                t.put(b'round-%d' % rnd, b'c' * 64)
+                t.commit()
+                if snapshot(open_s3_database(http, p5, enc, **opts)) != json.loads(php.out('verify', p5, keyarg)):
+                    fail(mode + ': stores differ after Python GC')
+            print('ok %s: Python GC plan equals PHP plan; PHP-begun and Python-run cycles (generation 4)' % mode)
+            with gcs.writer():
+                orphan = gcs.put(b'refusals-' + mode.encode())
+            lease = gcs.protect()
+            try:
+                gcs.acquire_gc_barrier(os.urandom(16).hex())
+                fail(mode + ': GC barrier granted with a reader registered')
+            except writer.Conflict:
+                pass
+            lease.release()
+            token = os.urandom(16).hex()
+            epoch = gcs.acquire_gc_barrier(token)
+            try:
+                gcs.gc_plan([orphan], epoch, os.urandom(16).hex())
+                fail(mode + ': plan accepted with a foreign token')
+            except writer.Conflict:
+                pass
+            plan = gcs.gc_plan([orphan], epoch, token)
+            bad = dict(plan, inventory=[gcs.head()])
+            try:
+                gcs.begin_gc_intent(bad, epoch, token, plan['digest'])
+                fail(mode + ': altered plan accepted')
+            except writer.Conflict:
+                pass
+            try:
+                gcs.sweep_gc_target(epoch, token, plan['digest'], orphan)
+                fail(mode + ': sweep without intent accepted')
+            except writer.Conflict:
+                pass
+            gcs.release_gc_barrier(epoch, token)
+            print('ok %s: GC refusals (reader registered, foreign token, altered plan, sweep without intent)' % mode)
+
             store5 = S3Store(http, p5, enc, range_packs=framed)
             store5.unpin('keep', pin5, store5.control()['revision'])
             print('ok %s: Python commits, PHP GC (generation 2), Python commits and compacts again' % mode)

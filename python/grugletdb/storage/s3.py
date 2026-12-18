@@ -8,7 +8,7 @@ control document (grugletdb-control-v6); objects use generation-aware physical I
 (admission), uploads with If-None-Match: *, validates and publishes with a conditional PUT of the control document, and
 pins its snapshot while a transaction reads. Optional AES-256-GCM encryption and the framed range-pack layout.
 
-Not ported (PHP-side): the group queue (Python commits directly), garbage collection, lifecycle recovery, portable
+Not ported (PHP-side): the group queue (Python commits directly), lifecycle recovery, portable
 backup, credential refresh. Older protocol versions (v1-v8) are refused: the STORAGE_MODE marker does not match.
 """
 import contextlib
@@ -81,7 +81,7 @@ class S3Signer:
 
 
 class S3HttpTransport:
-    """GET and PUT only (as the PHP transport used by normal writers)."""
+    """GET and PUT for normal operation; DELETE only through conditional_object_delete (garbage collection)."""
 
     def __init__(self, signer, endpoint, bucket, timeout=10.0, allow_loopback_http=False):
         u = urllib.parse.urlsplit(endpoint)
@@ -92,10 +92,19 @@ class S3HttpTransport:
             raise ValueError('S3 requires HTTPS')
         self.signer, self.bucket, self.timeout, self.scheme = signer, bucket, timeout, u.scheme
         self.host = u.netloc
-        self.metrics = {'GET': 0, 'PUT': 0, 'sent_bytes': 0, 'received_bytes': 0}
+        self.metrics = {'GET': 0, 'PUT': 0, 'DELETE': 0, 'sent_bytes': 0, 'received_bytes': 0}
+
+    def gc_scope(self):
+        return hashlib.sha256((self.scheme + '://' + self.host + '/' + self.bucket).encode()).hexdigest()
+
+    def conditional_object_delete(self, key, etag):
+        if not re.fullmatch(r'[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*/objects/[0-9a-f]{64}', key):
+            raise StorageError('Invalid GC object key')
+        S3Response(200, b'', {'etag': etag}).etag()
+        return self.request('DELETE', key, {'if-match': etag})
 
     def request(self, method, key, headers=None, body=b''):
-        if method not in ('GET', 'PUT'):
+        if method not in ('GET', 'PUT', 'DELETE'):
             raise ValueError('Unsupported method')
         path = '/' + self.bucket + '/' + '/'.join(urllib.parse.quote(p, safe='') for p in key.split('/'))
         headers = {k.lower(): v for k, v in (headers or {}).items()}
@@ -291,6 +300,7 @@ def _queue_key(k):
 
 
 MAX_PENDING, MAX_RECEIPTS, MAX_QUEUE_BYTES, MAX_READERS, MAX_GC_TARGETS = 64, 128, 2097152, 64, 128
+MAX_GC_INVENTORY = 10000
 FRAME, OVERHEAD, MAX_PACK = 16384, 32, 1048576
 ADMISSION_WAIT = 5.0
 CLEANUP_WAIT, CLEANUP_ATTEMPTS = 5.0, 200
@@ -325,8 +335,8 @@ class S3Store:
     """S3 protocol v9 (GrugletDB-s3-v9, grugletdb-control-v6), interchangeable with PHP's S3Store on one prefix.
 
     Python commits directly (writer admission, then a compare-and-swap of the control document); it does not
-    join the PHP group queue, enforce no queue, and does not run garbage collection, lifecycle recovery or
-    portable backup: those stay PHP-side. A store object serves one thread."""
+    join the PHP group queue and does not run lifecycle recovery or portable backup (PHP-side). It can run the explicit
+    garbage-collection cycle (gc_plan, acquire_gc_barrier, begin_gc_intent, sweep_gc_target, finish_gc_intent). A store object serves one thread."""
 
     def __init__(self, http, prefix, encryption=None, create=False, range_packs=False, adaptive_polling=True):
         if not re.fullmatch(r'[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*', prefix):
@@ -476,8 +486,8 @@ class S3Store:
             raise StorageError('Control HEAD read failed: HTTP %d' % r.status)
         return decode_control(self._open('s3-head:' + self.prefix, r.body)), r.etag()
 
-    def _write_control(self, control, etag):
-        if control['gc_barrier'] is not None:
+    def _write_control(self, control, etag, barrier_operation=False):
+        if control['gc_barrier'] is not None and not barrier_operation:
             raise Conflict('GC barrier held')
         control = dict(control, revision=secrets.token_hex(16))
         encoded = encode_bytes(control)
@@ -754,7 +764,191 @@ class S3Store:
         pass
 
     def collect(self, mark):
-        raise StorageError('S3 garbage collection is PHP-side (experimental/bin/s3-gc.php)')
+        raise StorageError('Automatic collection is not available on S3; use the explicit GC cycle (gc_plan, acquire_gc_barrier, ...)')
+
+    # -- garbage collection (same cycle and plan format as PHP's RemoteGarbageCollector)
+    @staticmethod
+    def _assert_owner(c, epoch, token):
+        _check_token(token)
+        if epoch < c['epoch']:
+            raise Conflict('Writer fenced out')
+        if epoch > c['epoch']:
+            raise StorageError('Stored epoch lower than claimed epoch')
+        if c['owner'] != token:
+            raise Conflict('Writer token revoked')
+
+    def gc_scope(self):
+        if not isinstance(self.http, S3HttpTransport):
+            raise StorageError('GC requires dedicated HTTP transport')
+        return hashlib.sha256(encode_bytes([self.http.gc_scope(), self.prefix, self.identity_domain(), self.framed,
+                                            'v9'])).hexdigest()
+
+    def acquire_gc_barrier(self, token):
+        """Admission and barrier acquisition serialize on HEAD; performs no deletion."""
+        _check_token(token)
+        c, etag = self._read_control()
+        if (c['owner'] is not None or c['writers'] or c['readers'] or c['queue'] or c['receipts']
+                or c['gc_intent'] is not None):
+            raise Conflict('GC barrier requires drained writers, readers, queue and receipts')
+        if c['epoch'] >= 2 ** 63 - 1:
+            raise StorageError('Fence epoch exhausted')
+        c['epoch'] += 1
+        c['owner'] = c['gc_barrier'] = token
+        if not self._write_control(c, etag, True):
+            raise Conflict('GC barrier acquisition raced')
+        return c['epoch']
+
+    def release_gc_barrier(self, epoch, token):
+        c, etag = self._read_control()
+        self._assert_owner(c, epoch, token)
+        if c['gc_barrier'] != token:
+            raise Conflict('Not a GC barrier')
+        if c['gc_intent'] is not None:
+            raise Conflict('GC intent unresolved')
+        c['gc_barrier'] = c['owner'] = None
+        if not self._write_control(c, etag, True):
+            raise Conflict('GC barrier release raced')
+
+    def recoverable_gc_control(self, epoch, token, revision=None):
+        self.gc_scope()
+        c = self.control()
+        self._assert_owner(c, epoch, token)
+        if c['gc_barrier'] != token or (revision is not None and revision != c['revision']):
+            raise Conflict('GC barrier changed')
+        return c
+
+    def _checked_object(self, oid, raw):
+        data = self._decode_object(oid, raw)
+        if not hmac.compare_digest(oid, self._physical_id(data, object_generation(oid))):
+            raise StorageError('Object identity mismatch')
+        return data
+
+    def gc_candidate(self, oid):
+        """Candidate inventory is advisory; the authoritative GET validates identity and ETag."""
+        self.gc_scope()
+        check_id(oid)
+        r = self.http.request('GET', self._key('objects/' + oid))
+        if r.status != 200:
+            raise StorageError('GC candidate missing or unreadable; refresh inventory')
+        self._checked_object(oid, r.body)
+        return {'id': oid, 'etag': r.etag(), 'bytes': len(r.body)}
+
+    def gc_plan(self, inventory, epoch, token):
+        """The whole confirmed history stays live; the plan only names unreferenced objects of the inventory."""
+        self.gc_scope()
+        if not isinstance(inventory, list) or len(inventory) > MAX_GC_INVENTORY:
+            raise StorageError('GC inventory must be a bounded list of object IDs')
+        unique = set()
+        for oid in inventory:
+            if not isinstance(oid, str):
+                raise StorageError('Invalid inventory ID')
+            check_id(oid)
+            if oid in unique:
+                raise StorageError('Duplicate inventory ID')
+            unique.add(oid)
+        inventory = sorted(inventory)
+        c = self.recoverable_gc_control(epoch, token)
+        if c['gc_intent'] is not None:
+            raise Conflict('GC intent already active')
+        live, manifests = set(), set()
+        h = c['head']
+        while h is not None:
+            if h in manifests:
+                raise StorageError('Manifest cycle')
+            manifests.add(h)
+            live.add(h)
+            parent, objects = self._objects_of(h, True)
+            for oid in objects:
+                if oid not in live:
+                    self.get(oid, True)
+                live.add(oid)
+            h = parent
+        for pin in c['pins'].values():
+            if pin['manifest_id'] not in manifests:
+                raise StorageError('Checkpoint outside confirmed history')
+        candidates = [self.gc_candidate(oid) for oid in inventory if oid not in live]
+        self.recoverable_gc_control(epoch, token, c['revision'])
+        plan = {'format': 'grugletdb-generation-gc-plan-v1', 'scope': self.gc_scope(), 'revision': c['revision'],
+                'epoch': epoch, 'head': c['head'], 'manifests': len(manifests), 'live_objects': len(live),
+                'checkpoints': len(c['pins']), 'inventory': inventory, 'candidates': candidates,
+                'candidate_bytes': sum(x['bytes'] for x in candidates), 'deletion_authorized': False}
+        plan['digest'] = hashlib.sha256(encode_bytes(plan)).hexdigest()
+        return plan
+
+    def begin_gc_intent(self, plan, epoch, token, digest):
+        """Recompute the mark phase; advance the object generation and install the intent atomically."""
+        c = self.recoverable_gc_control(epoch, token)
+        if c['gc_intent'] is not None:
+            raise Conflict('GC intent already active')
+        if not isinstance(plan.get('inventory'), list) or plan.get('digest') != digest:
+            raise StorageError('GC approval mismatch')
+        fresh = self.gc_plan(plan['inventory'], epoch, token)
+        if fresh != plan or not hmac.compare_digest(fresh['digest'], digest):
+            raise Conflict('GC plan changed')
+        if not fresh['candidates']:
+            raise StorageError('No GC candidates')
+        c, etag = self._read_control()
+        self._assert_owner(c, epoch, token)
+        if c['gc_barrier'] != token or c['revision'] != fresh['revision'] or c['gc_intent'] is not None:
+            raise Conflict('GC intent raced')
+        targets = {}
+        for a in fresh['candidates']:
+            if object_generation(a['id']) > '%016x' % c['object_generation']:
+                raise StorageError('Future generation candidate')
+            targets[a['id']] = a['etag']
+        if len(targets) > MAX_GC_TARGETS:
+            raise StorageError('Active GC intent capacity exceeded')
+        if c['object_generation'] >= 2 ** 63 - 1:
+            raise StorageError('Object generation exhausted')
+        c['object_generation'] += 1
+        c['gc_intent'] = {'digest': digest, 'targets': targets, 'epoch': epoch, 'token': token}
+        c['gc_barrier'] = c['owner'] = None
+        if not self._write_control(c, etag, True):
+            raise Conflict('GC intent raced')
+        return {'digest': digest, 'targets': len(targets), 'barrier_retained': False,
+                'object_generation': c['object_generation']}
+
+    def _intent(self, epoch, token, digest):
+        c = self.control()
+        i = c['gc_intent'] or {}
+        if i.get('epoch') != epoch or i.get('token') != token:
+            raise Conflict('Online GC identity mismatch')
+        if i.get('digest') != digest:
+            raise Conflict('GC intent mismatch')
+        return c
+
+    def sweep_gc_target(self, epoch, token, digest, oid):
+        """Single-target deletion. GET absence is the only success after an ambiguous DELETE."""
+        check_id(oid)
+        c = self._intent(epoch, token, digest)
+        tag = c['gc_intent']['targets'].get(oid)
+        if tag is None:
+            raise StorageError('Object not in GC intent')
+        key = self._key('objects/' + oid)
+        r = self.http.request('GET', key)
+        if r.status == 404:
+            return 'already_absent'
+        if r.status != 200 or r.etag() != tag:
+            raise StorageError('GC target changed; stop')
+        self._checked_object(oid, r.body)
+        self._intent(epoch, token, digest)
+        r = self.http.conditional_object_delete(key, tag)
+        if r.status != 204 or r.body != b'' or self.http.request('GET', key).status != 404:
+            raise StorageError('GC DELETE unconfirmed; keep intent, explicitly reconcile')
+        self._cache.pop(oid, None)
+        return 'deleted'
+
+    def finish_gc_intent(self, epoch, token, digest):
+        c = self._intent(epoch, token, digest)
+        for oid in c['gc_intent']['targets']:
+            if self.http.request('GET', self._key('objects/' + oid)).status != 404:
+                raise Conflict('GC target not confirmed absent')
+        latest, etag = self._read_control()
+        if latest['gc_intent'] != c['gc_intent'] or latest['object_generation'] != c['object_generation']:
+            raise Conflict('GC intent changed')
+        latest['gc_intent'] = None
+        if not self._write_control(latest, etag, True):
+            raise Conflict('GC completion raced')
 
 
 def open_s3_database(http, prefix, encryption=None, create=False, block_size=16384, pack_target=262144, clock=None,
