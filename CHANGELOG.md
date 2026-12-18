@@ -2,7 +2,7 @@
 
 - **Added (Python):** opt-in automatic tiered compaction, `open_database(..., compact_threshold=32)` (off by default, so Python manifests stay unchanged unless asked; threshold must be >= 8). It runs after a write commit with PHP's `CompactionPolicy` (`select`/`selectAdaptive`, ported and cross-checked on random run lists by `spec/conformance/compaction_cross.py`, which also has PHP `Integrity::check` accept the compacted store); errors only set `maintenance_error`. `tools/bench.py --compact N` enables it.
 
-- **Performance (Python):** an LRU cache of block and pack bytes (16 MiB, `BinaryLsm(cache_bytes=...)`), a cache of the last 8 snapshot states, a faster `decode_block` and an early stop of range reads. On 20,000 rows indexed point reads went from 17/s to about 540/s and reads by primary key from 510/s to 850/s. Formats are unchanged.
+- **Performance (Python):** an LRU cache of block and pack bytes (16 MiB, `BinaryLsm(cache_bytes=...)`), a cache of the last 8 snapshot states, a cache of decoded blocks (128) and of decoded Bloom filters, a faster `decode_block` and an early stop of range reads. On 20,000 rows indexed point reads went from 17/s to about 540/s and reads by primary key from 510/s to 850/s. Formats are unchanged.
 
 - **Added (Python):** `grugletdb.sql.integrity.check`, a port of `Integrity::check` (cross-checked against PHP, with injected faults, by `spec/conformance/integrity_cross.py`); portable backup verification now uses it. The Python S3 `get` refuses objects scheduled for online GC, like PHP. New `experimental/examples/s3.py`. New `BinaryLsm.verify_state` (physical check of runs, blocks, Bloom filters and packs, as PHP `verifyState`).
 

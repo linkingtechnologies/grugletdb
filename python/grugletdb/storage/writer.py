@@ -588,6 +588,7 @@ class BinaryLsm:
             raise ValueError('block/cache size')
         self.store, self.block_size, self.pack_target = store, block_size, pack_target
         self.cache_bytes, self._cache, self._cached = cache_bytes, collections.OrderedDict(), 0
+        self._decoded_cache, self._blooms = collections.OrderedDict(), {}
 
     def name(self):
         return 'lsm-binary'
@@ -694,6 +695,29 @@ class BinaryLsm:
                 self._cached -= len(cache.popitem(last=False)[1])
         return raw
 
+    def _decoded(self, ref):
+        """Decoded records of a block; blocks are immutable and digest-checked, so the decoded form can be reused."""
+        key = (ref['id'], ref.get('offset'), ref.get('sha256'))
+        cache = self._decoded_cache
+        records = cache.get(key)
+        if records is None:
+            records = list(reader.decode_block(self.block_bytes(ref)))
+            cache[key] = records
+            if len(cache) > 128:
+                cache.popitem(last=False)
+        else:
+            cache.move_to_end(key)
+        return records
+
+    def _bloom_bits(self, text):
+        bits = self._blooms.get(text)
+        if bits is None:
+            bits = base64.b64decode(text, validate=True)
+            if len(self._blooms) >= 4096:
+                self._blooms.clear()
+            self._blooms[text] = bits
+        return bits
+
     def block_bytes(self, ref):
         raw = self._object(ref['id'])
         if 'offset' in ref:
@@ -712,7 +736,7 @@ class BinaryLsm:
         for r in state['runs']:
             if hexkey < r['min'] or hexkey > r['max']:
                 continue
-            if not bloom_has(base64.b64decode(r['bloom'], validate=True), key):
+            if not bloom_has(self._bloom_bits(r['bloom']), key):
                 continue
             bs = r['blocks']
             lo, hi = 0, len(bs) - 1
@@ -725,7 +749,7 @@ class BinaryLsm:
             b = bs[lo]
             if hexkey < b['min'] or hexkey > b['max']:
                 continue
-            for k, v in reader.decode_block(self.block_bytes(b)):
+            for k, v in self._decoded(b):
                 if k == key:
                     return v
                 if k > key:
@@ -733,12 +757,14 @@ class BinaryLsm:
         return None
 
     def _run(self, r, lo, hi):
-        if (lo is not None and r['max'] < lo.hex()) or (hi is not None and r['min'] >= hi.hex()):
+        lox = None if lo is None else lo.hex()
+        hix = None if hi is None else hi.hex()
+        if (lox is not None and r['max'] < lox) or (hix is not None and r['min'] >= hix):
             return
         for b in r['blocks']:
-            if (lo is not None and b['max'] < lo.hex()) or (hi is not None and b['min'] >= hi.hex()):
+            if (lox is not None and b['max'] < lox) or (hix is not None and b['min'] >= hix):
                 continue
-            for k, v in reader.decode_block(self.block_bytes(b)):
+            for k, v in self._decoded(b):
                 if hi is not None and k >= hi:
                     break
                 if lo is None or k >= lo:
