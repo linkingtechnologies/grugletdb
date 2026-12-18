@@ -11,6 +11,7 @@ Not ported: S3, group commit queue, tiered compaction policy, the SQL layer.
 Keys and values are bytes; None as a value is a deletion.
 """
 import base64
+import collections
 import contextlib
 import hashlib
 import heapq
@@ -582,10 +583,11 @@ def record(k, v):
 
 
 class BinaryLsm:
-    def __init__(self, store, block_size=16384, pack_target=0):
+    def __init__(self, store, block_size=16384, pack_target=0, cache_bytes=16777216):
         if block_size < 256 or pack_target < 0 or pack_target > 1048576 or (pack_target and pack_target < block_size):
             raise ValueError('block/cache size')
         self.store, self.block_size, self.pack_target = store, block_size, pack_target
+        self.cache_bytes, self._cache, self._cached = cache_bytes, collections.OrderedDict(), 0
 
     def name(self):
         return 'lsm-binary'
@@ -676,8 +678,24 @@ class BinaryLsm:
         return self.attach(state, self.prepare(writes)) if writes else state
 
     # -- reading
+    def _object(self, oid):
+        """Immutable content-addressed bytes of a block or pack, kept in a small LRU so a pack is not re-read and
+        re-verified for every block it holds."""
+        cache = self._cache
+        raw = cache.get(oid)
+        if raw is not None:
+            cache.move_to_end(oid)
+            return raw
+        raw = self.store.get(oid)
+        if self.cache_bytes and len(raw) <= self.cache_bytes // 4:
+            cache[oid] = raw
+            self._cached += len(raw)
+            while self._cached > self.cache_bytes:
+                self._cached -= len(cache.popitem(last=False)[1])
+        return raw
+
     def block_bytes(self, ref):
-        raw = self.store.get(ref['id'])
+        raw = self._object(ref['id'])
         if 'offset' in ref:
             if ref.get('pack_size') is not None and ref['pack_size'] != len(raw):
                 raise StorageError('pack size mismatch')
@@ -721,7 +739,9 @@ class BinaryLsm:
             if (lo is not None and b['max'] < lo.hex()) or (hi is not None and b['min'] >= hi.hex()):
                 continue
             for k, v in reader.decode_block(self.block_bytes(b)):
-                if (lo is None or k >= lo) and (hi is None or k < hi):
+                if hi is not None and k >= hi:
+                    break
+                if lo is None or k >= lo:
                     yield k, v
 
     def merge_range(self, state, lo, hi, keep_tombstones=False):
@@ -784,7 +804,11 @@ class BinaryLsm:
                         pack_id = b['id']
                         pack_raw = self.store.get(pack_id)
                         pack_end = 4
-                    raw = self.block_bytes(b)
+                    if pack_raw[:4] != b'GDP1' or (b.get('pack_size') is not None and b['pack_size'] != len(pack_raw)):
+                        raise StorageError('pack magic')
+                    raw = pack_raw[b['offset']:b['offset'] + b['length']]
+                    if len(raw) != b['length'] or object_id(raw) != b['sha256']:
+                        raise StorageError('packed block digest mismatch')
                     if b['offset'] != pack_end:
                         raise StorageError('Packed block coverage mismatch')
                     pack_end += b['length']
@@ -852,6 +876,7 @@ class Database:
         self.collect_every, self.retain = collect_every, retain
         self.group_commit = group_commit
         self.maintenance_error = None
+        self._states = {}
 
     # -- manifest
     def read_manifest(self, oid):
@@ -879,7 +904,16 @@ class Database:
         return m
 
     def state(self, head):
-        return self.engine.empty() if head is None else self.read_manifest(head)['state']
+        """State of a snapshot. Manifests are immutable, so the last few are kept; callers must not mutate them."""
+        if head is None:
+            return self.engine.empty()
+        state = self._states.get(head)
+        if state is None:
+            state = self.read_manifest(head)['state']
+            if len(self._states) >= 8:
+                self._states.pop(next(iter(self._states)))
+            self._states[head] = state
+        return state
 
     def pack(self, state):
         refs = []

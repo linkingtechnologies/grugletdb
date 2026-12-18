@@ -72,7 +72,7 @@ def check(db, sql=True, snapshot=None, lease=True):
         if head is not None:
             m = json.loads(db.store.get(head))
             _require(m.get('format') == 4 and 'parent' in m, 'Manifest format')
-        state = db.state(head)
+        state = db.read_manifest(head)['state'] if head is not None else db.engine.empty()
         engine = db.engine
         physical = engine.verify_state(state)
         tables, indexes, names, expected, actual, guards = {}, {}, {}, {}, {}, {}
