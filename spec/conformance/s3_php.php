@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // PHP side of s3_cross.py (S3Store, storage mode v9). Endpoint in GRUGLETDB_M7_ENDPOINT; GRUGLETDB_S3_FRAMED=1 selects framed range packs.
 // Usage: s3_php.php <action> <prefix> <keyfile|-> [args]
-//   init | add <worker> <n> | verify | sql-init | sql-add | sql-verify | open | head | control | pin <name> | unpin <name> | barrier <token> | barrier-release <epoch> <token> | gc (orphan + full GC cycle) | gc-plan <epoch> <token> <inventory-json> | gc-begin <epoch> <token> <planfile>
+//   init | add <worker> <n> | verify | sql-init | sql-add | sql-verify | open | head | control | pin <name> | unpin <name> | barrier <token> | barrier-release <epoch> <token> | gc (orphan + full GC cycle) | lifecycle-status|inventory|tx <id>|plan|prometheus|apply <planfile>|reconcile <planfile> | gc-plan <epoch> <token> <inventory-json> | gc-begin <epoch> <token> <planfile>
 require __DIR__ . '/../../src/Sql.php';
 require __DIR__ . '/../../experimental/src/S3Store.php';
 require __DIR__ . '/../../experimental/src/RemoteGarbageCollector.php';
@@ -21,6 +21,26 @@ if ($action === 'pin') { echo $s->pin($argv[4]), "\n"; exit; }
 if ($action === 'unpin') { $c = $s->control(); $s->unpin($argv[4], $c['pins']['cp:' . $argv[4]]['manifest_id'], $c['revision']); echo "ok\n"; exit; }
 if ($action === 'barrier') { echo $s->acquireGcBarrier($argv[4]), "\n"; exit; }
 if ($action === 'barrier-release') { $s->releaseGcBarrier((int) $argv[4], $argv[5]); echo "ok\n"; exit; }
+if (str_starts_with($action, 'lifecycle-')) {
+    switch ($action) {
+        case 'lifecycle-status': $out = $s->lifecycleStatus(); break;
+        case 'lifecycle-inventory': $out = $s->lifecycleInventory(); break;
+        case 'lifecycle-tx': $out = $s->lifecycleTransactionStatus($argv[4]); break;
+        case 'lifecycle-plan': $out = $s->lifecycleRecoveryPlan(); break;
+        case 'lifecycle-prometheus': echo $s->lifecyclePrometheus(); exit;
+        case 'lifecycle-apply':
+            $p = json_decode(file_get_contents($argv[4]), true);
+            $out = $s->applyLifecycleRecovery($p, $p['digest'], true);
+            break;
+        case 'lifecycle-reconcile':
+            $p = json_decode(file_get_contents($argv[4]), true);
+            $out = $s->reconcileLifecycleRecovery($p, $p['digest']);
+            break;
+        default: throw new RuntimeException('unknown action');
+    }
+    echo json_encode($out), "\n";
+    exit;
+}
 if ($action === 'open') { echo "ok\n"; exit; }
 if ($action === 'head') { echo $s->head(), "\n"; exit; }
 if (str_starts_with($action, 'sql')) {

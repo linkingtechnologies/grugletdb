@@ -8,7 +8,7 @@ control document (grugletdb-control-v6); objects use generation-aware physical I
 (admission), uploads with If-None-Match: *, validates and publishes with a conditional PUT of the control document, and
 pins its snapshot while a transaction reads. Optional AES-256-GCM encryption and the framed range-pack layout.
 
-Not ported (PHP-side): the group queue (Python commits directly), lifecycle recovery, portable
+Not ported (PHP-side): the group queue (Python commits directly), portable
 backup, credential refresh. Older protocol versions (v1-v8) are refused: the STORAGE_MODE marker does not match.
 """
 import contextlib
@@ -335,7 +335,7 @@ class S3Store:
     """S3 protocol v9 (GrugletDB-s3-v9, grugletdb-control-v6), interchangeable with PHP's S3Store on one prefix.
 
     Python commits directly (writer admission, then a compare-and-swap of the control document); it does not
-    join the PHP group queue and does not run lifecycle recovery or portable backup (PHP-side). It can run the explicit
+    join the PHP group queue and does not run portable backup (PHP-side). It runs lifecycle recovery (lifecycle_* methods) and the explicit
     garbage-collection cycle (gc_plan, acquire_gc_barrier, begin_gc_intent, sweep_gc_target, finish_gc_intent). A store object serves one thread."""
 
     def __init__(self, http, prefix, encryption=None, create=False, range_packs=False, adaptive_polling=True):
@@ -765,6 +765,178 @@ class S3Store:
 
     def collect(self, mark):
         raise StorageError('Automatic collection is not available on S3; use the explicit GC cycle (gc_plan, acquire_gc_barrier, ...)')
+
+    # -- lifecycle recovery (administrative; same reports and plan format as PHP)
+    def _require_lifecycle(self):
+        if self._wtoken is not None:
+            raise Conflict('Lifecycle recovery cannot run inside a writer scope')
+
+    @staticmethod
+    def _lifecycle_summary(c):
+        blockers = [k for k in ('writers', 'readers', 'queue', 'receipts') if c[k]]
+        blockers += [name for name, key in (('owner', 'owner'), ('gc_barrier', 'gc_barrier'), ('gc_intent', 'gc_intent'))
+                     if c[key] is not None]
+        return {'format': c['format'], 'revision': c['revision'], 'epoch': c['epoch'],
+                'object_generation': c['object_generation'], 'writers': len(c['writers']),
+                'readers': len(c['readers']), 'pending': len(c['queue']), 'receipts': len(c['receipts']),
+                'receipt_ok': sum(1 for r in c['receipts'].values() if r['status'] == 'ok'),
+                'receipt_conflict': sum(1 for r in c['receipts'].values() if r['status'] == 'conflict'),
+                'owner_held': c['owner'] is not None, 'barrier_held': c['gc_barrier'] is not None,
+                'intent_active': c['gc_intent'] is not None, 'maintenance_blockers': blockers,
+                'barrier_ready_at_observation': not blockers, 'client_death_verified': False}
+
+    def lifecycle_status(self):
+        self._require_lifecycle()
+        return self._lifecycle_summary(self.control())
+
+    def lifecycle_inventory(self):
+        self._require_lifecycle()
+        c = self.control()
+        return {'revision': c['revision'], 'pending': c['queue'], 'receipts': c['receipts']}
+
+    def lifecycle_transaction_status(self, txid, limit=10000):
+        """Bounded read-only outcome observation; a receipt or history match is never an instruction to retry."""
+        self._require_lifecycle()
+        _check_token(txid)
+        if not isinstance(limit, int) or limit < 1 or limit > 100000:
+            raise StorageError('History scan limit must be 1..100000')
+        c = self.control()
+        k = 't:' + txid
+        receipt = c['receipts'].get(k)
+        n, status, reason = 0, 'unknown', 'not_in_available_history'
+        if k in c['queue']:
+            status, reason = 'pending', 'durable_queue'
+        elif receipt is not None:
+            status = 'committed' if receipt['status'] == 'ok' else 'conflict'
+            reason = 'terminal_receipt'
+        else:
+            h, seen = c['head'], set()
+            try:
+                while h is not None and n < limit:
+                    if h in seen:
+                        raise StorageError('History cycle')
+                    seen.add(h)
+                    m = json.loads(self.get(h, True))
+                    n += 1
+                    if (not isinstance(m, dict) or m.get('format') != 4 or m.get('engine') != 'lsm-binary'
+                            or 'parent' not in m or not isinstance(m.get('state'), dict)):
+                        raise StorageError('Invalid manifest history')
+                    parent = m['parent']
+                    if parent is not None:
+                        if not isinstance(parent, str):
+                            raise StorageError('Invalid parent')
+                        check_id(parent)
+                    if 'history_truncated' in m and (m['history_truncated'] is not True or parent is not None):
+                        raise StorageError('Invalid history boundary')
+                    tx, txs = m.get('tx'), m.get('txs', [])
+                    if tx is not None:
+                        if not isinstance(tx, str):
+                            raise StorageError('Invalid transaction ID')
+                        _check_token(tx)
+                    if not isinstance(txs, list):
+                        raise StorageError('Invalid batch IDs')
+                    for t in txs:
+                        if not isinstance(t, str):
+                            raise StorageError('Invalid batch ID')
+                        _check_token(t)
+                    if tx == txid or txid in txs:
+                        status, reason = 'committed', 'retained_history_match'
+                        break
+                    h = parent
+                if status == 'unknown' and h is not None:
+                    reason = 'scan_limit'
+            except StorageError:
+                status, reason = 'unknown', 'history_unavailable'
+        if self.control()['revision'] != c['revision']:
+            status, reason, receipt = 'changed_during_observation', 'control_changed', None
+        return {'status': status, 'reason': reason, 'receipt': receipt, 'revision': c['revision'],
+                'manifests_examined': n, 'retry_authorized': False}
+
+    def lifecycle_prometheus(self):
+        s = self.lifecycle_status()
+        out = []
+        for k in ('writers', 'readers', 'pending', 'receipts', 'receipt_ok', 'receipt_conflict', 'owner_held',
+                  'barrier_held', 'intent_active', 'barrier_ready_at_observation'):
+            name = 'grugletdb_remote_' + k
+            out += ['# TYPE ' + name + ' gauge', '%s %d' % (name, int(s[k]))]
+        return '\n'.join(out) + '\n'
+
+    @staticmethod
+    def _lifecycle_after(c):
+        if c['gc_barrier'] is not None or c['gc_intent'] is not None:
+            raise Conflict('Resolve GC barrier/intent with its own protocol first')
+        if not c['writers'] and not c['readers'] and c['owner'] is None:
+            raise Conflict('No registrations or owner to recover')
+        if c['epoch'] >= 2 ** 63 - 1:
+            raise StorageError('Fence epoch exhausted')
+        c = dict(c, epoch=c['epoch'] + 1, owner=None, writers={}, readers={})
+        return c  # durable pending requests and receipts are preserved
+
+    @staticmethod
+    def _lifecycle_digest(c, omit_revision=False):
+        if omit_revision:
+            c = {k: v for k, v in c.items() if k != 'revision'}
+        return hashlib.sha256(encode_bytes(c)).hexdigest()
+
+    def _lifecycle_plan_for(self, c):
+        nxt = self._lifecycle_after(c)
+        p = {'format': 'grugletdb-lifecycle-recovery-v1', 'scope': self.gc_scope(), 'revision': c['revision'],
+             'before': self._lifecycle_digest(c), 'after_without_revision': self._lifecycle_digest(nxt, True),
+             'remove_writers': len(c['writers']), 'remove_readers': len(c['readers']),
+             'clear_owner': c['owner'] is not None, 'preserve_pending': len(c['queue']),
+             'preserve_receipts': len(c['receipts']), 'external_exclusion_required': True,
+             'deletion_authorized': False}
+        p['digest'] = hashlib.sha256(encode_bytes(p)).hexdigest()
+        return p
+
+    def lifecycle_recovery_plan(self):
+        self._require_lifecycle()
+        return self._lifecycle_plan_for(self.control())
+
+    def _check_lifecycle_plan(self, plan, digest):
+        check_id(digest)
+        body = {k: v for k, v in plan.items() if k != 'digest'}
+        if (plan.get('digest') != digest or not hmac.compare_digest(digest, hashlib.sha256(encode_bytes(body)).hexdigest())
+                or body.get('format') != 'grugletdb-lifecycle-recovery-v1' or body.get('scope') != self.gc_scope()):
+            raise StorageError('Recovery plan digest or scope mismatch')
+        for k in ('before', 'after_without_revision'):
+            if not isinstance(body.get(k), str):
+                raise StorageError('Invalid recovery plan')
+            check_id(body[k])
+        if not isinstance(body.get('revision'), str):
+            raise StorageError('Invalid recovery revision')
+        _check_token(body['revision'])
+
+    def apply_lifecycle_recovery(self, plan, digest, externally_quiesced):
+        """One CAS, no retry. All clients and in-flight requests must be excluded externally throughout."""
+        self._require_lifecycle()
+        if not externally_quiesced:
+            raise StorageError('External client and in-flight request exclusion required')
+        self._check_lifecycle_plan(plan, digest)
+        c, etag = self._read_control()
+        if plan != self._lifecycle_plan_for(c):
+            raise Conflict('Recovery plan stale; inspect and obtain fresh approval')
+        nxt = self._lifecycle_after(c)
+        if not self._write_control(nxt, etag):
+            raise Conflict('Recovery CAS raced; no automatic retry')
+        return {'status': 'applied', 'epoch': nxt['epoch'], 'removed_writers': len(c['writers']),
+                'removed_readers': len(c['readers']), 'owner_cleared': c['owner'] is not None,
+                'pending_preserved': len(c['queue']), 'receipts_preserved': len(c['receipts']),
+                'deletion_authorized': False, 'retry_authorized': False}
+
+    def reconcile_lifecycle_recovery(self, plan, digest):
+        """Read-only observation; never claims which actor performed a matching change."""
+        self._require_lifecycle()
+        self._check_lifecycle_plan(plan, digest)
+        c = self.control()
+        if self._lifecycle_digest(c) == plan['before']:
+            status = 'original_state_observed'
+        elif self._lifecycle_digest(c, True) == plan['after_without_revision']:
+            status = 'expected_state_observed'
+        else:
+            status = 'different_state_observed'
+        return {'status': status, 'current': self._lifecycle_summary(c), 'retry_authorized': False,
+                'deletion_authorized': False}
 
     # -- garbage collection (same cycle and plan format as PHP's RemoteGarbageCollector)
     @staticmethod

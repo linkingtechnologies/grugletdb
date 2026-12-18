@@ -276,6 +276,54 @@ def main():
             gcs.release_gc_barrier(epoch, token)
             print('ok %s: GC refusals (reader registered, foreign token, altered plan, sweep without intent)' % mode)
 
+            # lifecycle recovery after a client "died" holding a reader pin: reports and plan equal PHP's, either runtime applies
+            from grugletdb.storage.canonical_json import encode_bytes as canon
+            p6 = mode + '/lifecycle'
+            php.run('init', p6, keyarg)
+            lcs = S3Store(http, p6, enc, range_packs=framed)
+            head = json.loads(lcs.get(lcs.head()))
+            known = head.get('tx') or (head.get('txs') or [None])[0]
+            for rnd, applier in (('python-applies', 'py'), ('php-applies', 'php')):
+                leaked = lcs.protect()  # never released: the client is gone
+                same = lambda name, mine, *a: canon(mine) == canon(json.loads(php.out(name, p6, keyarg, *a))) or fail(
+                    '%s %s: %s differs between PHP and Python' % (mode, rnd, name))
+                same('lifecycle-status', lcs.lifecycle_status())
+                same('lifecycle-inventory', lcs.lifecycle_inventory())
+                same('lifecycle-tx', lcs.lifecycle_transaction_status('0' * 32), '0' * 32)
+                if known:
+                    same('lifecycle-tx', lcs.lifecycle_transaction_status(known), known)
+                    if lcs.lifecycle_transaction_status(known)['status'] != 'committed':
+                        fail(mode + ': committed transaction not found in history')
+                if php.run('lifecycle-prometheus', p6, keyarg).stdout != lcs.lifecycle_prometheus():
+                    fail(mode + ': Prometheus text differs')
+                plan = lcs.lifecycle_recovery_plan()
+                same('lifecycle-plan', plan)
+                if lcs.lifecycle_status()['barrier_ready_at_observation']:
+                    fail(mode + ': leaked reader not reported as blocker')
+                planfile = os.path.join(tmp, 'lplan.json')
+                Path(planfile).write_text(json.dumps(plan))
+                if applier == 'py':
+                    try:
+                        lcs.apply_lifecycle_recovery(plan, plan['digest'], False)
+                        fail(mode + ': recovery applied without external quiescence')
+                    except writer.StorageError:
+                        pass
+                    res = lcs.apply_lifecycle_recovery(plan, plan['digest'], True)
+                    seen = json.loads(php.out('lifecycle-reconcile', p6, keyarg, planfile))
+                else:
+                    res = json.loads(php.out('lifecycle-apply', p6, keyarg, planfile))
+                    seen = lcs.reconcile_lifecycle_recovery(plan, plan['digest'])
+                if res['status'] != 'applied' or res['removed_readers'] != 1 or seen['status'] != 'expected_state_observed':
+                    fail('%s %s: recovery outcome %s / %s' % (mode, rnd, res, seen['status']))
+                if not lcs.lifecycle_status()['barrier_ready_at_observation']:
+                    fail(mode + ': store not clean after recovery')
+                try:
+                    lcs.apply_lifecycle_recovery(plan, plan['digest'], True)
+                    fail(mode + ': stale recovery plan accepted')
+                except writer.Conflict:
+                    pass
+            print('ok %s: lifecycle reports and recovery plan equal PHP; each runtime applies the other\'s plan' % mode)
+
             store5 = S3Store(http, p5, enc, range_packs=framed)
             store5.unpin('keep', pin5, store5.control()['revision'])
             print('ok %s: Python commits, PHP GC (generation 2), Python commits and compacts again' % mode)
