@@ -6,15 +6,15 @@ An archive is a plain or encrypted local store holding a remapped copy of an S3 
 descriptors and manifests are rewritten. Python and PHP produce byte-identical archives and either can verify them or
 restore them to a new S3 prefix.
 
-Difference from PHP: PHP checks every snapshot with `Integrity::check` (SQL catalog, constraints and indexes). Python
-has no such checker, so `verify_snapshot` here checks the manifest and descriptor formats and decodes and
-identity-checks every block, and the copy is compared row by row against its source.
+Python runs the same per-snapshot `Integrity::check` equivalent (`grugletdb.sql.integrity`: SQL catalog, constraints,
+foreign keys and indexes), and the copy is also compared row by row against its source.
 """
 import hashlib
 import hmac
 import json
 
 from .canonical_json import encode_bytes
+from ..sql import integrity
 from .s3 import S3Store, _check_name
 from .writer import BinaryLsm, Conflict, Database, StorageError, check_id
 
@@ -26,13 +26,15 @@ def _db(store):
 
 
 def verify_snapshot(db, head):
-    """Manifest, descriptors and every block of one snapshot must decode and verify; returns the row count."""
+    """Manifest, descriptors and every block of one snapshot must decode and verify, then the SQL integrity check
+    (grugletdb.sql.integrity, as PHP's Integrity::check) must pass; returns the row count."""
     m = json.loads(db.store.get(head))
     if m.get('format') != 4 or 'parent' not in m:
         raise StorageError('Manifest format')
     if m['parent'] is not None:
         check_id(m['parent'])
-    return sum(1 for _ in db.engine.rows(db.read_manifest(head)['state']))
+    # Remote sources are held by the operator's barrier, which would block a reader pin.
+    return integrity.check(db, True, head, lease=not isinstance(db.store, S3Store))['visible_keys']
 
 
 def _security(src, dest):

@@ -1,5 +1,7 @@
 ## Unreleased
 
+- **Added (Python):** `grugletdb.sql.integrity.check`, a port of `Integrity::check` (cross-checked against PHP, with injected faults, by `spec/conformance/integrity_cross.py`); portable backup verification now uses it. The Python S3 `get` refuses objects scheduled for online GC, like PHP. New `experimental/examples/s3.py`.
+
 - **Removed (experimental, PHP):** all S3 protocol versions except v9 (`GrugletDB-s3-v9`, `grugletdb-control-v6`). The constructor flags `coordination`, `queue`, `automaticReaderPins`, `retainedHistory`, `writerAdmission`, `recoverableGc`, `generationAware` and `onlineGc` are gone (always on), as are the raw object cache, fence-based rebuild/evacuation, the v1-v8 tools (`s3-barrier`, `s3-retention`, old `s3-gc`) and their tests; `s3-gc-v9` is now `s3-gc`. Older stores are rejected, with no migration.
 - **Fixed (experimental):** `S3Store::lifecycleTransactionStatus` rejected real manifests (accepted formats 1-3 instead of 4).
 
