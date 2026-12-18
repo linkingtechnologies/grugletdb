@@ -3449,6 +3449,16 @@
       "mode": 493
     },
     {
+      "path": "tools/bench.py",
+      "sha256": "92a6194d6d7ca3988de79552b6f094e71bf1ce1bdccb80d6bf451b901a458ae7",
+      "mode": 420
+    },
+    {
+      "path": "tools/bench.php",
+      "sha256": "6f2a5eb4259c1d639cfc233141efc2abda78917793c2c5b548a29d96fa70d51d",
+      "mode": 420
+    },
+    {
       "path": "tools/check-baseline.py",
       "mode": 420,
       "sha256": "d9be09db4ecef8a05c4229af158b34e9678ea24185852e6a5e064110810d5137"
