@@ -7,6 +7,7 @@ The endpoint is experimental/tests/mock_s3.py, which verifies every SigV4 signat
   * PHP creates a prefix; Python reads it, writes to it, and PHP reads everything back; the reverse;
   * 2 PHP + 2 Python processes commit concurrently to one prefix (HEAD arbitrated by If-Match); no commit is lost;
   * SQL: a table created by PHP is extended by Python and read by PHP (and the reverse);
+  * Python commits, PHP runs a full GC cycle (object generation 2), and Python keeps committing, also from a handle opened before the GC;
   * writer and reader registrations are all released afterwards; a checkpoint pinned by Python is seen by PHP;
   * a wrong encryption mode, an older (v8) prefix, a missing HEAD and a tampered object are refused;
   * the server saw no bad signature.
@@ -184,6 +185,34 @@ def main():
                 if b'after-barrier'.hex() not in json.loads(php.out('verify', p3, keyarg)):
                     fail('commit after the barrier is not visible to PHP')
             print('ok %s: reader pins, checkpoint and GC barrier interplay' % mode)
+
+            # Python commits, PHP runs a full GC cycle (new object generation), Python carries on
+            p5 = mode + '/gc'
+            php.run('init', p5, keyarg)
+            db5 = open_s3_database(http, p5, enc, **opts)
+            for i in range(4):
+                t = db5.begin()
+                t.put(b'pre%d' % i, b'a' * 64)
+                t.commit()
+            store5 = S3Store(http, p5, enc, range_packs=framed)
+            pin5 = store5.pin('keep')
+            gc = json.loads(php.out('gc', p5, keyarg))
+            ctl = json.loads(php.out('control', p5, keyarg))
+            if gc['deleted'] != 1 or ctl['object_generation'] != 2 or ctl['gc_intent'] is not None or ctl['gc_barrier'] is not None:
+                fail('%s: unexpected GC outcome %s %s' % (mode, gc, ctl))
+            if 'keep' not in json.dumps(ctl['pins']):
+                fail(mode + ': GC dropped the Python checkpoint')
+            for label, handle in (('reopened', open_s3_database(http, p5, enc, **opts)), ('open across GC', db5)):
+                t = handle.begin()
+                t.put(b'post-' + label.encode(), b'b' * 64)
+                t.commit()
+            handle.compact()
+            seen = json.loads(php.out('verify', p5, keyarg))
+            if snapshot(open_s3_database(http, p5, enc, **opts)) != seen or b'post-reopened'.hex() not in seen or b'post-open across GC'.hex() not in seen:
+                fail(mode + ': Python commits after PHP GC are not shared')
+            store5 = S3Store(http, p5, enc, range_packs=framed)
+            store5.unpin('keep', pin5, store5.control()['revision'])
+            print('ok %s: Python commits, PHP GC (generation 2), Python commits and compacts again' % mode)
 
             # SQL
             from grugletdb.sql.connection import Connection
