@@ -8,8 +8,8 @@ control document (grugletdb-control-v6); objects use generation-aware physical I
 (admission), uploads with If-None-Match: *, validates and publishes with a conditional PUT of the control document, and
 pins its snapshot while a transaction reads. Optional AES-256-GCM encryption and the framed range-pack layout.
 
-Not ported (PHP-side): the group queue (Python commits directly), portable
-backup, credential refresh. Older protocol versions (v1-v8) are refused: the STORAGE_MODE marker does not match.
+Not ported (PHP-side): the group queue (Python commits directly) and credential refresh.
+Portable archives and recovery witnesses are in portable.py. Older protocol versions (v1-v8) are refused: the STORAGE_MODE marker does not match.
 """
 import contextlib
 import hashlib
@@ -335,7 +335,7 @@ class S3Store:
     """S3 protocol v9 (GrugletDB-s3-v9, grugletdb-control-v6), interchangeable with PHP's S3Store on one prefix.
 
     Python commits directly (writer admission, then a compare-and-swap of the control document); it does not
-    join the PHP group queue and does not run portable backup (PHP-side). It runs lifecycle recovery (lifecycle_* methods) and the explicit
+    join the PHP group queue and runs portable backup through portable.py (publish_portable_replica, initial_replica_id). It runs lifecycle recovery (lifecycle_* methods) and the explicit
     garbage-collection cycle (gc_plan, acquire_gc_barrier, begin_gc_intent, sweep_gc_target, finish_gc_intent). A store object serves one thread."""
 
     def __init__(self, http, prefix, encryption=None, create=False, range_packs=False, adaptive_polling=True):
@@ -652,6 +652,33 @@ class S3Store:
         self._validate_publication(expected, nxt)
         c['head'] = nxt
         return self._write_control(c, etag)
+
+    def initial_replica_id(self, data):
+        return self._physical_id(data, '0000000000000001')
+
+    def publish_portable_replica(self, head, pins):
+        """Publish a whole restored chain and its checkpoint roots in one CAS."""
+        if self._wtoken is None or self._poisoned:
+            raise Conflict('Active v9 writer scope required')
+        c, etag = self._read_control()
+        self._assert_writer_admission(c)
+        if (c['head'] is not None or c['epoch'] != 0 or c['object_generation'] != 1 or c['owner'] is not None
+                or c['gc_barrier'] is not None or c['gc_intent'] is not None or c['pins'] or c['queue']
+                or c['receipts'] or c['readers'] or c['writers'] != {'w:' + self._wtoken: True}):
+            raise Conflict('Restore destination not exclusively empty')
+        self._validate_publication(None, head)
+        seen, h = set(), head
+        while h is not None:
+            if h in seen:
+                raise StorageError('Replica cycle')
+            seen.add(h)
+            h = json.loads(self.get(h))['parent']
+        for pin in pins.values():
+            if pin.get('manifest_id') not in seen:
+                raise StorageError('Replica checkpoint outside restored history')
+        c['head'], c['pins'] = head, pins
+        if not self._write_control(c, etag):
+            raise Conflict('Replica publication raced')
 
     def publish(self, build, max_retries=100):
         with self.writer():

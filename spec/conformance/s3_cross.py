@@ -328,6 +328,100 @@ def main():
             store5.unpin('keep', pin5, store5.control()['revision'])
             print('ok %s: Python commits, PHP GC (generation 2), Python commits and compacts again' % mode)
 
+            # portable backup: captures made by PHP and Python are identical, each runtime verifies and restores the other's
+            from grugletdb.storage.portable import PortableBackup, RecoveryWitness
+            p7 = mode + '/backup'
+            php.run('init', p7, keyarg)
+            db7 = open_s3_database(http, p7, enc, **opts)
+            for i in range(5):
+                t = db7.begin()
+                t.put(b'bk%d' % i, b'z' * (30 + i))
+                t.commit()
+                if i == 1:
+                    S3Store(http, p7, enc, range_packs=framed).pin('mark')
+            src_rows = snapshot(open_s3_database(http, p7, enc, **opts))
+            bstore = S3Store(http, p7, enc, range_packs=framed)
+            btoken = os.urandom(16).hex()
+            bepoch = bstore.acquire_gc_barrier(btoken)
+            dirs = {k: os.path.join(tmp, '%s-arc-%s' % (mode, k)) for k in ('py', 'php', 'py-short', 'php-short')}
+            arc = lambda k: writer.LocalStore(dirs[k], True, enc)
+            py_cap = PortableBackup(arc('py')).capture(db7, bepoch, btoken)
+            php_cap = json.loads(php.out('backup-capture', p7, keyarg, dirs['php'], bepoch, btoken))
+            if py_cap['catalog'] != php_cap['catalog'] or py_cap['snapshots'] != php_cap['snapshots'] or py_cap['snapshots'] != 6:
+                fail('%s: Python and PHP archives differ: %s / %s' % (mode, py_cap['catalog'], php_cap['catalog']))
+            short = PortableBackup(arc('py-short')).capture(db7, bepoch, btoken, 3)
+            if json.loads(php.out('backup-capture', p7, keyarg, dirs['php-short'], bepoch, btoken, 3))['catalog'] != short['catalog']:
+                fail(mode + ': truncated archives differ')
+            try:
+                PortableBackup(arc('py')).capture(db7, bepoch, btoken)
+                fail(mode + ': second capture into a published archive accepted')
+            except writer.Conflict:
+                pass
+            if enc is not None:
+                try:
+                    PortableBackup(writer.LocalStore(os.path.join(tmp, mode + '-arc-x'), True, None)).capture(db7, bepoch, btoken)
+                    fail(mode + ': encrypted source captured into a plaintext archive')
+                except writer.StorageError:
+                    pass
+            bstore.release_gc_barrier(bepoch, btoken)
+            php_cat = json.loads(php.out('backup-verify', p7, keyarg, dirs['py']))
+            if canon(php_cat) != canon(PortableBackup(arc('py')).verify()):
+                fail(mode + ': PHP verifies the Python archive differently')
+            if canon(json.loads(php.out('backup-verify', p7, keyarg, dirs['php']))) != canon(PortableBackup(arc('php')).verify()):
+                fail(mode + ': Python verifies the PHP archive differently')
+            # Python restores the PHP archive, PHP restores the Python archive
+            d1, d2 = mode + '/backup-restored-py', mode + '/backup-restored-php'
+            dest1 = S3Store(http, d1, enc, create=True, range_packs=framed)
+            r1 = PortableBackup(arc('php')).restore(dest1, php_cap['catalog'], True)
+            r2 = json.loads(php.out('backup-restore', d2, keyarg, dirs['py'], py_cap['catalog']))
+            if r1['source_to_destination'] != r2['source_to_destination'] or r1['pins'] != r2['pins'] or r1['head'] != r2['head']:
+                fail(mode + ': restores differ between runtimes')
+            for d in (d1, d2):
+                if snapshot(open_s3_database(http, d, enc, **opts)) != src_rows or json.loads(php.out('verify', d, keyarg)) != src_rows:
+                    fail('%s: restored rows differ (%s)' % (mode, d))
+                if 'cp:mark' not in S3Store(http, d, enc, range_packs=framed).control()['pins']:
+                    fail(mode + ': restored checkpoint missing')
+            # reconcile each restore with the other runtime; a used destination is refused
+            seen = json.loads(php.out('backup-reconcile', d1, keyarg, dirs['php'], php_cap['catalog']))
+            mine = PortableBackup(arc('py')).reconcile(S3Store(http, d2, enc, range_packs=framed), py_cap['catalog'])
+            if seen['status'] != 'published_verified' or mine['status'] != 'published_verified':
+                fail('%s: reconcile %s / %s' % (mode, seen, mine))
+            if PortableBackup(arc('py')).reconcile(S3Store(http, mode + '/backup-unseen', enc, create=True, range_packs=framed),
+                                                   py_cap['catalog'])['status'] != 'not_observed':
+                fail(mode + ': empty destination not reported as not_observed')
+            try:
+                PortableBackup(arc('py')).restore(dest1, py_cap['catalog'], True)
+                fail(mode + ': restore into a used destination accepted')
+            except writer.Conflict:
+                pass
+            try:
+                PortableBackup(arc('py')).restore(S3Store(http, mode + '/backup-unseen', enc, range_packs=framed), py_cap['catalog'], False)
+                fail(mode + ': restore without external isolation accepted')
+            except writer.StorageError:
+                pass
+            # truncated archive restores with a history boundary
+            short_cat = PortableBackup(arc('py-short')).verify()
+            if not short_cat['history_truncated'] or short_cat['omitted'] != 2 or len(short_cat['snapshots']) != 4:
+                fail('%s: unexpected truncated catalog %s' % (mode, short_cat))
+            # recovery witness: either runtime verifies the other's
+            wdb = open_s3_database(http, d1, enc, **opts)
+            wit = RecoveryWitness.capture(wdb, True)
+            if wit != json.loads(php.out('witness-capture', d1, keyarg)):
+                fail(mode + ': recovery witness differs between runtimes')
+            wfile = os.path.join(tmp, 'witness.json')
+            Path(wfile).write_text(json.dumps(wit))
+            digest = hashlib.sha256(canon(wit)).hexdigest()
+            if json.loads(php.out('witness-verify', d1, keyarg, wfile, digest))['status'] != 'exact_frozen_state_verified':
+                fail(mode + ': PHP rejects the Python witness')
+            if RecoveryWitness.verify(wdb, wit, digest, True)['status'] != 'exact_frozen_state_verified':
+                fail(mode + ': Python rejects the witness')
+            try:
+                RecoveryWitness.verify(wdb, wit, digest, False)
+                fail(mode + ': witness verified without external quiescence')
+            except writer.StorageError:
+                pass
+            print('ok %s: portable archives identical in PHP and Python, cross verified, restored, reconciled; witness equal' % mode)
+
             # SQL
             from grugletdb.sql.connection import Connection
             p4 = mode + '/sql'
