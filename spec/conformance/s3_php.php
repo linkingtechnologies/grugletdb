@@ -2,11 +2,13 @@
 declare(strict_types=1);
 // PHP side of s3_cross.py (S3Store, storage mode v9). Endpoint in GRUGLETDB_M7_ENDPOINT; GRUGLETDB_S3_FRAMED=1 selects framed range packs.
 // Usage: s3_php.php <action> <prefix> <keyfile|-> [args]
-//   init | add <worker> <n> | verify | sql-init | sql-add | sql-verify | open | head | control | pin <name> | unpin <name> | barrier <token> | barrier-release <epoch> <token> | gc (orphan + full GC cycle) | lifecycle-status|inventory|tx <id>|plan|prometheus|apply <planfile>|reconcile <planfile> | gc-plan <epoch> <token> <inventory-json> | gc-begin <epoch> <token> <planfile>
+//   init | add <worker> <n> | verify | sql-init | sql-add | sql-verify | open | head | control | pin <name> | unpin <name> | barrier <token> | barrier-release <epoch> <token> | gc (orphan + full GC cycle) | lifecycle-status|inventory|tx <id>|plan|prometheus|apply <planfile>|reconcile <planfile> | gc-plan <epoch> <token> <inventory-json> | gc-begin <epoch> <token> <planfile> | backup-capture <dir> <epoch> <token> [retain] | backup-verify <dir> | backup-restore <dir> <catalog> | backup-reconcile <dir> <catalog> | witness-capture | witness-verify <file> <digest>
 require __DIR__ . '/../../src/Sql.php';
 require __DIR__ . '/../../experimental/src/S3Store.php';
 require __DIR__ . '/../../experimental/src/RemoteGarbageCollector.php';
-use GrugletDB\{S3Signer, S3HttpTransport, S3Store, Aes256Gcm, RemoteGarbageCollector as GC};
+require __DIR__ . '/../../experimental/src/PortableBackup.php';
+require __DIR__ . '/../../experimental/src/RecoveryWitness.php';
+use GrugletDB\{LocalStore, PortableBackup, RecoveryWitness, S3Signer, S3HttpTransport, S3Store, Aes256Gcm, RemoteGarbageCollector as GC};
 use function GrugletDB\{openDatabase, openSql};
 
 [, $action, $prefix, $keyfile] = $argv;
@@ -15,7 +17,7 @@ $http = new S3HttpTransport(
     new S3Signer('TESTACCESS', 'test-secret-not-a-real-key', getenv('GRUGLETDB_S3_NO_TOKEN') ? null : 'test-session', 'us-east-1'),
     getenv('GRUGLETDB_M7_ENDPOINT'), 'test-bucket', 10, true
 );
-$s = new S3Store($http, $prefix, $enc, in_array($action, ['init', 'sql-init'], true), rangePacks: (bool) getenv('GRUGLETDB_S3_FRAMED'));
+$s = new S3Store($http, $prefix, $enc, in_array($action, ['init', 'sql-init', 'backup-restore'], true), rangePacks: (bool) getenv('GRUGLETDB_S3_FRAMED'));
 if ($action === 'control') { echo json_encode($s->control()), "\n"; exit; }
 if ($action === 'pin') { echo $s->pin($argv[4]), "\n"; exit; }
 if ($action === 'unpin') { $c = $s->control(); $s->unpin($argv[4], $c['pins']['cp:' . $argv[4]]['manifest_id'], $c['revision']); echo "ok\n"; exit; }
@@ -43,6 +45,25 @@ if (str_starts_with($action, 'lifecycle-')) {
 }
 if ($action === 'open') { echo "ok\n"; exit; }
 if ($action === 'head') { echo $s->head(), "\n"; exit; }
+if (str_starts_with($action, 'backup-') || str_starts_with($action, 'witness-')) {
+    $arc = fn (string $dir) => new PortableBackup(new LocalStore($dir, encryption: $enc));
+    switch ($action) {
+        case 'backup-capture':
+            $r = $arc($argv[4])->capture(openDatabase('lsm-o1', $s, 0), (int) $argv[5], $argv[6], isset($argv[7]) ? (int) $argv[7] : null);
+            break;
+        case 'backup-verify': $r = $arc($argv[4])->verify(); break;
+        case 'backup-restore': $r = $arc($argv[4])->restore($s, $argv[5], true); break;
+        case 'backup-reconcile': $r = $arc($argv[4])->reconcile($s, $argv[5]); break;
+        case 'witness-capture': $r = RecoveryWitness::capture(openDatabase('lsm-o1', $s, 0), true); break;
+        case 'witness-verify':
+            $w = json_decode(file_get_contents($argv[4]), true);
+            $r = RecoveryWitness::verify(openDatabase('lsm-o1', $s, 0), $w, $argv[5], true);
+            break;
+        default: throw new RuntimeException('unknown action');
+    }
+    echo json_encode($r), "\n";
+    exit;
+}
 if (str_starts_with($action, 'sql')) {
     $db = openSql($s, compactThreshold: 0);
     if ($action === 'sql-init') {

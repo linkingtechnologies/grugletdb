@@ -70,7 +70,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "391df17ceb00d56b87fbb9923e11d25bb4ea7835311b1e879d9c7cba6608c736",
+      "sha256": "abb515be8a880fd15ad36a6c9064c0e2b1d6f56f42a6c437756d944a3040e9ef",
       "mode": 420
     },
     {
@@ -1245,7 +1245,7 @@
     },
     {
       "path": "python/README.md",
-      "sha256": "7ddcddae4056f6f01e3449ea5592ee02854ac15dfec84ea7c320dae0d6d068cd",
+      "sha256": "6acb1870b1a869d5e5bf02613e009232d9bdfb8a36a755aa5507ded660dbffee",
       "mode": 420
     },
     {
@@ -1404,8 +1404,13 @@
       "mode": 420
     },
     {
+      "path": "python/grugletdb/storage/portable.py",
+      "sha256": "9077cdfa7332ded36711c17d84d07d210929a481ae1f82f42cae175455b86c68",
+      "mode": 420
+    },
+    {
       "path": "python/grugletdb/storage/s3.py",
-      "sha256": "609e6e6d951018f9bcb3541aedf03d871d3b2dd22247abe5e3688a519916cd85",
+      "sha256": "e5a037c5129152297efd849eb5a75fcd6bcf109a05710c96227e1934e01b4eab",
       "mode": 420
     },
     {
@@ -1905,12 +1910,12 @@
     },
     {
       "path": "spec/conformance/s3_cross.py",
-      "sha256": "2d7bedf6c7dfd6ecbeabc9273fa709a15c8d05b74fe1ac3b43f94915e5119749",
+      "sha256": "d922dfd2ba92ad0b7cc7db839596e8064313ba91ae49a1321932e280a44e9bf4",
       "mode": 420
     },
     {
       "path": "spec/conformance/s3_php.php",
-      "sha256": "c199ef9243a3bc0a939f5a7b9887385cea163981a5c7e3e5dd3cc709aaeb57c1",
+      "sha256": "d87f8732df17dcc52befeefffe7914d9e357dac0d97cc1f52d5c3c7ad0e8caff",
       "mode": 420
     },
     {
