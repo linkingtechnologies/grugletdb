@@ -229,6 +229,12 @@ def main():
                     php.run('gc-begin', p5, keyarg, epoch, token, planfile)
                 else:
                     gcs.begin_gc_intent(plan, epoch, token, plan['digest'])
+                try:
+                    gcs.get(orphan, True)
+                    fail(mode + ': read of an object scheduled for GC accepted')
+                except writer.StorageError as e:
+                    if 'scheduled for online GC' not in str(e):
+                        fail(mode + ': scheduled-object read gave: ' + str(e))
                 if gcs.control()['object_generation'] != rnd:
                     fail('%s: object generation after round %d' % (mode, rnd))
                 if gcs.sweep_gc_target(epoch, token, plan['digest'], orphan) != 'deleted':

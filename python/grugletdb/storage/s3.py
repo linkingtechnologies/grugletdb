@@ -499,6 +499,9 @@ class S3Store:
             self._cache[oid] = data
             return data
         generation = object_generation(oid)
+        intent = self.control()['gc_intent']
+        if intent is not None and oid in intent['targets']:
+            raise StorageError('Object scheduled for online GC')
         r = self.http.request('GET', self._key('objects/' + oid))
         if r.status != 200:
             raise StorageError('Object read failed: HTTP %d' % r.status)

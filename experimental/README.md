@@ -13,6 +13,7 @@ require '/path/to/grugletdb/experimental/distributed.php'; // also loads the loc
 | `bin/` | S3 and KMS commands |
 | `docs/` | Guides: start from [API](docs/API.md), [operations](docs/OPERATIONS.md), [S3 lab](docs/S3_MINIO_LAB.md), [NFS lab](docs/NFS_EFS_LAB.md) |
 | `examples/s3.php` | Minimal S3 configuration |
+| `examples/s3.py` | Python counterpart of `s3.php` |
 
 `src/Database.php` and `src/Operations.php` still contain the few branches that these backends use. They are inactive unless an `S3Store` exists, which needs this bootstrap. Moving them out would need new extension points and has not been done.
 
