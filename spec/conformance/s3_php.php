@@ -2,10 +2,11 @@
 declare(strict_types=1);
 // PHP side of s3_cross.py (S3Store, storage mode v9). Endpoint in GRUGLETDB_M7_ENDPOINT; GRUGLETDB_S3_FRAMED=1 selects framed range packs.
 // Usage: s3_php.php <action> <prefix> <keyfile|-> [args]
-//   init | add <worker> <n> | verify | sql-init | sql-add | sql-verify | open | head | control | pin <name> | unpin <name> | barrier <token> | barrier-release <epoch> <token>
+//   init | add <worker> <n> | verify | sql-init | sql-add | sql-verify | open | head | control | pin <name> | unpin <name> | barrier <token> | barrier-release <epoch> <token> | gc (orphan + full GC cycle)
 require __DIR__ . '/../../src/Sql.php';
 require __DIR__ . '/../../experimental/src/S3Store.php';
-use GrugletDB\{S3Signer, S3HttpTransport, S3Store, Aes256Gcm};
+require __DIR__ . '/../../experimental/src/RemoteGarbageCollector.php';
+use GrugletDB\{S3Signer, S3HttpTransport, S3Store, Aes256Gcm, RemoteGarbageCollector as GC};
 use function GrugletDB\{openDatabase, openSql};
 
 [, $action, $prefix, $keyfile] = $argv;
@@ -35,7 +36,16 @@ if (str_starts_with($action, 'sql')) {
     exit;
 }
 $db = openDatabase('lsm-o1', $s, 0);
-if ($action === 'init') {
+if ($action === 'gc') {
+    $token = str_repeat('c', 32);
+    $orphan = $s->withWriter(fn () => $s->put('orphan-' . $prefix));
+    $e = $s->acquireGcBarrier($token);
+    $p = GC::plan($db, [$orphan, $s->head()], $e, $token);
+    $s->beginGcIntent($p, $e, $token, $p['digest']);
+    foreach ($p['candidates'] as $cand) $s->sweepGcTarget($e, $token, $p['digest'], $cand['id']);
+    $s->finishGcIntent($e, $token, $p['digest']);
+    echo json_encode(['deleted' => count($p['candidates']), 'generation' => $s->control()['object_generation']]), "\n";
+} elseif ($action === 'init') {
     $t = $db->begin(); $t->put('init', '1'); $t->commit();
 } elseif ($action === 'add') {
     for ($i = 0; $i < (int) $argv[5]; $i++) {

@@ -70,7 +70,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "b5617686168f13fc6288e9b547c76fa288b419ab5d44925d2cee2705bcd1bbe0",
+      "sha256": "2d1b4b819c21f37ca3f1ef26fd4c0177898a1ca745146b5ae10f8c0bc3aa847e",
       "mode": 420
     },
     {
@@ -990,7 +990,7 @@
     },
     {
       "path": "experimental/tests/mock_s3.py",
-      "sha256": "8c6576aeb712c528b0c45c1ab1b13231d2ca189a39c3a2154e9b3beb923df27b",
+      "sha256": "b9cf40138e9f41addcfaad6a2a81c1cc93eaca47ed0764a00319770db4d14657",
       "mode": 420
     },
     {
@@ -1905,12 +1905,12 @@
     },
     {
       "path": "spec/conformance/s3_cross.py",
-      "sha256": "7d5098048782e0b900ee09c18e0f4bc8440a26b42cda4694dcd081852c9dcfff",
+      "sha256": "40be7f80d6b5222de1eece2b21b95c85010600cc9d10ae8a52ea90e696ccf62e",
       "mode": 420
     },
     {
       "path": "spec/conformance/s3_php.php",
-      "sha256": "d0244bffd85fbaa8114457b8718eeaae2cada2ac1a2f3c5d8a0bf2b340a18727",
+      "sha256": "87c7f554e1a93a91c6f4d55184b4dc21057a1d416746a81fb0c062fa2c4fb676",
       "mode": 420
     },
     {

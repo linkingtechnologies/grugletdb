@@ -32,13 +32,14 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:return False
     def do_GET(self): self.run_request()
     def do_PUT(self): self.run_request()
+    def do_DELETE(self): self.run_request()
     def run_request(self):
         body=self.rfile.read(int(self.headers.get('Content-Length',0)))
         if not self.verify(body):
             with self.server.lock:self.server.stats['bad_signatures']+=1
             return self.reply(403)
         with self.server.lock:
-            self.server.stats[self.command]+=1; old=self.server.objects.get(self.path)
+            self.server.stats[self.command]=self.server.stats.get(self.command,0)+1; old=self.server.objects.get(self.path)
             if self.command=='GET':
                 if old is None:return self.reply(404)
                 range_header=self.headers.get('Range')
@@ -57,6 +58,12 @@ class Handler(BaseHTTPRequestHandler):
                     if fault=='total':cr=f'bytes {a}-{b}/{len(data)+1}'
                     return self.reply(206,part,tag,cr)
                 return self.reply(200,*old)
+            if self.command=='DELETE':
+                match=self.headers.get('If-Match')
+                if old is None:return self.reply(404)
+                if match and old[1]!=match:
+                    self.server.stats['412']+=1;return self.reply(412)
+                del self.server.objects[self.path];return self.reply(204)
             none=self.headers.get('If-None-Match');match=self.headers.get('If-Match')
             if (none=='*' and old is not None) or (match and (old is None or old[1]!=match)):
                 self.server.stats['412']+=1;return self.reply(412)
