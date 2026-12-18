@@ -885,22 +885,22 @@
     },
     {
       "path": "experimental/tests/adodb_remote.php",
-      "sha256": "77dba01e760de55fcab96f405099154c8d43d6b1f9685b204e1a961d7fc56e9d",
+      "sha256": "4177bbb835952da7aea6b5ad8f206b33e290ab1b50ab5995f3941981b12ee6b8",
       "mode": 420
     },
     {
       "path": "experimental/tests/adodb_remote.py",
-      "sha256": "d08e0ec62deacc760fd1ba7ade32a84f2a3e48b32cafbe8816a16d9986973f07",
+      "sha256": "3a6601505f5b682debac8562e59ba32dd1d0b42186b6ad7e6dd7bbb40efdf110",
       "mode": 420
     },
     {
       "path": "experimental/tests/adodb_remote_queue.php",
-      "sha256": "588e05acc0764e280caa6a07847039c758f9a3639b4d54864e346a13f7b6d73b",
+      "sha256": "496e8734240d06747b95e4dde10a05fdd8251d0a1f8dd3691db317ad55a3e28b",
       "mode": 420
     },
     {
       "path": "experimental/tests/adodb_remote_queue.py",
-      "sha256": "a955bca16d6349dbab87ac6e54791b9a717df4d6ebbef30dbcabb32fad87c4c4",
+      "sha256": "3689d14fcec38dfbc733008de29c080bcb11d5824c1ffbec48fddc535962142f",
       "mode": 420
     },
     {

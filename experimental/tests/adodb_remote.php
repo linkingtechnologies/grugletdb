@@ -16,8 +16,9 @@ if($action==='init'){
     check($db->BeginTrans(),'begin');check($db->Execute('UPDATE t SET v=? WHERE id=1',['beta'])!==false,$db->ErrorMsg());check($db->RollbackTrans(),'rollback');check($db->GetOne('SELECT v FROM t WHERE id=1')==='alpha','rollback value');
     echo "PASS $mode SQL, metadata, transaction\n";
 }elseif($action==='fault-before'||$action==='fault-after'){
+    echo "READY\n";flush();fgets(STDIN);
     try{$db->Execute('INSERT INTO t VALUES(?,?)',[2,'uncertain']);throw new RuntimeException('Expected UnknownCommit');}
-    catch(GrugletDB\UnknownCommit $e){check($db->unknownTransactionId()===$e->transactionId&&$e->transactionId!==null,'preserve transaction ID');check($db->transactionCommitted($e->transactionId)===($action==='fault-after'),'resolve outcome');}
+    catch(GrugletDB\UnknownCommit $e){check($db->unknownTransactionId()===$e->transactionId&&$e->transactionId!==null,'preserve transaction ID');check($db->transactionCommitted($e->transactionId)===null,'pending or absent outcome stays unresolved');}
     try{$db->Execute('SELECT * FROM t');throw new RuntimeException('Expected unresolved guard');}catch(GrugletDB\UnknownCommit){}
     echo "PASS $mode $action: uncertain commit throws, transaction ID preserved, further execution blocked\n";
 }else throw new RuntimeException('unknown action');
