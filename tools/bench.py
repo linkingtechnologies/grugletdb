@@ -28,8 +28,8 @@ def timed(out, name, fn, n):
     out[name] = {'seconds': round(s, 4), 'ops_per_s': round(n / s) if s else None}
 
 
-def python_bench(path, rows):
-    c = Connection(writer.open_database(path))
+def python_bench(path, rows, compact=0):
+    c = Connection(writer.open_database(path, compact_threshold=compact))
     out = {}
     c.execute(b'CREATE TABLE t(id INTEGER PRIMARY KEY, k TEXT, v INTEGER)')
     c.execute(b'CREATE INDEX tk ON t(k)')
@@ -56,10 +56,11 @@ def main():
     p.add_argument('--rows', type=int, default=5000)
     p.add_argument('--php', default=os.environ.get('PHP', 'php'))
     p.add_argument('--no-php', action='store_true')
+    p.add_argument('--compact', type=int, default=0, help='Python automatic compaction threshold (PHP uses 32)')
     a = p.parse_args()
     work = tempfile.mkdtemp(prefix='gdb-bench-')
     try:
-        report = {'rows': a.rows, 'python': python_bench(os.path.join(work, 'py'), a.rows)}
+        report = {'rows': a.rows, 'python': python_bench(os.path.join(work, 'py'), a.rows, a.compact)}
         if not a.no_php:
             r = subprocess.run([a.php, '-n', str(ROOT / 'tools' / 'bench.php'), os.path.join(work, 'php'), str(a.rows)],
                                capture_output=True, text=True)
