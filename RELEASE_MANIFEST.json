@@ -70,7 +70,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "10738c7be745443cc3a0bbdff7b979ed07a8865fb3756b84177156cfdf8b7731",
+      "sha256": "e0a136eab1e87fc513172a4334f74f5d3ba266d273f301833f418ef53d5d5214",
       "mode": 420
     },
     {
@@ -255,7 +255,7 @@
     },
     {
       "path": "docs/CONFORMANCE.md",
-      "sha256": "a91a2a9efcb6f0b9620b5ff5620ac829a806bda486dc69759c422c8539eb1594",
+      "sha256": "0aebcf7808c9b8f50683e40c1973b2219c4db7e16bba499d32de0fab1b96a0b3",
       "mode": 420
     },
     {
@@ -1245,7 +1245,7 @@
     },
     {
       "path": "python/README.md",
-      "sha256": "eba0dfaaced43da96ff12a919c52568c45ffe9d23db76da7b17d866e9da57d5e",
+      "sha256": "d983188a264de4d7235b39d9fda7c5e5afc3110231d5e2c9c073e66173937725",
       "mode": 420
     },
     {
@@ -1420,7 +1420,7 @@
     },
     {
       "path": "python/grugletdb/storage/writer.py",
-      "sha256": "95b65fa1947baeece08ce8a3d2a69ea99d740d497bbff91adeee53056ad2dfdb",
+      "sha256": "82213efd4f9b7d4a1be5221a87c6e476a327081ddeba7dd22165f8c358caf260",
       "mode": 420
     },
     {
@@ -1886,6 +1886,16 @@
     {
       "path": "python/grugletdb/sql/integrity.py",
       "sha256": "9f3d3f9dcfa85ed207279986ee3a3de6d4884d827cf1e4dab2ab8c67b965d8ff",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/compaction_cross.py",
+      "sha256": "fed42d998760bfa7e823d6dce6929abcb00333ecaf180e86c0c57db80e0a962b",
+      "mode": 420
+    },
+    {
+      "path": "spec/conformance/compaction_php.php",
+      "sha256": "cf36c5ceaa865a59ea51b8d9c1a8902970d28f35236523d24d75f4f5ce3c2021",
       "mode": 420
     },
     {
@@ -3450,7 +3460,7 @@
     },
     {
       "path": "tools/bench.py",
-      "sha256": "92a6194d6d7ca3988de79552b6f094e71bf1ce1bdccb80d6bf451b901a458ae7",
+      "sha256": "96b6bf09f44b37a5de96b4bce122af2ce8339350dd4f594e9cb431c398c3ac62",
       "mode": 420
     },
     {
@@ -3490,7 +3500,7 @@
     },
     {
       "path": "tools/test-core.sh",
-      "sha256": "9a64b15478eb378bfdfbd177781580363bfba27423124516b3e2d91ba0604a54",
+      "sha256": "88d5f51c34ad86eba426c6df0e77ca558e06f91b48611bed8cd3f0505c43e1f4",
       "mode": 493
     },
     {
@@ -3505,7 +3515,7 @@
     },
     {
       "path": "tools/test-windows.py",
-      "sha256": "12dd65ae8d399842e43bf191f51a35f46ae97e567f0c87bb585b3474816fdfab",
+      "sha256": "3149be7ccea203d6c8812f48e73a72f018017f2fc708b5e7026535131ad7bd6c",
       "mode": 420
     },
     {

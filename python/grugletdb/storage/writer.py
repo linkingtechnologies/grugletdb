@@ -861,20 +861,55 @@ class BinaryLsm:
 
 # ---------------------------------------------------------------- database and transactions
 
+def compaction_candidates(runs, start, max_runs=32, ratio=4):
+    n, minimum = 0, None
+    for r in runs[start:]:
+        if n >= max_runs:
+            break
+        if minimum is not None and r['count'] > minimum * ratio:
+            break
+        minimum = r['count'] if minimum is None else min(minimum, r['count'])
+        n += 1
+    return n
+
+
+def compaction_select(runs):
+    """Port of CompactionPolicy::select: first group of >=4 similar runs, else a full merge."""
+    for i in range(len(runs) - 3):
+        n = compaction_candidates(runs, i)
+        if n >= 4:
+            return i, n
+    return 0, len(runs)
+
+
+def compaction_select_adaptive(runs, threshold, max_runs=32):
+    """Port of CompactionPolicy::selectAdaptive."""
+    count = len(runs)
+    if threshold < 8 or max_runs < 2 or count < threshold:
+        raise ValueError('Adaptive compaction threshold')
+    for i in range(count - 3):
+        n = compaction_candidates(runs, i, max_runs)
+        if n >= 4:
+            return i, n
+    return 0, min(max_runs, count - max(2, threshold // 2) + 1)
+
+
 def same_runs(a, b):
     strip = lambda r: {k: v for k, v in r.items() if k != '_ref'}  # noqa: E731
     return len(a) == len(b) and all(strip(x) == strip(y) for x, y in zip(a, b))
 
 
 class Database:
-    def __init__(self, store, engine, clock=None, collect_every=0, retain=64, group_commit=False):
-        if collect_every < 0 or retain < 1:
-            raise ValueError('collect_every/retain')
+    def __init__(self, store, engine, clock=None, collect_every=0, retain=64, group_commit=False,
+                 compact_threshold=0):
+        if collect_every < 0 or retain < 1 or compact_threshold < 0:
+            raise ValueError('collect_every/retain/compact_threshold')
         if group_commit and not hasattr(store, 'queued_publish'):
             raise ValueError('group_commit requires an S3 store')
         self.store, self.engine, self.clock = store, engine, clock or SystemClock()
         self.collect_every, self.retain = collect_every, retain
         self.group_commit = group_commit
+        self.compact_threshold = compact_threshold
         self.maintenance_error = None
         self._states = {}
 
@@ -1077,6 +1112,26 @@ class Database:
         head = head or self.store.head()
         return list(self.engine.rows(self.state(head)))
 
+    def compact_if_due(self):
+        """Automatic tiered compaction after a write commit (opt-in); same policy as PHP, errors are recorded only."""
+        threshold = self.compact_threshold
+        if threshold < 8:
+            return
+        try:
+            head = self.store.head()
+            if head is None:
+                return
+            runs = self.state(head)['runs']
+            if len(runs) < threshold:
+                return
+            if isinstance(self.store, LocalStore):
+                offset, length = compaction_select_adaptive(runs, threshold)
+            else:
+                offset, length = compaction_select(runs)
+            self.compact(threshold, offset, length)
+        except Exception as e:
+            self.maintenance_error = str(e)
+
     def collect_if_due(self):
         """Automatic GC after a write commit; never blocks and never turns a committed write into an error."""
         if self.collect_every == 0:
@@ -1207,6 +1262,7 @@ class Transaction:
         wrote = bool(self.writes)
         result = self._commit()
         if wrote:
+            self.db.compact_if_due()
             self.db.collect_if_due()
         return result
 
@@ -1263,9 +1319,10 @@ class Transaction:
 
 
 def open_database(path, block_size=16384, pack_target=262144, clock=None, durable=True, collect_every=0, retain=64,
-                  encryption=None):
-    """Same defaults as PHP openDatabase('lsm-o1') without group commit or automatic compaction.
+                  encryption=None, compact_threshold=0):
+    """Same defaults as PHP openDatabase('lsm-o1') without group commit.
 
-    Automatic GC is off unless collect_every > 0 (PHP's openSql uses 256 commits and retain 64)."""
+    Automatic compaction is off unless compact_threshold >= 8 (PHP uses 32); automatic GC is off unless collect_every > 0 (PHP's openSql uses 256 commits and retain 64)."""
     store = LocalStore(path, durable, encryption)
-    return Database(store, BinaryLsm(store, block_size, pack_target), clock, collect_every, retain)
+    return Database(store, BinaryLsm(store, block_size, pack_target), clock, collect_every, retain,
+                    compact_threshold=compact_threshold)
