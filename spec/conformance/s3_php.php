@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // PHP side of s3_cross.py (S3Store, storage mode v9). Endpoint in GRUGLETDB_M7_ENDPOINT; GRUGLETDB_S3_FRAMED=1 selects framed range packs.
 // Usage: s3_php.php <action> <prefix> <keyfile|-> [args]
-//   init | add <worker> <n> | verify | sql-init | sql-add | sql-verify | open | head | control | pin <name> | unpin <name> | barrier <token> | barrier-release <epoch> <token> | gc (orphan + full GC cycle) | lifecycle-status|inventory|tx <id>|plan|prometheus|apply <planfile>|reconcile <planfile> | gc-plan <epoch> <token> <inventory-json> | gc-begin <epoch> <token> <planfile> | backup-capture <dir> <epoch> <token> [retain] | backup-verify <dir> | backup-restore <dir> <catalog> | backup-reconcile <dir> <catalog> | witness-capture | witness-verify <file> <digest>
+//   init | add <worker> <n> | q-stage <key> <value> [<id>] | q-drain | q-result <id> | q-ack <id> <object> | verify | sql-init | sql-add | sql-verify | open | head | control | pin <name> | unpin <name> | barrier <token> | barrier-release <epoch> <token> | gc (orphan + full GC cycle) | lifecycle-status|inventory|tx <id>|plan|prometheus|apply <planfile>|reconcile <planfile> | gc-plan <epoch> <token> <inventory-json> | gc-begin <epoch> <token> <planfile> | backup-capture <dir> <epoch> <token> [retain] | backup-verify <dir> | backup-restore <dir> <catalog> | backup-reconcile <dir> <catalog> | witness-capture | witness-verify <file> <digest>
 require __DIR__ . '/../../src/Sql.php';
 require __DIR__ . '/../../experimental/src/S3Store.php';
 require __DIR__ . '/../../experimental/src/RemoteGarbageCollector.php';
@@ -91,6 +91,21 @@ if ($action === 'gc') {
 } elseif ($action === 'gc-begin') {
     $p = json_decode(file_get_contents($argv[6]), true);
     echo json_encode($s->beginGcIntent($p, (int) $argv[4], $argv[5], $p['digest'])), "\n";
+} elseif ($action === 'q-stage') {
+    $t = $db->begin();
+    $t->put($argv[4], $argv[5]);
+    $r = $t->batchRequest($db);
+    $t->rollback();
+    if (isset($argv[6])) $r['id'] = $argv[6];
+    $s->withWriter(fn () => $s->enqueue($r));
+    echo $r['id'], "\n";
+} elseif ($action === 'q-drain') {
+    echo $s->drainQueue($db->planGroup(...)), "\n";
+} elseif ($action === 'q-result') {
+    echo json_encode($s->queueResult($argv[4])), "\n";
+} elseif ($action === 'q-ack') {
+    $s->acknowledge($argv[4], $argv[5]);
+    echo "ok\n";
 } elseif ($action === 'init') {
     $t = $db->begin(); $t->put('init', '1'); $t->commit();
 } elseif ($action === 'add') {
