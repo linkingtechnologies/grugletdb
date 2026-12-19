@@ -970,10 +970,17 @@ final class Parser {
                 } while ($this->eat(','));
                 $this->need(')');
                 // WITHOUT ROWID changes SQLite's storage, not its results; a primary key becomes mandatory and NOT NULL.
+                // STRICT makes the column types binding (checked on every write).
                 $without = false;
-                if ($this->eat('WITHOUT')) {
-                    $this->need('ROWID');
-                    $without = true;
+                $strict = false;
+                if ($this->at('WITHOUT') || $this->at('STRICT')) {
+                    do {
+                        if (!$without && $this->eat('WITHOUT')) {
+                            $this->need('ROWID');
+                            $without = true;
+                        } elseif (!$strict && $this->eat('STRICT')) $strict = true;
+                        else throw new SqlError('Invalid table option');
+                    } while ($this->eat(','));
                 }
                 $text = substr($this->sql, $start, $this->lastEnd - $start);
                 if ($primaryKey !== null) {
@@ -1009,6 +1016,7 @@ final class Parser {
                     'foreign' => $foreign,
                     'uniques' => $uniques,
                     'primaryKey' => $primaryKey,
+                    'strict' => $strict,
                     'text' => $text
                 ];
                 break;

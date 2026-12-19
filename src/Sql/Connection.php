@@ -232,7 +232,7 @@ final class Connection {
             $column = self::shown($c, 'name');
             break;
         }
-        return self::shown($schema, 'table') . '.' . $column;
+        return ($schema['label'] ?? $schema['table']) . '.' . $column;
     }
 
     public function tableMetadata(string $name): array {
@@ -460,6 +460,7 @@ final class Connection {
             $c = $this->prepareDefault($c, $e);
             $c['aff'] = SemanticProfile::affinity($c['type']);
             $c['collate'] = Values::collation($c['collate'] ?? null);
+            if ($s['strict'] ?? false) $this->strictColumn($s['label'], $c);
             $cols[] = $c;
         }
         $schema = [
@@ -502,8 +503,30 @@ final class Connection {
             ];
         }
         $schema = $this->addConstraints($t, $schema, $s);
+        if ($s['strict'] ?? false) $schema['strict'] = true;
         $t->put($key, Codec::encode($schema));
         return new Result();
+    }
+
+    // A STRICT table accepts only these declared types; every value written must fit its column.
+    private function strictColumn(string $label, array $c): void {
+        if ($c['type'] === '') throw new SqlError('missing datatype for ' . $label . '.' . ($c['label'] ?? $c['name']));
+        if (!in_array($c['type'], ['INT', 'INTEGER', 'REAL', 'TEXT', 'BLOB', 'ANY'], true))
+            throw new SqlError('unknown datatype for ' . $label . '.' . ($c['label'] ?? $c['name']) . ': "' . ($c['typeText'] ?? $c['type']) . '"');
+    }
+
+    private function strictValue(string $label, array $c, mixed $v): mixed {
+        if ($v === null || $c['type'] === 'ANY') return $v;
+        $r = Values::apply($v, $c['aff']);
+        $ok = match ($c['type']) {
+            'INT', 'INTEGER' => is_int($r),
+            'REAL' => is_float($r),
+            'TEXT' => is_string($r),
+            default => $r instanceof Blob
+        };
+        if (!$ok)
+            throw new SqlError('cannot store ' . strtoupper(Values::type($v)) . ' value in ' . $c['type'] . ' column ' . $label . '.' . ($c['label'] ?? $c['name']));
+        return $r;
     }
 
     private function alterAdd(Transaction $t, array $s, array $p): Result {
@@ -523,6 +546,7 @@ final class Connection {
         if (isset($c['defaultExpr'])) throw new SqlError('Cannot add a column with a non-constant default');
         $c['aff'] = SemanticProfile::affinity($c['type']);
         $c['collate'] = Values::collation($c['collate'] ?? null);
+        if ($schema['strict'] ?? false) $this->strictColumn($schema['label'] ?? $schema['table'], $c);
         $default = Values::apply(Values::untag($c['default']), $c['aff']);
         if ($c['notnull'] && $default === null) throw new SqlError('NOT NULL requires non-NULL default');
         // Keep the existing row format; rewrite atomically. Range dependencies
@@ -1110,7 +1134,9 @@ final class Connection {
         foreach ($schema['cols'] as $c) {
             $n = $c['name'];
             $v = $c['pk'] ? $id : (array_key_exists($n, $given) ? $given[$n] : $this->defaultOf($c));
-            $v = Values::apply($v, $c['aff']);
+            $v = ($schema['strict'] ?? false)
+                ? $this->strictValue($schema['label'] ?? $schema['table'], $c, $v)
+                : Values::apply($v, $c['aff']);
             if ($v === null && $c['notnull'])
                 throw new SqlError('NOT NULL constraint failed: ' . self::qualified($schema, $n));
             $row[] = $v;

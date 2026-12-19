@@ -58,6 +58,8 @@ php -n tests/sql/transactions.php "$D/transactions"
 php -n tests/sql/planner.php "$D/planner"
 python3 tests/sql/planner_differential.py
 python3 tests/sql/affinity.py
+php -n tests/sql/strict_tables.php "$D/strict"
+python3 tests/sql/strict_differential.py
 python3 tests/sql/multiprocess.py
 python3 tests/sql/index_multiprocess.py
 python3 tests/sql/alter_differential.py

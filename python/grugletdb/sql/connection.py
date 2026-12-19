@@ -470,6 +470,8 @@ class Connection(ConnectionRun, Queries, AdvancedSelect, Catalog, Constraints, V
             c = self.prepare_default(c, e)
             c['aff'] = SemanticProfile.affinity(c['type'])
             c['collate'] = Values.collation(c.get('collate'))
+            if s.get('strict'):
+                self.strict_column(s['label'], c)
             cols.append(c)
         schema = {
             'id': os.urandom(16).hex(),
@@ -518,8 +520,35 @@ class Connection(ConnectionRun, Queries, AdvancedSelect, Catalog, Constraints, V
                 'auto': True,
             })
         schema = self.add_constraints(t, schema, s)
+        if s.get('strict'):
+            schema['strict'] = True
         t.put(key, Codec.encode(schema))
         return Result()
+
+    # A STRICT table accepts only these declared types, and every non-default value must fit its column.
+    def strict_column(self, label, c):
+        shown = c.get('label') or c['name']
+        if c['type'] == '':
+            raise SqlError('missing datatype for ' + label + '.' + shown)
+        if c['type'] not in ('INT', 'INTEGER', 'REAL', 'TEXT', 'BLOB', 'ANY'):
+            raise SqlError('unknown datatype for ' + label + '.' + shown + ': "' + (c.get('typeText') or c['type']) + '"')
+
+    def strict_value(self, label, c, v):
+        if v is None or c['type'] == 'ANY':
+            return v
+        r = Values.apply(v, c['aff'])
+        t = c['type']
+        if t in ('INT', 'INTEGER'):
+            ok = isinstance(r, int)
+        elif t == 'REAL':
+            ok = isinstance(r, float)
+        elif t == 'TEXT':
+            ok = isinstance(r, bytes)
+        else:
+            ok = isinstance(r, Values.Blob)
+        if not ok:
+            raise SqlError('cannot store ' + Values.type_of(v).upper() + ' value in ' + t + ' column ' + label + '.' + (c.get('label') or c['name']))
+        return r
 
     def alter_add(self, t, s, p):
         schema = self.schema(t, s['table'])
@@ -537,6 +566,8 @@ class Connection(ConnectionRun, Queries, AdvancedSelect, Catalog, Constraints, V
             raise SqlError('Cannot add a column with a non-constant default')
         c['aff'] = SemanticProfile.affinity(c['type'])
         c['collate'] = Values.collation(c.get('collate'))
+        if schema.get('strict'):
+            self.strict_column(schema.get('label') or schema['table'], c)
         default = Values.apply(Values.untag(c['default']), c['aff'])
         if c['notnull'] and default is None:
             raise SqlError('NOT NULL requires non-NULL default')
@@ -1123,7 +1154,10 @@ class Connection(ConnectionRun, Queries, AdvancedSelect, Catalog, Constraints, V
         for c in schema['cols']:
             n = c['name']
             v = id if c['pk'] else (given[n] if n in given else self.default_of(c))
-            v = Values.apply(v, c['aff'])
+            if schema.get('strict'):
+                v = self.strict_value(schema.get('label') or schema['table'], c, v)
+            else:
+                v = Values.apply(v, c['aff'])
             if v is None and c['notnull']:
                 raise SqlError('NOT NULL constraint failed: ' + self.qualified(schema, n))
             row.append(v)
