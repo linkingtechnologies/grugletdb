@@ -1073,13 +1073,20 @@ final class Connection {
                 yield $id => $this->row($schema, $id, $raw);
             return;
         }
+        $names = array_column($schema['cols'], 'name');
+        $width = count($names);
+        $viaIndex = str_starts_with($access[0], 'SEARCH INDEX ');
         foreach ($t->range($access[1], $access[2], $reverse) as $key => $raw) {
             $id = self::rowId($key);
-            if (str_starts_with($access[0], 'SEARCH INDEX ')) {
+            if ($viaIndex) {
                 $raw = $t->get(self::rowKey($schema, $id));
                 if ($raw === null) throw new SqlError('Dangling index entry');
             }
-            yield $id => $this->row($schema, $id, $raw);
+            $values = Values::decodeRow($raw);
+            if (count($values) !== $width) throw new SqlError('Invalid stored row');
+            $r = array_combine($names, $values);
+            $r['rowid'] = $r['_rowid_'] = $r['oid'] = $id;
+            yield $id => $r;
         }
     }
 
@@ -1882,8 +1889,10 @@ final class Connection {
                 ++$acc[$at[0]];
             }
         }
+        $pred = $s['where'] === null ? null : $e->compile($s['where']);
+        $project = $aggs ? [] : array_map(fn ($x) => $e->compile($x), $exprs);
         foreach ($source as $r) {
-            if ($s['where'] !== null && SemanticProfile::truth($e->value($s['where'], $r)) !== 1) continue;
+            if ($pred !== null && SemanticProfile::truth($pred($r)) !== 1) continue;
             if ($aggs) {
                 foreach ($aggs as $i => $call) $this->advStep($acc, $at[$i], $call, $r, $e, $distinctBytes);
                 if ($distinctBytes > 33554432) throw new SqlError('SELECT result memory budget');
@@ -1893,8 +1902,8 @@ final class Connection {
             if ($limit === 0) break;
             $row = [];
             $rowBytes = 256;
-            foreach ($exprs as $x) {
-                $v = $e->value($x, $r);
+            foreach ($project as $f) {
+                $v = $f($r);
                 $rowBytes += self::materializedValueBytes($v);
                 if ($rowBytes > 33554432) throw new SqlError('SELECT result memory budget');
                 $row[] = $v;
