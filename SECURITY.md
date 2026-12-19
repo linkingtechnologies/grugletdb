@@ -68,7 +68,7 @@ Generation-aware physical IDs have a 192-bit derived digest (generic collision w
 
 ## M12.5 — Current security and recovery clarification
 
-Authentic HEAD replay (including generation rollback in v8/v9) is reproducible even with encryption. Do not restore mutable control in place. The optional recovery witness (`docs/remote/RECOVERY_WITNESS.md`, Source Edition) checks an exact externally frozen state against an independently approved digest; it does not prevent live rollback or prove external isolation. v7–v9 GC remains experimental, with strict operator controls and no application DeleteObject permission. See [M12.5](docs/history/milestones/M12.5.md) for open critical gates.
+Authentic HEAD replay (including generation rollback in v8/v9) is reproducible even with encryption. Do not restore mutable control in place. The optional recovery witness (`docs/remote/RECOVERY_WITNESS.md`, Source Edition) checks an exact externally frozen state against an independently approved digest; it does not prevent live rollback or prove external isolation. v7–v9 GC remains experimental, with strict operator controls and no application DeleteObject permission. The critical gates stay open (see `docs/THREAT_MODEL.md`).
 
 ## M11.7 offline remote maintenance clarification
 

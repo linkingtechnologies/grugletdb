@@ -1,11 +1,12 @@
 # Release checklist — 0.1.0-alpha.35 candidate
 
-Re-evaluate against the exact release commit. Historical passes are recorded in [qualification checkpoints](history/DEVELOPMENT_TIMELINE.md); they are not approvals of a subsequent tree.
+Re-evaluate against the exact release commit. A pass is not an approval of a subsequent tree.
 
 ## Local software qualification
 
 - [ ] Core regression green on PHP 8.3, 8.4 and 8.5, including SQL, storage, encryption, crash, concurrency, backup, GC, scale and frontend tests.
 - [ ] Shared SQL and application conformance green; official ADOdb tests pass.
+- [ ] Python workflow green (`python.yml`: static checks, cross tests on Linux and Windows, the Python engine in `sql-conformance.yml`).
 - [ ] Reproducible source/PHP archives, checksums, Composer path/ZIP installation and consumer smoke tests.
 - [ ] Mechanical provenance and license verification; full manifest integrity.
 - [ ] Comparable performance evidence with correctness and durability retained.

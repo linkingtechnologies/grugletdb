@@ -25,9 +25,6 @@
 These record decisions and results as they stood when written, so they can mention paths that have since moved.
 
 - Architecture decisions: [adr/](adr/)
-- [Development history and qualification checkpoints](history/DEVELOPMENT_TIMELINE.md)
-- Historical audits: [history/audits/](history/audits/)
-- Milestone reports and earlier READMEs: [history/](history/)
 - Origins of the code: [archaeology](history/ARCHAEOLOGY.md), [genealogy](history/GENEALOGY.md), [donors](history/DONORS.md); legal detail in [code provenance](../CODE_PROVENANCE.md) and [third-party notices](../THIRD_PARTY_NOTICES.md)
 
-The distributed backends have their own guides in `docs/remote/`, present in the Source Edition only.
+The experimental remote backends (S3, AWS KMS, NFS) have their own guides in [remote/](remote/README.md). The Python port is described in `python/README.md` (Source Edition only).
