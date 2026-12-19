@@ -1084,13 +1084,22 @@ class Connection(ConnectionRun, Queries, AdvancedSelect, Catalog, Constraints, V
                 if raw is not None:
                     yield id, self.row(schema, id, raw)
             return
+        names = [c['name'] for c in schema['cols']]
+        width = len(names)
+        via_index = access[0].startswith('SEARCH INDEX ')
+        decode = Values.decode_row
         for key, raw in t.range(access[1], access[2], reverse):
             id = self.row_id(key)
-            if access[0].startswith('SEARCH INDEX '):
+            if via_index:
                 raw = t.get(self.row_key(schema, id))
                 if raw is None:
                     raise SqlError('Dangling index entry')
-            yield id, self.row(schema, id, raw)
+            vals = decode(raw)
+            if len(vals) != width:
+                raise SqlError('Invalid stored row')
+            r = dict(zip(names, vals))
+            r['rowid'] = r['_rowid_'] = r['oid'] = id
+            yield id, r
 
     def next_row_id(self, t, schema):
         prefix = self.prefix(schema)
