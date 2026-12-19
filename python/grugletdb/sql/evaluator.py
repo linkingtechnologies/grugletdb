@@ -643,6 +643,8 @@ class Evaluator:
         return _wrap64(x << n) if left else x >> n
 
     def _in(self, e, row):
+        if _isset(e, 6):
+            return self._quantified(e, row)
         if not e[2]:
             return 1 if e[3] else 0
         x = self.value(e[1], row)
@@ -679,6 +681,26 @@ class Evaluator:
             if r is None:
                 unknown = True
         return None if unknown else (1 if e[3] else 0)
+
+    # x op ALL|ANY (SELECT ...): ALL is true on an empty set, ANY false; an unknown comparison matters only when
+    # no other one decides.
+    def _quantified(self, e, row):
+        op, all_ = e[6]
+        if not e[2]:
+            return 1 if all_ else 0
+        x = self.value(e[1], row)
+        coll = self.collation_of(e[1]) if self.decides_collation(e[1]) else (e[4] if len(e) > 4 else None)
+        unknown = False
+        for a in e[2]:
+            self.subquery_comparisons += 1
+            if self.subquery_comparisons > 10000000:
+                raise SqlError('IN subquery work limit')
+            r = self._comparison(op, x, self.value(a, row), self._affinity(e[1]), self._affinity(a), coll)
+            if r is None:
+                unknown = True
+            elif r == (0 if all_ else 1):
+                return r
+        return None if unknown else (1 if all_ else 0)
 
     # A long list of values from an uncorrelated subquery is looked up in a hash instead of compared one by one.
     # That is the same answer only when no affinity is applied to either side, which holds when both have the
@@ -1020,7 +1042,10 @@ class Evaluator:
         kind, result, aff, coll = res[:4]
         if kind == 'in':
             items = [['resolved', v, aff] for v in result]
-            return self._in(['inselect', e[4], items, e[5], coll], row)
+            node = ['inselect', e[4], items, e[5], coll]
+            if len(e) > 8:
+                node += [None, e[8]]
+            return self._in(node, row)
         return result
 
     def _absolute(self, v):

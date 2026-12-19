@@ -6,6 +6,7 @@ from . import values as Values
 from .evaluator import Evaluator
 from .result import Result
 from .strs import b as _b
+from .parser import ascii_lower
 from .topn import TopN
 from .values import Blob, SqlError
 
@@ -83,6 +84,10 @@ class AdvancedSelect:
                 x[4] = f(x[4])
         return x
 
+    # Columns of a table joined with USING or NATURAL that stand for the same column of the left side: a bare
+    # name no longer reaches them, and * lists them once.
+    adv_hidden = {}
+
     def adv_resolve(self, x, scope, aliases=None, prefer_alias=False):
         if aliases is None:
             aliases = {}
@@ -95,7 +100,7 @@ class AdvancedSelect:
             n = x[1]
             if prefer_alias and aliases.get(n) is not None:
                 return aliases[n]
-            matches = [k for k in scope if k[k.find('.') + 1:] == n]
+            matches = [k for k in scope if k not in self.adv_hidden and k[k.find('.') + 1:] == n]
             if len(matches) > 1:
                 raise SqlError('Ambiguous column: ' + n)
             if matches:
@@ -560,11 +565,65 @@ class AdvancedSelect:
             if not matched and kind == 'left':
                 yield _union(l, nulls)
 
+    # Turns each USING / NATURAL join into an equality ON condition and works out the hidden right-hand
+    # columns and the order of * (merged columns, then the rest of the left side, then the rest of the right).
+    def adv_using(self, s, schemas):
+        if not any('using' in j or 'natural' in j for j in s['joins']):
+            return {}, None
+        hidden = {}
+        first = s['source']['alias']
+        left = [[first, c['name'], _coalesce(c.get('label'), c['name'])] for c in schemas[first]['cols']]
+
+        def lookup(lst, n):
+            n = ascii_lower(n)
+            return [i for i, e in enumerate(lst) if ascii_lower(e[1]) == n]
+
+        joins = []
+        for j in s['joins']:
+            alias = j['alias']
+            right = [[alias, c['name'], _coalesce(c.get('label'), c['name'])] for c in schemas[alias]['cols']]
+            if 'using' not in j and 'natural' not in j:
+                left = left + right
+                joins.append(j)
+                continue
+            names = list(j.get('using', []))
+            if 'natural' in j:
+                for e in left:
+                    if lookup(right, e[1]) and ascii_lower(e[1]) not in [ascii_lower(x) for x in names]:
+                        names.append(e[1])
+            on = None
+            merged = []
+            gone = set()
+            for n in names:
+                l = lookup(left, n)
+                r = lookup(right, n)
+                if len(l) > 1:
+                    raise SqlError('Ambiguous column: ' + n)
+                if not l or not r:
+                    raise SqlError('Unknown column in USING: ' + n)
+                le = left[l[0]]
+                re_ = right[r[0]]
+                on = self.adv_and(on, ['binary', '=', ['qualified', le[0], le[1]], ['qualified', re_[0], re_[1]]])
+                hidden[re_[0] + '.' + re_[1]] = True
+                merged.append(le)
+                gone.add(('l', l[0]))
+                gone.add(('r', r[0]))
+            j = {k: v for k, v in j.items() if k not in ('using', 'natural')}
+            j['on'] = on
+            joins.append(j)
+            rest = [e for k, e in enumerate(left) if ('l', k) not in gone]
+            rest += [e for k, e in enumerate(right) if ('r', k) not in gone]
+            left = merged + rest
+        s['joins'] = joins
+        return hidden, left
+
     def advanced_select(self, t, s, p):
+        s = dict(s)
         schemas = {}
         scope = {}
         coll_scope = {}
         sources = [] if s['source'] is None else [s['source']] + list(s['joins'])
+        self.adv_hidden = {}
         for src in sources:
             alias = src['alias']
             if '.' in alias or alias in schemas:
@@ -572,9 +631,16 @@ class AdvancedSelect:
             schema = schemas[alias] = self.schema(t, src['table'])
             scope = _union(scope, self.adv_scope(schema, alias))
             coll_scope = _union(coll_scope, self.adv_collations(schema, alias))
+        hidden, star_order = self.adv_using(s, schemas)
+        self.adv_hidden = hidden
+        seen = {}
+        seen_coll = {}
+        for src in ([] if s['source'] is None else [s['source']] + list(s['joins'])):
+            seen = _union(seen, self.adv_scope(schemas[src['alias']], src['alias']))
+            seen_coll = _union(seen_coll, self.adv_collations(schemas[src['alias']], src['alias']))
             if src.get('on') is not None:
-                Evaluator(p, dict(scope), None, False, dict(coll_scope)).validate(
-                    self.adv_resolve(src['on'], scope))
+                Evaluator(p, dict(seen), None, False, dict(seen_coll)).validate(
+                    self.adv_resolve(src['on'], seen))
         e = Evaluator(p, dict(scope), None, False, dict(coll_scope))
         exprs = []
         columns = []
@@ -583,6 +649,11 @@ class AdvancedSelect:
             if x[0] in ('star', 'qstar'):
                 if alias is not None or not schemas:
                     raise SqlError('Invalid star')
+                if x[0] == 'star' and star_order is not None:
+                    for a, n, label in star_order:
+                        columns.append(label)
+                        exprs.append(['col', a + '.' + n])
+                    continue
                 if x[0] == 'star':
                     tables = schemas
                 else:
@@ -724,6 +795,7 @@ class AdvancedSelect:
         if len(s['joins']) > 8 and not comma_plan:
             raise SqlError('JOIN limit: wide join requires optimized comma plan')
         if limit != 0:
+            self.adv_hidden = hidden
             for row in self.adv_source(t, s['source'], schemas, s['joins'], p, where, needed, comma_plan):
                 if where is not None and Values.truth(e.value(where, row)) != 1:
                     continue

@@ -553,6 +553,7 @@ final class Evaluator {
     }
 
     private function in(array $e, array $row): ?int {
+        if (isset($e[6])) return $this->quantified($e, $row);
         if (!$e[2]) return $e[3] ? 1 : 0;
         $x = $this->value($e[1], $row);
         $unknown = false;
@@ -583,6 +584,23 @@ final class Evaluator {
             if ($r === null) $unknown = true;
         }
         return $unknown ? null : ($e[3] ? 1 : 0);
+    }
+
+    // x op ALL|ANY (SELECT ...): ALL is true on an empty set, ANY false; an unknown comparison matters only when
+    // no other one decides.
+    private function quantified(array $e, array $row): ?int {
+        [$op, $all] = $e[6];
+        if (!$e[2]) return $all ? 1 : 0;
+        $x = $this->value($e[1], $row);
+        $coll = $this->decidesCollation($e[1]) ? $this->collationOf($e[1]) : ($e[4] ?? null);
+        $unknown = false;
+        foreach ($e[2] as $a) {
+            if (++$this->subqueryComparisons > 10000000) throw new SqlError('IN subquery work limit');
+            $r = $this->comparison($op, $x, $this->value($a, $row), $this->affinity($e[1]), $this->affinity($a), $coll);
+            if ($r === null) $unknown = true;
+            elseif ($r === ($all ? 0 : 1)) return $r;
+        }
+        return $unknown ? null : ($all ? 1 : 0);
     }
 
     // A long list of values from an uncorrelated subquery is looked up in a hash instead of compared one by one.
@@ -888,7 +906,9 @@ final class Evaluator {
         [$kind, $result, $aff, $coll] = (self::$subquery)($e, $values, $affinities, $collations) + [3 => null];
         if ($kind === 'in') {
             $list = array_map(static fn ($v) => ['resolved', $v, $aff], $result);
-            return $this->in(['inselect', $e[4], $list, $e[5], $coll], $row);
+            $node = ['inselect', $e[4], $list, $e[5], $coll];
+            if (isset($e[8])) array_push($node, null, $e[8]);
+            return $this->in($node, $row);
         }
         return $result;
     }

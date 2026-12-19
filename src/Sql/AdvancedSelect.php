@@ -54,6 +54,10 @@ trait AdvancedSelect {
         return $x;
     }
 
+    // Columns of a table joined with USING or NATURAL that stand for the same column of the left side: a bare
+    // name no longer reaches them, and * lists them once.
+    private array $advHidden = [];
+
     private function advResolve(array $x, array $scope, array $aliases = [], bool $preferAlias = false): array {
         if ($x[0] === 'qualified') {
             $key = $x[1] . '.' . $x[2];
@@ -64,7 +68,8 @@ trait AdvancedSelect {
             $n = $x[1];
             if ($preferAlias && isset($aliases[$n])) return $aliases[$n];
             $matches = [];
-            foreach ($scope as $k => $v) if (substr($k, strpos($k, '.') + 1) === $n) $matches[] = $k;
+            foreach ($scope as $k => $v)
+                if (!isset($this->advHidden[$k]) && substr($k, strpos($k, '.') + 1) === $n) $matches[] = $k;
             if (count($matches) > 1) throw new SqlError('Ambiguous column: ' . $n);
             if ($matches) return ['col', $matches[0]];
             if (isset($aliases[$n])) return $aliases[$n];
@@ -514,11 +519,59 @@ trait AdvancedSelect {
         }
     }
 
+    // Turns each USING / NATURAL join into an equality ON condition and works out the hidden right-hand
+    // columns and the order of * (merged columns, then the rest of the left side, then the rest of the right).
+    private function advUsing(array &$s, array $schemas): array {
+        if (!array_filter($s['joins'], fn ($j) => isset($j['using']) || isset($j['natural']))) return [[], null];
+        $hidden = [];
+        $left = [];
+        $first = $s['source']['alias'];
+        foreach ($schemas[$first]['cols'] as $c) $left[] = [$first, $c['name'], $c['label'] ?? $c['name']];
+        foreach ($s['joins'] as $i => $j) {
+            $alias = $j['alias'];
+            $right = [];
+            foreach ($schemas[$alias]['cols'] as $c) $right[] = [$alias, $c['name'], $c['label'] ?? $c['name']];
+            if (!isset($j['using']) && !isset($j['natural'])) {
+                $left = array_merge($left, $right);
+                continue;
+            }
+            $lookup = fn (array $list, string $n) => array_keys(array_filter($list, fn ($e) => strtolower($e[1]) === strtolower($n)));
+            $names = $j['using'] ?? [];
+            if (isset($j['natural']))
+                foreach ($left as $e)
+                    if ($lookup($right, $e[1]) && !in_array(strtolower($e[1]), array_map('strtolower', $names), true)) $names[] = $e[1];
+            $on = null;
+            $merged = [];
+            $gone = [];
+            foreach ($names as $n) {
+                $l = $lookup($left, $n);
+                $r = $lookup($right, $n);
+                if (count($l) > 1) throw new SqlError('Ambiguous column: ' . $n);
+                if (!$l || !$r) throw new SqlError('Unknown column in USING: ' . $n);
+                $le = $left[$l[0]];
+                $re = $right[$r[0]];
+                $on = $this->advAnd($on, ['binary', '=', ['qualified', $le[0], $le[1]], ['qualified', $re[0], $re[1]]]);
+                $hidden[$re[0] . '.' . $re[1]] = true;
+                $merged[] = $le;
+                $gone[$l[0]] = true;
+                $gone['r' . $r[0]] = true;
+            }
+            $s['joins'][$i]['on'] = $on;
+            unset($s['joins'][$i]['using'], $s['joins'][$i]['natural']);
+            $rest = [];
+            foreach ($left as $k => $e) if (!isset($gone[$k])) $rest[] = $e;
+            foreach ($right as $k => $e) if (!isset($gone['r' . $k])) $rest[] = $e;
+            $left = array_merge($merged, $rest);
+        }
+        return [$hidden, $left];
+    }
+
     private function advancedSelect(Transaction $t, array $s, array $p): Result {
         $schemas = [];
         $scope = [];
         $collScope = [];
         $sources = $s['source'] === null ? [] : array_merge([$s['source']], $s['joins']);
+        $this->advHidden = [];
         foreach ($sources as $src) {
             $alias = $src['alias'];
             if (str_contains($alias, '.') || isset($schemas[$alias]))
@@ -526,8 +579,16 @@ trait AdvancedSelect {
             $schema = $schemas[$alias] = $this->schema($t, $src['table']);
             $scope += $this->advScope($schema, $alias);
             $collScope += $this->advCollations($schema, $alias);
+        }
+        [$hidden, $starOrder] = $this->advUsing($s, $schemas);
+        $this->advHidden = $hidden;
+        $seen = [];
+        $seenColl = [];
+        foreach ($s['source'] === null ? [] : array_merge([$s['source']], $s['joins']) as $src) {
+            $seen += $this->advScope($schemas[$src['alias']], $src['alias']);
+            $seenColl += $this->advCollations($schemas[$src['alias']], $src['alias']);
             if (isset($src['on']) && $src['on'] !== null)
-                (new Evaluator($p, $scope, null, false, $collScope))->validate($this->advResolve($src['on'], $scope));
+                (new Evaluator($p, $seen, null, false, $seenColl))->validate($this->advResolve($src['on'], $seen));
         }
         $e = new Evaluator($p, $scope, null, false, $collScope);
         $exprs = [];
@@ -536,6 +597,13 @@ trait AdvancedSelect {
         foreach ($s['cols'] as [$x, $alias, $text, $spelled]) {
             if (in_array($x[0], ['star', 'qstar'], true)) {
                 if ($alias !== null || !$schemas) throw new SqlError('Invalid star');
+                if ($x[0] === 'star' && $starOrder !== null) {
+                    foreach ($starOrder as [$a, $n, $label]) {
+                        $columns[] = $label;
+                        $exprs[] = ['col', $a . '.' . $n];
+                    }
+                    continue;
+                }
                 $tables = $x[0] === 'star'
                     ? $schemas
                     : [$x[1] => $schemas[$x[1]] ?? throw new SqlError('Unknown table')];
@@ -656,6 +724,7 @@ trait AdvancedSelect {
             && !array_filter($all, fn ($x) => $this->advVolatile($x));
         if (count($s['joins']) > 8 && !$commaPlan) throw new SqlError('JOIN limit: wide join requires optimized comma plan');
         if ($limit !== 0) {
+            $this->advHidden = $hidden;
             foreach ($this->advSource($t, $s['source'], $schemas, $s['joins'], $p, $where, $needed, $commaPlan) as $row) {
                 if ($where !== null && Values::truth($e->value($where, $row)) !== 1) continue;
                 if ($grouped) {

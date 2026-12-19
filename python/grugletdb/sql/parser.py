@@ -63,7 +63,8 @@ PREC = {
 
 
 class Parser:
-    def __init__(self, sql):
+    def __init__(self, sql, quantified=False):
+        self.quantified = quantified
         self.spelled = ''
         self.slot = 0
         self.named = {}
@@ -356,6 +357,19 @@ class Parser:
                         continue
                     x = ['between', x, a, b, neg]
                     continue
+                if (self.quantified and op in ('=', '==', '<>', '!=', '<', '>', '<=', '>=')
+                        and self.token() in ('ALL', 'ANY', 'SOME')):
+                    if x[0] == 'row':
+                        raise SqlError('Unsupported quantified row comparison')
+                    all_ = self.take()[1].upper() == 'ALL'
+                    self.need('(')
+                    if not self.at('SELECT') and not self.at('WITH') and not self.at('VALUES'):
+                        raise SqlError('Quantified comparison needs a subquery')
+                    q = self.subselect()
+                    self.need(')')
+                    cmp_ = '=' if op == '==' else ('<>' if op == '!=' else op)
+                    x = ['inquery', x, q, False, [cmp_, all_]]
+                    continue
                 y = self.expr(p + 1)
                 if (op == 'LIKE' or op == 'GLOB') and self.eat('ESCAPE'):
                     x = ['escape', op, x, y, self.expr(p + 1), neg]
@@ -628,9 +642,17 @@ class Parser:
 
     def joins(self):
         joins = []
-        while self.token() in ('JOIN', 'INNER', 'LEFT', 'CROSS', ','):
+        starts = ('JOIN', 'INNER', 'LEFT', 'CROSS', ',', 'NATURAL') if self.quantified \
+            else ('JOIN', 'INNER', 'LEFT', 'CROSS', ',')
+        while self.token() in starts:
             kind = 'inner'
-            if self.eat(','):
+            natural = False
+            # NATURAL and USING are resolved against the table columns when the SELECT runs; only the dialect
+            # frontend (flag on) produces them.
+            if self.token() == 'NATURAL':
+                self.take()
+                natural = True
+            if not natural and self.eat(','):
                 source = self.source()
                 source.update({'kind': 'cross', 'on': None, 'comma': True})
                 joins.append(source)
@@ -641,13 +663,26 @@ class Parser:
                 kind = 'left'
                 self.eat('OUTER')
             elif self.eat('CROSS'):
+                if natural:
+                    raise SqlError('NATURAL CROSS JOIN is not valid')
                 kind = 'cross'
             else:
                 self.eat('INNER')
             self.need('JOIN')
             source = self.source()
-            on = self.expr() if self.eat('ON') else None
+            extra = {}
+            if natural:
+                extra['natural'] = True
+            elif self.quantified and self.eat('USING'):
+                if kind == 'cross':
+                    raise SqlError('CROSS JOIN cannot have USING')
+                names = self.name_list()
+                if len({ascii_lower(n) for n in names}) != len(names):
+                    raise SqlError('Duplicate column in USING')
+                extra['using'] = names
+            on = None if extra or not self.eat('ON') else self.expr()
             source.update({'kind': kind, 'on': on})
+            source.update(extra)
             joins.append(source)
             if len(joins) > 8:
                 raise SqlError('JOIN limit')

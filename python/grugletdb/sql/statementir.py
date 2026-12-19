@@ -155,6 +155,8 @@ class Sql92Dialect:
                          'ROLLBACK', 'SAVEPOINT', 'RELEASE', 'WITH', 'START'))
     FUNCTIONS = frozenset(('CHAR_LENGTH', 'CHARACTER_LENGTH', 'OCTET_LENGTH', 'SUBSTRING', 'TRIM', 'POSITION'))
     COMPARISONS = frozenset(('=', '<>', '!=', '<', '>', '<=', '>='))
+    mode = None
+    quantified = False
     DATE = r'(?:[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01]))'
     TIME = r'(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\.[0-9]+)?)'
 
@@ -177,8 +179,16 @@ class Sql92Dialect:
         if not tokens:
             raise SqlError('Empty statement')
         tokens = self._statement(tokens)
+        self.quantified = False
         out = [t[1].encode('utf-8', 'surrogateescape') if t[2] < 0 else sql[t[2]:t[3]] for t in self._rewrite(tokens)]
-        return SQLiteDialect().compile(b' '.join(out))
+        # A stored definition is read back by the native parser, which has neither quantified comparisons nor
+        # NATURAL/USING joins; the flag covers all of them.
+        if self.quantified and self._is(tokens[0], ('CREATE', 'ALTER')):
+            raise SqlError('Quantified comparison or NATURAL/USING join is not allowed in a stored definition')
+        ast = Parser(b' '.join(out), self.quantified).parse()
+        if self.mode is not None:
+            ast['mode'] = self.mode
+        return ast
 
     @staticmethod
     def _syn(kind, text):
@@ -207,9 +217,11 @@ class Sql92Dialect:
         elif self._is(t[0], ('BEGIN', 'COMMIT', 'ROLLBACK')) and len(t) > 1 and self._is(t[1], ('WORK',)):
             del t[1]
         n = len(t)
+        self.mode = None
         if self._is(t[0], ('DROP',)) and self._is(t[n - 1], ('RESTRICT', 'CASCADE')):
-            if uc(t[n - 1][1]) == 'CASCADE':
-                raise SqlError('Unsupported DROP ... CASCADE')
+            if len(t) < 2 or not self._is(t[1], ('TABLE', 'VIEW')):
+                raise SqlError('DROP ... RESTRICT|CASCADE applies to tables and views')
+            self.mode = t[n - 1][1].lower()
             t.pop()
             n -= 1
         depth = 0
@@ -317,12 +329,15 @@ class Sql92Dialect:
                 all_ = uc(t[i + 1][1]) == 'ALL'
                 if x[1] == '=' and not all_:
                     out.append(self._syn('word', 'IN'))
-                elif x[1] in ('<>', '!=') and all_:
+                    i += 2
+                    continue
+                if x[1] in ('<>', '!=') and all_:
                     out += [self._syn('word', 'NOT'), self._syn('word', 'IN')]
-                else:
-                    raise SqlError('Unsupported quantified comparison')
-                i += 2
-                continue
+                    i += 2
+                    continue
+                self.quantified = True
+            if self._is(x, ('NATURAL', 'USING')):
+                self.quantified = True
             if x[0] == 'word' and i + 1 < n and self._op(t[i + 1], '(') and uc(x[1]) in self.FUNCTIONS:
                 close = self._close(t, i + 1)
                 out += self._call(uc(x[1]), t[i + 2:close])

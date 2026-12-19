@@ -4,7 +4,7 @@
 
 First entry of the changelog: the earlier development history was dropped when the repository was prepared for publication. This is the state being published.
 
-- Added the `sql92-entry` dialect (`Sql92Dialect`, PHP and Python): SQL-92 entry-level spellings rewritten onto the native engine, native semantics, not a conformance claim. See `docs/API.md`.
+- Added the `sql92-entry` dialect (`Sql92Dialect`, PHP and Python): SQL-92 entry-level spellings rewritten onto the native engine, native semantics, not a conformance claim. It also accepts `> ALL/ANY/SOME (subquery)` with exact three-valued logic, `JOIN ... USING` and `NATURAL JOIN` (resolved by the engine at run time), and `DROP TABLE|VIEW ... RESTRICT|CASCADE` for dependent views. See `docs/API.md`.
 
 - **Engine (PHP, reference):** embedded relational database on an LSM engine (`lsm-o1`, packed binary storage with Bloom filters and tiered compaction), optimistic transactions, group commit, checkpoints, garbage collection, backup and restore, integrity check, optional AES-256-GCM encryption with key envelopes.
 - **SQL:** native SQL following SQLite 3.40.1 semantics (not its file format) for the SQL used by the Camila PHP framework; see `docs/SQL_COMPATIBILITY.md`. A restricted MySQL-inspired frontend and an ADOdb driver (`drivers/adodb`) sit on the same engine.

@@ -20,7 +20,7 @@ def php_json(x):
     if isinstance(x, (list, tuple)):
         return [php_json(v) for v in x]
     if isinstance(x, str):
-        return ''.join('\ufffd' if '\udc80' <= c <= '\udcff' else c for c in x)
+        return x.encode('utf-8', 'surrogateescape').decode('utf-8', 'replace')
     return x
 
 
@@ -113,9 +113,40 @@ def sql92_end_to_end():
         db.execute(b'DELETE FROM emp')
         db.execute(b'ROLLBACK WORK')
         ck(rows(b'SELECT COUNT(*) FROM emp') == [[2]], 'rollback work')
-        for bad in (b'SELECT id FROM emp WHERE id > ALL (SELECT id FROM emp)', b"SELECT DATE '2020-13-01'",
-                    b'DROP TABLE dept CASCADE', b'PRAGMA table_info(emp)', b'INSERT OR REPLACE INTO dept VALUES (1)',
-                    b'SELECT * FROM emp NATURAL JOIN dept', b'GRANT SELECT ON emp TO PUBLIC'):
+        ck(rows(b'SELECT id FROM emp WHERE id >= ALL (SELECT id FROM emp)') == [[2]], '>= ALL')
+        ck(rows(b'SELECT id FROM emp WHERE id > ALL (SELECT id FROM emp)') == [], '> ALL')
+        ck(rows(b'SELECT id FROM emp WHERE id < ANY (SELECT id FROM emp)') == [[1]], '< ANY')
+        db.execute(b'CREATE VIEW ev AS SELECT id FROM emp')
+        try:
+            db.execute(b'DROP TABLE emp RESTRICT')
+            raise SystemExit('FAIL sql92 end to end: RESTRICT dropped a table with a view')
+        except SqlError:
+            pass
+        db.execute(b'DROP VIEW ev CASCADE')
+        db.execute(b'CREATE TABLE l(k INTEGER, a INTEGER, c INTEGER)')
+        db.execute(b'CREATE TABLE r(k INTEGER, b INTEGER, c INTEGER)')
+        db.execute(b'CREATE TABLE s(k INTEGER, d INTEGER)')
+        db.execute(b'INSERT INTO l VALUES (1,10,100),(2,20,200),(3,30,300)')
+        db.execute(b'INSERT INTO r VALUES (1,11,100),(2,22,999),(4,44,400)')
+        db.execute(b'INSERT INTO s VALUES (1,5),(3,6)')
+        ck(rows(b'SELECT * FROM l JOIN r USING (k) ORDER BY k') == [[1, 10, 100, 11, 100], [2, 20, 200, 22, 999]],
+           'USING star')
+        ck(rows(b'SELECT * FROM l NATURAL JOIN r') == [[1, 100, 10, 11]], 'NATURAL star')
+        ck(rows(b'SELECT k, a, b FROM l LEFT JOIN r USING (k) ORDER BY k') == [[1, 10, 11], [2, 20, 22], [3, 30, None]],
+           'LEFT USING')
+        ck(rows(b'SELECT * FROM l JOIN r USING (k) JOIN s USING (k)') == [[1, 10, 100, 11, 100, 5]], 'chained USING')
+        ck(rows(b'SELECT COUNT(*) FROM s NATURAL JOIN emp') == [[4]], 'NATURAL without common columns')
+        for bad in (b'SELECT c FROM l JOIN r USING (k)', b'SELECT * FROM l JOIN r USING (a)',
+                    b'CREATE VIEW nv AS SELECT * FROM l NATURAL JOIN s'):
+            try:
+                db.execute(bad)
+            except SqlError:
+                continue
+            raise SystemExit('FAIL sql92 end to end: accepted ' + repr(bad))
+        for bad in (b"SELECT DATE '2020-13-01'", b'DROP SCHEMA s CASCADE',
+                    b'CREATE VIEW bv AS SELECT id FROM emp WHERE id > ALL (SELECT id FROM emp)',
+                    b'PRAGMA table_info(emp)', b'INSERT OR REPLACE INTO dept VALUES (1)',
+                    b'GRANT SELECT ON emp TO PUBLIC'):
             try:
                 db.prepare(bad)
             except SqlError:

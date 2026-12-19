@@ -48,8 +48,47 @@ class Views:
             if s['if']:
                 return Result()
             raise SqlError('No such view: ' + s['name'])
+        self.drop_dependents(t, s, s['name'], 'view')
         t.delete(key)
         return Result()
+
+    def dependent_views(self, t, name):
+        """Views that read name, directly or through other views."""
+        reads = {}
+        for _, raw in t.range(b'sql:w:', b'sql:w;'):
+            v = json.loads(raw)
+            if v['body'] not in self.view_ast:
+                self.view_ast[v['body']] = Parser(_b(v['body'])).parse()
+            ast = self.view_ast[v['body']]
+            names = {}
+            self.source_names(ast, names)
+            for w in ast.get('with') or []:
+                names.pop(w[0], None)
+            reads[str(v['name'])] = names
+        found = {name}
+        out = []
+        grew = True
+        while grew:
+            grew = False
+            for view, names in reads.items():
+                if view not in found and any(n in found for n in names):
+                    found.add(view)
+                    out.append(view)
+                    grew = True
+        return out
+
+    def drop_dependents(self, t, s, name, what):
+        """DROP ... RESTRICT refuses while a view reads the object; DROP ... CASCADE drops those views as well."""
+        mode = s.get('mode')
+        if mode is None:
+            return
+        views = self.dependent_views(t, name)
+        if mode == 'restrict':
+            if views:
+                raise SqlError('Cannot drop ' + what + ' ' + name + ': view ' + views[0] + ' depends on it')
+            return
+        for view in views:
+            t.delete(self.view_key(view))
 
     def view_list(self, t):
         """[name, columns, sql text, creation order, name as written] of each view."""

@@ -717,7 +717,7 @@ final class Connection {
         $indexed = array_flip(array_merge(...array_column($schema['indexes'] ?? [], 'cols') ?: [[]]));
         foreach ($this->terms($where) as $term) {
             if ($term[0] === 'binary' && $term[1] === 'OR') $alternatives[] = $term;
-            if (($term[0] === 'in' || $term[0] === 'inselect') && !$term[3]) {
+            if (($term[0] === 'in' || $term[0] === 'inselect') && !$term[3] && !isset($term[6])) {
                 $n = $e->column($term[1]);
                 if ($n === null) continue;
                 $rowid = $n === $schema['pk'] || in_array($n, ['rowid', '_rowid_', 'oid'], true);
@@ -1262,6 +1262,7 @@ final class Connection {
             }
             $schema = $this->schema($t, $s['table']);
             $this->protectForeignDrop($t, $schema);
+            $this->dropDependents($t, $s, $s['table'], 'table');
             foreach ($this->rawRows($t, $schema) as $id => $raw) {
                 $this->indexRow($t, $schema, $this->row($schema, $id, $raw), $id, false);
                 $t->delete(self::rowKey($schema, $id));
