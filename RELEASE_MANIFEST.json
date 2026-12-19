@@ -70,7 +70,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "b21ab68c3ddc299d4663cafca83321b5d1097b403920bdb595f858e01dc467e6",
+      "sha256": "59e08fc7260d00304a684ab1c90fb5e2664e05a8d33a7da21d0677ed4a52afb4",
       "mode": 420
     },
     {
@@ -3075,12 +3075,12 @@
     },
     {
       "path": "tests/sql/py_adapter.py",
-      "sha256": "6ab08198df396aa71e841cb0f778d64773a89ab0a2b56293755e7cc81d8d873e",
+      "sha256": "94ef40f3e9b3b4b99122d3d15025c5583250f4f944d2f8fd6a29e0b7b00ab9d5",
       "mode": 420
     },
     {
       "path": "tests/sql/python_engine/sitecustomize.py",
-      "sha256": "38515397965bbb4b2dd82ac7e81066f652109c6401b22ede8ac54014379d1da5",
+      "sha256": "249d71e4d239a4aa9e033f8a5ceb1e1dfede78e123c99a3dcbe100498f783fa9",
       "mode": 420
     },
     {

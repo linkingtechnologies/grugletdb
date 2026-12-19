@@ -12,10 +12,13 @@ sys.path.insert(0, str(ROOT / 'python'))
 sys.setrecursionlimit(10000)
 sys.stdin.reconfigure(encoding='utf-8')
 
-from grugletdb.sql import values  # noqa: E402
+from grugletdb.sql import sqldate, values  # noqa: E402
 from grugletdb.sql.connection import Connection  # noqa: E402
 from grugletdb.storage import writer  # noqa: E402
 from grugletdb.storage.encryption import Aes256Gcm  # noqa: E402
+
+# PHP runners honour -d date.timezone=...; the shim passes it on as this variable.
+sqldate.timezone = os.environ.get('GRUGLETDB_DATE_TIMEZONE', sqldate.timezone)
 
 
 class Store:

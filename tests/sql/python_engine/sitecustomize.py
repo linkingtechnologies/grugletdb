@@ -23,6 +23,11 @@ if os.environ.get('GRUGLETDB_SQL_ENGINE') == 'python':
         return args
 
     def _init(self, args, *a, **kw):
-        _popen(self, _swap(args), *a, **kw)
+        new = _swap(args)
+        if new is not args:
+            zone = next((str(x).split('=', 1)[1] for x in args if str(x).startswith('date.timezone=')), None)
+            if zone:
+                kw['env'] = dict(kw.get('env') or os.environ, GRUGLETDB_DATE_TIMEZONE=zone)
+        _popen(self, new, *a, **kw)
 
     subprocess.Popen.__init__ = _init
