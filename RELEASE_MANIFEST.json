@@ -75,7 +75,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "15e9d0c002405094476998773c7da18de1bfd539c4e1970f349b98896202e59c",
+      "sha256": "89bb21edb95552effb63ab662a0b55f24fb5c1759e9e6e7d12e816753f6bbca3",
       "mode": 420
     },
     {
@@ -995,7 +995,7 @@
     },
     {
       "path": "python/grugletdb/storage/s3.py",
-      "sha256": "75946246e3e463cd677020aaf899b2d9994187943e7dc2859e69c42095a896be",
+      "sha256": "e85b13faecba25f17b2f7b15d833fd418315a40edd7981a612b4231a3880a5b8",
       "mode": 420
     },
     {

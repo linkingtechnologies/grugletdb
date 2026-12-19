@@ -1,5 +1,7 @@
 ## Unreleased
 
+- **Fixed (Python, S3):** a direct commit that finds the writer fence held by a group-commit leader gave up after 100 short retries (about 1.5 s), so under load on a slower endpoint (moto) it could fail with CAS retry budget exhausted while the other writers were healthy. It now keeps retrying until both 100 attempts and 60 s have passed (publish(build, max_retries=100, max_wait=60.0)). s3_cross.py --moto now passes.
+
 - **Changed (layout):** the xperimental/ folder is gone. The S3, AWS KMS and NFS code is now src/Remote/ (still marked EXPERIMENTAL in each file, in docs/remote/README.md and in the support matrix) and is autoloaded on first use by src/GrugletDB.php; src/Remote/Remote.php replaces xperimental/distributed.php as the eager loader. Tests moved to 	ests/remote/, the operator commands and lab files to 	ools/remote/, the guides to docs/remote/, the examples to xamples/. The PHP Edition and the Composer package now include src/Remote/.
 
 - **Added (CI):** `.github/workflows/python.yml` (fast static checks on every push: `composer validate`, release manifest, baseline, byte-compile; and the Python-against-PHP cross tests on Linux and Windows with Python 3.10, 3.12 and 3.14, plus the S3 loopback cross test on Linux) and a `python-engine` job in `sql-conformance.yml` that runs the SQL corpus, the SQLite 3.40.1 differentials, the PHP-OpenSSL worker scripts, `sql_corpus.py` and SQLLogicTest select1–5 on the Python engine. All third-party actions are now pinned to commit hashes (tag kept as a comment). Not yet executed on GitHub.
