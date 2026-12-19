@@ -743,15 +743,21 @@ class S3Store:
         if not self._write_control(c, etag):
             raise Conflict('Replica publication raced')
 
-    def publish(self, build, max_retries=100):
+    def publish(self, build, max_retries=100, max_wait=60.0):
         with self.writer():
-            for i in range(max_retries + 1):
+            deadline = time.monotonic() + max_wait
+            i = 0
+            while True:
                 head = self.head()
                 manifest = build(head)
                 if self.compare_and_swap(head, manifest):
                     return manifest
-                # A queue leader may hold the fence for a whole batch; back off instead of spending the budget.
+                # A queue leader may hold the fence for a whole batch, which on a slow endpoint outlasts the
+                # attempts: give up only when both the attempts and the time are spent.
+                if i >= max_retries and time.monotonic() >= deadline:
+                    break
                 time.sleep(random.uniform(0.5, 1) * min(30000, 1000 * (i + 1)) / 1e6)
+                i += 1
         raise Conflict('CAS retry budget exhausted')
 
     # -- group commit queue (same control-v6 queue and receipts as PHP's S3Store; either runtime may lead a batch)
