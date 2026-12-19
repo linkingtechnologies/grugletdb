@@ -499,6 +499,12 @@ final class BinaryLsm implements PreparedEngine {
             $g = $reverse ? $this->reverseRun($r, $lo, $hi) : $this->run($r, $lo, $hi);
             if ($g->valid()) $its[$i] = $g;
         }
+        if (count($its) === 1) {
+            // A single run has no duplicates to reconcile.
+            $g = reset($its);
+            foreach ($g as $k => $v) if ($v !== null || $keepTombstones) yield (string) $k => $v;
+            return;
+        }
         while ($its) {
             $min = null;
             $winner = null;

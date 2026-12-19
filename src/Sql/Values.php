@@ -272,22 +272,26 @@ final class Values {
         if ($count > 2000) throw new SqlError('Invalid SQL row field count');
         $p = 6;
         $out = [];
-        $read = static function (int $n) use ($row, $len, &$p): string {
-            if ($n < 0 || $n > $len - $p) throw new SqlError('Truncated SQL row');
-            $v = substr($row, $p, $n);
-            $p += $n;
-            return $v;
-        };
         for ($i = 0; $i < $count; $i++) {
-            $t = ord($read(1));
-            $out[] = match ($t) {
-                0 => null,
-                1 => unpack('J', $read(8))[1],
-                2 => unpack('E', $read(8))[1],
-                3 => $read(unpack('N', $read(4))[1]),
-                4 => new Blob($read(unpack('N', $read(4))[1])),
-                default => throw new SqlError('Unknown SQL row tag')
-            };
+            if ($p >= $len) throw new SqlError('Truncated SQL row');
+            $t = ord($row[$p++]);
+            if ($t === 0) {
+                $out[] = null;
+            } elseif ($t === 1 || $t === 2) {
+                if ($len - $p < 8) throw new SqlError('Truncated SQL row');
+                $out[] = unpack($t === 1 ? 'J' : 'E', $row, $p)[1];
+                $p += 8;
+            } elseif ($t === 3 || $t === 4) {
+                if ($len - $p < 4) throw new SqlError('Truncated SQL row');
+                $n = unpack('N', $row, $p)[1];
+                $p += 4;
+                if ($n > $len - $p) throw new SqlError('Truncated SQL row');
+                $v = substr($row, $p, $n);
+                $p += $n;
+                $out[] = $t === 3 ? $v : new Blob($v);
+            } else {
+                throw new SqlError('Unknown SQL row tag');
+            }
         }
         if ($p !== $len) throw new SqlError('Trailing bytes in SQL row');
         return $out;

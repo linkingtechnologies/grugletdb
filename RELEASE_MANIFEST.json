@@ -1535,7 +1535,7 @@
     },
     {
       "path": "src/BinaryEngine.php",
-      "sha256": "bc9482c77aa6a29e931e959d6d5a8f3858f3e0b134895b8386c7bb7e3d3ff6f0",
+      "sha256": "d2c9347e34590681620ec86d3adbe3375c892253e9ae1f5c2e330a6cae792b97",
       "mode": 420
     },
     {
@@ -1785,7 +1785,7 @@
     },
     {
       "path": "src/Sql/Values.php",
-      "sha256": "07cd57273b922039b77afdc2380a64956506c6ad0e3022046d41ac3062c720a0",
+      "sha256": "703689e53c3e717217904cff1cf2273983de24018595afbd84c8958583a86501",
       "mode": 420
     },
     {
@@ -3460,7 +3460,7 @@
     },
     {
       "path": "tools/test-core.sh",
-      "sha256": "88d5f51c34ad86eba426c6df0e77ca558e06f91b48611bed8cd3f0505c43e1f4",
+      "sha256": "58a06441f143107785f073f0d32c3b02c4b8f7f23470533b273f4553a3116751",
       "mode": 493
     },
     {

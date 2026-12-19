@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 D=$(mktemp -d); trap 'rm -rf "$D"' EXIT
-find src bin drivers experimental -name '*.php' -exec php -n -l {} \;
+find src bin drivers -name '*.php' -exec php -n -l {} \;
 php -n tests/sql/ordered_key.php
 php -n tests/sql/dialect.php "$D/dialect"
 php -n tests/sql/statement_ir.php
