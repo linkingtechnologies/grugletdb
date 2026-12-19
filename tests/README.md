@@ -1,6 +1,6 @@
 # Tests
 
-Tests of the local profile, grouped by subject. Tests of the distributed research are in `experimental/tests/`.
+Tests of the local profile, grouped by subject. Tests of the distributed research are in `tests/remote/`.
 
 | Folder | What it covers |
 |---|---|

@@ -1,6 +1,6 @@
 # Security policy — alpha candidate
 
-Scope: the alpha is the local profile (`src/`). The S3, AWS KMS and NFS backends are separate, unqualified research in `experimental/`; the notes about them are kept at the end of this policy.
+Scope: the alpha is the local profile (`src/`). The S3, AWS KMS and NFS backends are unqualified and experimental, in `src/Remote/`; the notes about them are kept at the end of this policy.
 
 GrugletDB is experimental. Do not deploy it for production, critical or regulated data. No supported production release or independent security audit exists.
 
@@ -64,12 +64,12 @@ See [threat model](docs/THREAT_MODEL.md) for concrete limits, trust boundaries a
 
 ## Experimental remote v8
 
-Generation-aware physical IDs have a 192-bit derived digest (generic collision work ~2^96), full logical 256-bit content digest unchanged; conditional reuse verifies exact bytes. No independent review. Monotone control high-water mark is a safety invariant; do not roll back HEAD, restore old control versions, reuse a prefix, let clients bypass writer admission or enable lifecycle expiry. Separate maintenance credentials, qualify conditional DELETE externally. Persistent S3 cache and unqualified legacy backup/migration paths are rejected. Disposable isolated test data only. See `experimental/docs/REMOTE_GC_V9.md`.
+Generation-aware physical IDs have a 192-bit derived digest (generic collision work ~2^96), full logical 256-bit content digest unchanged; conditional reuse verifies exact bytes. No independent review. Monotone control high-water mark is a safety invariant; do not roll back HEAD, restore old control versions, reuse a prefix, let clients bypass writer admission or enable lifecycle expiry. Separate maintenance credentials, qualify conditional DELETE externally. Persistent S3 cache and unqualified legacy backup/migration paths are rejected. Disposable isolated test data only. See `docs/remote/REMOTE_GC_V9.md`.
 
 ## M12.5 — Current security and recovery clarification
 
-Authentic HEAD replay (including generation rollback in v8/v9) is reproducible even with encryption. Do not restore mutable control in place. The optional recovery witness (`experimental/docs/RECOVERY_WITNESS.md`, Source Edition) checks an exact externally frozen state against an independently approved digest; it does not prevent live rollback or prove external isolation. v7–v9 GC remains experimental, with strict operator controls and no application DeleteObject permission. See [M12.5](docs/history/milestones/M12.5.md) for open critical gates.
+Authentic HEAD replay (including generation rollback in v8/v9) is reproducible even with encryption. Do not restore mutable control in place. The optional recovery witness (`docs/remote/RECOVERY_WITNESS.md`, Source Edition) checks an exact externally frozen state against an independently approved digest; it does not prevent live rollback or prove external isolation. v7–v9 GC remains experimental, with strict operator controls and no application DeleteObject permission. See [M12.5](docs/history/milestones/M12.5.md) for open critical gates.
 
 ## M11.7 offline remote maintenance clarification
 
-All historical no-delete restrictions remain in force for normal/online operation. The sole new experimental exception is explicit offline orphan collection under externally enforced exclusive maintenance, exact fence and verified plan on queued S3 v4 binary stores. Never grant deletion to application identities or permit lifecycle deletion. Confirmation flags and digest are not authorization or proof of exclusion; stale writers can upload under the fence. See `experimental/docs/REMOTE_GC_V9.md` for prerequisites, conditional DELETE qualification, backup, and recovery. No online GC, history pruning, or actual service validation.
+All historical no-delete restrictions remain in force for normal/online operation. The sole new experimental exception is explicit offline orphan collection under externally enforced exclusive maintenance, exact fence and verified plan on queued S3 v4 binary stores. Never grant deletion to application identities or permit lifecycle deletion. Confirmation flags and digest are not authorization or proof of exclusion; stale writers can upload under the fence. See `docs/remote/REMOTE_GC_V9.md` for prerequisites, conditional DELETE qualification, backup, and recovery. No online GC, history pruning, or actual service validation.

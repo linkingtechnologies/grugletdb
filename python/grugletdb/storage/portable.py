@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LGPL-3.0-only
-"""EXPERIMENTAL portable archive and recovery witness (port of experimental/src/PortableBackup.php and RecoveryWitness.php).
+"""EXPERIMENTAL portable archive and recovery witness (port of src/Remote/PortableBackup.php and RecoveryWitness.php).
 
 An archive is a plain or encrypted local store holding a remapped copy of an S3 v9 store's history plus a catalog
 (`grugletdb-portable-archive-v1`) published as its HEAD. Block payloads are copied unchanged; only typed references in

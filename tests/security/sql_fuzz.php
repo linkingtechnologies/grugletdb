@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // SPDX-License-Identifier: LGPL-3.0-only
 // Seeded grammar generation inspired by SQLite test/fuzz.test; original PHP harness.
-require __DIR__.'/../../experimental/distributed.php';
+require __DIR__.'/../../src/Remote/Remote.php';
 use GrugletDB\{Aes256Gcm,BinaryLsm,Codec,MemoryStore,ManifestMetadata,S3Store,StorageError};
 use GrugletDB\Sql\{Blob,Parser,SqlError,Values};
 use function GrugletDB\openSql;

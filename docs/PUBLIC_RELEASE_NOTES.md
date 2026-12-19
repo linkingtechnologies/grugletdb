@@ -1,6 +1,6 @@
 # GrugletDB 0.1.0-alpha.35 — proposed first public alpha
 
-This alpha is scoped to the local profile. The S3 and AWS KMS code moved to `experimental/` in the Source Edition: it is no longer loaded by `src/GrugletDB.php` and is not part of the PHP Edition; the object-storage items below describe that separate research.
+This alpha is scoped to the local profile. The S3 and AWS KMS code lives in `src/Remote/`, is experimental and is loaded only on first use; the object-storage items below describe that research.
 
 alpha.35 follows the semantics of SQLite 3.40.1 (not its file format) for the SQL used by the Camila PHP framework: views, `FILTER`, row values, `UPDATE OR …`, `sqlite_sequence`, `PRAGMA` metadata, text and composite primary keys and more; see [SQL compatibility](SQL_COMPATIBILITY.md). It also retries conflicting statements and `transaction()` callbacks, garbage-collects SQL databases automatically, and its ADOdb driver provides a data dictionary, `GenID()` and `SQLDate()`. Crash testing of the automatic collection has not been done. Many single-row commits are slow; see [the cost of small commits](API.md). See the [changelog](../CHANGELOG.md).
 

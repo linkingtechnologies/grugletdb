@@ -175,7 +175,8 @@ def uncovered(listed):
     for folder in ('tests', 'spec'):
         for path in sorted((ROOT / folder).rglob('*')):
             name = path.relative_to(ROOT).as_posix()
-            if path.suffix in ('.py', '.php', '.sh') and not HELPERS.search(name) and name not in listed:
+            if path.suffix in ('.py', '.php', '.sh') and not HELPERS.search(name) and name not in listed \
+                    and not name.startswith('tests/remote/'):
                 found.append(name)
     return found
 
@@ -255,7 +256,7 @@ def main():
                       sep='\n', flush=True)
 
         # php -l over every source file, the first step of test-core.sh.
-        for folder in ('src', 'bin', 'drivers', 'experimental'):
+        for folder in ('src', 'bin', 'drivers', 'tools/remote', 'tests/remote', 'examples'):
             for path in sorted((ROOT / folder).rglob('*.php')):
                 checked = subprocess.run(['php', '-n', '-l', str(path)], stdout=subprocess.DEVNULL)
                 if checked.returncode != 0:

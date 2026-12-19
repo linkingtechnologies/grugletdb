@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: LGPL-3.0-only
-# SigV4 signing follows experimental/src/S3Signer.php (MIT, simple-s3 by Matthieu Napoli, see licenses/simple-s3-MIT.txt).
-"""EXPERIMENTAL S3 backend for the Python writer: client of the S3 protocol v9 of experimental/src/S3Store.php.
+# SigV4 signing follows src/Remote/S3Signer.php (MIT, simple-s3 by Matthieu Napoli, see licenses/simple-s3-MIT.txt).
+"""EXPERIMENTAL S3 backend for the Python writer: client of the S3 protocol v9 of src/Remote/S3Store.php.
 
 Path-style requests, no redirects, no write retries; HTTP only on explicit loopback test endpoints. HEAD holds the
 control document (grugletdb-control-v6); objects use generation-aware physical IDs. Python registers as a writer

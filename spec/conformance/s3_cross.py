@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 """EXPERIMENTAL S3 backend: Python and PHP on one bucket prefix (storage mode v9), against a loopback endpoint.
 
-The endpoint is experimental/tests/mock_s3.py, which verifies every SigV4 signature independently with botocore
+The endpoint is tests/remote/mock_s3.py, which verifies every SigV4 signature independently with botocore
 (`pip install botocore`). Checks, plain, encrypted and encrypted with framed range packs:
   * PHP creates a prefix; Python reads it, writes to it, and PHP reads everything back; the reverse;
   * 2 PHP + 2 Python processes commit concurrently to one prefix (HEAD arbitrated by If-Match); no commit is lost;
@@ -27,7 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / 'python'))
-sys.path.insert(0, str(ROOT / 'experimental' / 'tests'))
+sys.path.insert(0, str(ROOT / 'tests' / 'remote'))
 from grugletdb.storage import writer  # noqa: E402
 from grugletdb.storage.encryption import Aes256Gcm  # noqa: E402
 from grugletdb.storage.s3 import S3HttpTransport, S3Signer, S3Store, open_s3_database  # noqa: E402

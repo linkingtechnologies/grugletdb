@@ -29,4 +29,4 @@ After CI and actual Composer path/ZIP installs pass, optionally register the pub
 
 ## If the public release is wrong
 
-Stop promoting the affected artifact, communicate the issue, preserve its checksums and evidence, and issue a new version instead of silently replacing a published version or force-moving its tag. For a security defect, coordinate private disclosure first. Do not tell operators to roll back mutable HEAD or restore old generations in place. See recovery witness (`experimental/docs/RECOVERY_WITNESS.md`, Source Edition) and portable backup (`experimental/docs/PORTABLE_BACKUP.md`, Source Edition).
+Stop promoting the affected artifact, communicate the issue, preserve its checksums and evidence, and issue a new version instead of silently replacing a published version or force-moving its tag. For a security defect, coordinate private disclosure first. Do not tell operators to roll back mutable HEAD or restore old generations in place. See recovery witness (`docs/remote/RECOVERY_WITNESS.md`, Source Edition) and portable backup (`docs/remote/PORTABLE_BACKUP.md`, Source Edition).

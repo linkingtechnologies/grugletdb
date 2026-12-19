@@ -3,7 +3,7 @@
 whose access key is TESTACCESS and secret test-secret-not-a-real-key (the credentials the tests sign with).
 
 make_server() starts a moto server on a free loopback port, creates the test bucket and returns an object with the
-same surface the cross-tests use on experimental/tests/mock_s3.py: `server_port`, `objects` (a mapping of
+same surface the cross-tests use on tests/remote/mock_s3.py: `server_port`, `objects` (a mapping of
 '/bucket/key' to (data, etag)), `stats`, `shutdown()` and `server_close()`. moto does not verify signatures,
 so SigV4 stays covered by the botocore-checked mock; this checks conditional writes and the S3 wire behavior
 against a second implementation.

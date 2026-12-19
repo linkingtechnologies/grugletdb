@@ -19,7 +19,7 @@ for version in ('8.3','8.4','8.5'):
   for name in ('GRUGLETDB_ENGINE','GRUGLETDB_KEY_FILE','GRUGLETDB_KEY_ENVELOPE','GRUGLETDB_KEK_FILE','GRUGLETDB_GCM_BUDGET'):env.pop(name,None)
   suites=[('storage','tests/storage/basic.php',[str(work/'storage')]),('backup','tests/backup/backup.php',[str(work/'backup')]),('integrity','tests/storage/integrity.php',[]),('packed','tests/storage/packed.php',[str(work/'packed')]),('security','tests/security/limits.php',[str(work/'security')]),('hctree','tests/storage/conflict_scenarios.php',[str(work/'hctree')])]
   if a.adodb:suites.extend([('adodb','tests/adodb/integration.php',[a.adodb]),('adodb-helpers','tests/adodb/helpers.php',[a.adodb])])
-  files=sorted(p for d in ('src','bin','drivers','experimental') for p in (ROOT/d).rglob('*.php'))
+  files=sorted(p for d in ('src','bin','drivers','tools/remote','tests/remote') for p in (ROOT/d).rglob('*.php'))
   start=time.monotonic();lint=[]
   for f in files:
    c=subprocess.run([php,'-n','-l',str(f)],capture_output=True,text=True,timeout=10);lint.append(c.stdout+c.stderr)
