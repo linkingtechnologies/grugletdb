@@ -17,14 +17,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v5
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.4'
           extensions: openssl, pdo_sqlite, sqlite3
           tools: composer:v2
           coverage: none
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
       - name: Pinned ADOdb
@@ -44,12 +44,12 @@ jobs:
           composer --working-dir="$RUNNER_TEMP/camila-psr" require psr/http-message:2.0 psr/http-factory:1.1.0 psr/http-server-handler:1.0.2 psr/http-server-middleware:1.0.2 nyholm/psr7:1.8.2 nyholm/psr7-server:1.1.0 --no-interaction --prefer-dist --no-plugins --no-scripts
       - name: HTTP and concurrent baseline
         run: python3 benchmarks/camila_http.py --adodb "$RUNNER_TEMP/adodb/adodb.inc.php" --camila "$RUNNER_TEMP/camila-api" --autoload "$RUNNER_TEMP/camila-psr/vendor/autoload.php" --rows 1000 10000 --clients 1 4 16 --repeat 10 --commit "$GITHUB_SHA" --report "$RUNNER_TEMP/camila-http-performance.json"
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
           name: camila-http-performance
           path: ${{ runner.temp }}/camila-http-performance.json
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
           name: camila-performance

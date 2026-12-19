@@ -9,6 +9,7 @@ on:
       - 'tests/sql/**'
       - 'tests/conformance/**'
       - 'spec/conformance/**'
+      - 'python/**'
       - 'laboratory/haxe/**'
       - 'tools/*sqlite-reference.sh'
       - '.github/workflows/sql-conformance.yml'
@@ -22,12 +23,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.4'
           coverage: none
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
       - name: Build pinned SQLite reference
@@ -116,8 +117,51 @@ jobs:
           python3 tests/conformance/runtime_capabilities.py --directory "$RUNNER_TEMP/sql-conformance" --commit "$GITHUB_SHA"
       - name: Preserve SQL conformance evidence
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: sql-conformance-${{ github.sha }}
           path: ${{ runner.temp }}/sql-conformance
           if-no-files-found: warn
+
+  python-engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.4'
+          extensions: openssl
+          coverage: none
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Optional dependencies
+        run: python -m pip install cryptography tzdata
+      - name: Build pinned SQLite reference
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tcl
+          sh tools/ci-sqlite-reference.sh "$RUNNER_TEMP/sqlite-reference/libsqlite3.so"
+      - name: SQL corpus scripts on the Python engine
+        env:
+          LD_PRELOAD: ${{ runner.temp }}/sqlite-reference/libsqlite3.so
+        run: |
+          python3 -c 'import sqlite3; assert sqlite3.sqlite_version == "3.40.1"'
+          python3 tools/run-sql-on-python.py --timeout 3000 printf_differential upstream lookups timezones \
+            frozen_reference differential fuzz planner_differential statistics_differential \
+            alter_multiprocess constraints_multiprocess autocommit_concurrency
+      - name: Shared SQL corpus and SQLLogicTest on the Python engine
+        env:
+          LD_PRELOAD: ${{ runner.temp }}/sqlite-reference/libsqlite3.so
+          TZ: UTC
+          PYTHONUTF8: '1'
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/python-engine"
+          python3 tests/conformance/sql_corpus.py --adapter "python=python3 tests/sql/runner.py" \
+            --commit "$GITHUB_SHA" --report "$RUNNER_TEMP/python-engine/sql.json"
+          for s in select1 select2 select3 select4 select5; do
+            python3 tests/conformance/sqllogictest.py --suite $s --adapter "python3 tests/sql/runner.py --stream" \
+              --commit "$GITHUB_SHA" --report "$RUNNER_TEMP/python-engine/sqllogictest-$s.json"
+          done

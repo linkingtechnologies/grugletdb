@@ -21,46 +21,51 @@
     {
       "path": ".github/workflows/application-conformance.yml",
       "mode": 420,
-      "sha256": "ff5098efd975b5a96a132475a2c21434e51fa3184df3417415f20343027a3278"
+      "sha256": "46401f7c7b1683c023b6bee6f95d174fd679922106557ce568e407243a9b4f98"
     },
     {
       "path": ".github/workflows/camila-performance.yml",
       "mode": 420,
-      "sha256": "bc27297c2d8a5f29a679303667b1486dc9ef6a032e28575f131916d2ed0fe381"
+      "sha256": "a7344229afa5d17f53dae776adb28ed84b2a33041055a03f5abbe3d0461ec838"
     },
     {
       "path": ".github/workflows/core-qualification.yml",
-      "sha256": "2f5a82baf3ad8e4daf176ef82f18f46bfaaba899cdc0878876d117ea3762e8a0",
+      "sha256": "e5e4ecbbb7d89afe686fe335009c2fc12434ed21b892a404efdd7d088a05fdcf",
       "mode": 420
     },
     {
       "path": ".github/workflows/distribution.yml",
-      "sha256": "639fe7bee2d38a3b9c23b7c4845fd6756eff68c0304bfc8092c5fa9b6fa84d41",
+      "sha256": "124970720357ad9b10eac37eca8833537aaea29c758c92dd3b4869a9f962dda0",
       "mode": 420
     },
     {
       "path": ".github/workflows/profile-comparison.yml",
       "mode": 420,
-      "sha256": "11843bb25c09c6066ed082fbebd4fc2985401b0f2df23363d74af83d339a685b"
+      "sha256": "d9b9f3ec472d5ba22c9b59eff81f476c246a7075aa6b92e55cfdcd4daf8c876f"
+    },
+    {
+      "path": ".github/workflows/python.yml",
+      "sha256": "766946b4c3fda6e5f76be08065b433f8e329c268762f80e096bcdbd1fc25de00",
+      "mode": 420
     },
     {
       "path": ".github/workflows/release-qualification.yml",
-      "sha256": "7aa723f3e333ec70afbf42ad192ad112580286419f8037d726083895699ef38d",
+      "sha256": "4081bba31b1453d399d92a5012d1784801e7b5318833e8e0a3669e3ef7612082",
       "mode": 420
     },
     {
       "path": ".github/workflows/sql-conformance.yml",
-      "sha256": "acffddabbb2b5cf78b2dc56fbf21dbed5d78b45522c2d9246493099ed34fb8ae",
+      "sha256": "faab07624e75e6eea6413e6668b2d5b57cdfef475cd576645937b6fac8d89170",
       "mode": 420
     },
     {
       "path": ".github/workflows/storage-performance.yml",
       "mode": 420,
-      "sha256": "a3efcd02b6c2c011caf9937de19f62b20b990b66a0db4f2b242d9f17646910d5"
+      "sha256": "c07fb72c7247f587fb592ce347a9f88d5981b968e1e6eb65d27ef822a28efe95"
     },
     {
       "path": ".github/workflows/windows-check.yml",
-      "sha256": "1bd4535df08c87d739204a37f84fd87baab5f7ee4b12e99922d66a017a995ac1",
+      "sha256": "160986703a239fb4e4d36d2856b1c2b3da5d2571cb34747c025d812f0e669ad4",
       "mode": 420
     },
     {
@@ -70,7 +75,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "59e08fc7260d00304a684ab1c90fb5e2664e05a8d33a7da21d0677ed4a52afb4",
+      "sha256": "c0f0bc731051fd1802b0cd4a54200bc3455623029e6f5a1d4ec7c3b65e3a93ff",
       "mode": 420
     },
     {
