@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'python'))
-from grugletdb.sql.statementir import MySQLDialect  # noqa: E402
+from grugletdb.sql.statementir import MySQLDialect, Sql92Dialect  # noqa: E402
 from grugletdb.sql.values import SqlError  # noqa: E402
 
 
@@ -77,10 +77,58 @@ def end_to_end():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def sql92_end_to_end():
+    """The SQL-92 entry frontend over the Python writer: rewritten statements run on the native engine."""
+    import shutil
+    import tempfile
+    from grugletdb.sql.connection import Connection
+    from grugletdb.storage import writer
+    tmp = tempfile.mkdtemp(prefix='gdb92')
+    try:
+        db = Connection(writer.open_database(os.path.join(tmp, 'db')), Sql92Dialect())
+
+        def rows(sql):
+            return [[c.decode() if isinstance(c, bytes) else c for c in r] for r in db.query(sql).rows]
+
+        def ck(ok, label):
+            if not ok:
+                raise SystemExit('FAIL sql92 end to end: ' + label)
+
+        ck(db.dialect_name() == 'sql92-entry', 'frontend identity')
+        db.execute(b'CREATE TABLE emp(id INTEGER PRIMARY KEY, name VARCHAR(20), dept CHAR(3), hired DATE)')
+        db.execute(b'CREATE TABLE dept(code CHAR(3) PRIMARY KEY)')
+        db.execute(b"INSERT INTO emp VALUES (1,'  Ann ','ENG',DATE '2020-01-05'),(2,'Bob','OPS',DATE '2021-02-03')")
+        db.execute(b"INSERT INTO dept VALUES ('ENG')")
+        ck(rows(b'SELECT CHAR_LENGTH(name), OCTET_LENGTH(name) FROM emp ORDER BY id') == [[6, 6], [3, 3]], 'lengths')
+        ck(rows(b'SELECT SUBSTRING(name FROM 3 FOR 2), SUBSTRING(name FROM 3) FROM emp ORDER BY id')
+           == [['An', 'Ann '], ['b', 'b']], 'substring')
+        ck(rows(b"SELECT TRIM(BOTH ' ' FROM name), TRIM(LEADING ' ' FROM name), TRIM(TRAILING FROM name) "
+                b"FROM emp WHERE id=1") == [['Ann', 'Ann ', '  Ann']], 'trim')
+        ck(rows(b"SELECT POSITION('n' IN name) FROM emp ORDER BY id") == [[4], [0]], 'position')
+        ck(rows(b"SELECT name FROM emp WHERE hired = DATE '2021-02-03'") == [['Bob']], 'typed literal')
+        ck(rows(b'SELECT id FROM emp WHERE dept = ANY (SELECT code FROM dept)') == [[1]], '= ANY')
+        ck(rows(b'SELECT id FROM emp WHERE dept <> ALL (SELECT code FROM dept)') == [[2]], '<> ALL')
+        ck(rows(b'SELECT id FROM emp ORDER BY id DESC FETCH FIRST 1 ROWS ONLY') == [[2]], 'fetch first')
+        db.execute(b'START TRANSACTION')
+        db.execute(b'DELETE FROM emp')
+        db.execute(b'ROLLBACK WORK')
+        ck(rows(b'SELECT COUNT(*) FROM emp') == [[2]], 'rollback work')
+        for bad in (b'SELECT id FROM emp WHERE id > ALL (SELECT id FROM emp)', b"SELECT DATE '2020-13-01'",
+                    b'DROP TABLE dept CASCADE', b'PRAGMA table_info(emp)', b'INSERT OR REPLACE INTO dept VALUES (1)',
+                    b'SELECT * FROM emp NATURAL JOIN dept', b'GRANT SELECT ON emp TO PUBLIC'):
+            try:
+                db.prepare(bad)
+            except SqlError:
+                continue
+            raise SystemExit('FAIL sql92 end to end: accepted ' + repr(bad))
+        print('ok sql92 end to end: SQL-92 entry frontend over the Python writer')
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main():
-    end_to_end()
     argv = sys.argv[1:]
-    php, args, mutations = os.environ.get('PHP', 'php'), [], '4'
+    php, args, mutations, sql92 = os.environ.get('PHP', 'php'), [], '4', False
     while argv:
         a = argv.pop(0)
         if a == '--php':
@@ -89,14 +137,17 @@ def main():
             args.append(argv.pop(0))
         elif a == '--mutations':
             mutations = argv.pop(0)
-    done = subprocess.run([php, *args, str(ROOT / 'spec' / 'conformance' / 'sqldialect_cases.php'), mutations],
-                          capture_output=True)
+        elif a == '--sql92':
+            sql92 = True
+    sql92_end_to_end() if sql92 else end_to_end()
+    done = subprocess.run([php, *args, str(ROOT / 'spec' / 'conformance' / 'sqldialect_cases.php'), mutations]
+                          + (['sql92'] if sql92 else []), capture_output=True)
     if done.returncode:
         print('FAIL: PHP generator failed\n' + done.stdout.decode('utf-8', 'replace')[:2000]
               + done.stderr.decode('utf-8', 'replace')[:2000])
         return 1
     cases = json.loads(done.stdout)['cases']
-    dialect = MySQLDialect()
+    dialect = Sql92Dialect() if sql92 else MySQLDialect()
     bad = accepted = 0
     for c in cases:
         sql = bytes.fromhex(c['sql'])
@@ -114,7 +165,8 @@ def main():
                 print('MISMATCH', sql[:300])
                 print('   php:', dumps(want)[:600])
                 print('   py: ', dumps(got)[:600])
-    print(('FAIL' if bad else 'PASS') + f': {len(cases) - bad}/{len(cases)} MySQL dialect cases match PHP'
+    print(('FAIL' if bad else 'PASS') + f': {len(cases) - bad}/{len(cases)} '
+          f'{"SQL-92 entry" if sql92 else "MySQL"} dialect cases match PHP'
           f' ({accepted} accepted, {len(cases) - accepted} rejected)')
     return 1 if bad else 0
 

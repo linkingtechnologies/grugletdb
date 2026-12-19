@@ -45,7 +45,7 @@
     },
     {
       "path": ".github/workflows/python.yml",
-      "sha256": "766946b4c3fda6e5f76be08065b433f8e329c268762f80e096bcdbd1fc25de00",
+      "sha256": "5be990c11e0c8170f24413f7f2de0e1026ff9443e974c94062e9bcfb19442996",
       "mode": 420
     },
     {
@@ -75,7 +75,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "53ad3910faf959ca374676756b1f783f6b3febb1e6c607970a57bc3aca33f296",
+      "sha256": "0fe71216426694715ce1034bac6120bcd80c0569b5a01958dd6595187759da77",
       "mode": 420
     },
     {
@@ -255,12 +255,12 @@
     },
     {
       "path": "docs/API.md",
-      "sha256": "48303f40196e6272dcd8f861a4ad763a917b80f74140ee04d654a0d83cf83471",
+      "sha256": "2e26ac2c9e625fce17bf090210158afda54a7f75ad1d4407d3fc054afaaaa6b3",
       "mode": 420
     },
     {
       "path": "docs/CONFORMANCE.md",
-      "sha256": "7cac976030f767f2bb803a3088e1d97d02fcf4ca9bbb8f9e23b707710c1adc7d",
+      "sha256": "37312d69d2d8cce9445b45687325c85d00ff95036dc9765156b174c6289a0852",
       "mode": 420
     },
     {
@@ -870,7 +870,7 @@
     },
     {
       "path": "python/grugletdb/sql/statementir.py",
-      "sha256": "f51562602936d5e25743e078b9fd8b380d8ff433ed12b062a487da4e63d62008",
+      "sha256": "b9295a50e1fee0b214e7e3d23ce921fe1ae287f0ab976a17c82c38b337c7f774",
       "mode": 420
     },
     {
@@ -1475,12 +1475,12 @@
     },
     {
       "path": "spec/conformance/sqldialect_cases.php",
-      "sha256": "2e81da9622ad6b9e0959eb2322ade3c96ee694efcbcaf7c52b145a81c35d74e7",
+      "sha256": "6ea80d997c71f91e3c09d24b0030dc92b5ee9a628e19358602ec4976fc185339",
       "mode": 420
     },
     {
       "path": "spec/conformance/sqldialect_cross.py",
-      "sha256": "9ae4ec9ab883c96785b5c26ec3af3737b89df73a710ab30063a06e6639ed9189",
+      "sha256": "e3a132f0dc1eef1901d4a988b7b2b571c50571ef0676620489af6bb512255fa9",
       "mode": 420
     },
     {
@@ -1706,7 +1706,7 @@
     {
       "path": "src/Sql/Dialect.php",
       "mode": 420,
-      "sha256": "e1f12d9a106ce87b6ddb64f253a00de03f8a642b84ca8c390c96bf993454b98b"
+      "sha256": "2a7f3733696db2b97bef88d09677ef3e275be0ebd98b581ca4cf75a2675b568c"
     },
     {
       "path": "src/Sql/Evaluator.php",
@@ -2894,6 +2894,11 @@
       "sha256": "4860e67f1bcadd104aa3b260121d82a11e69269d6f0a8a72c21fb23a5b8013e6"
     },
     {
+      "path": "tests/sql/sql92_dialect.php",
+      "mode": 420,
+      "sha256": "349a47c3373cfcbeb1632d8a0b790c744178ad3742ebdee89da53c7e3b9ec6bd"
+    },
+    {
       "path": "tests/sql/oracle.py",
       "sha256": "01a5f75e9a4ca2b9fc9eed9afffdc28459a745e30e6b40d9623e21fd159d1696",
       "mode": 420
@@ -3460,7 +3465,7 @@
     },
     {
       "path": "tools/test-core.sh",
-      "sha256": "58a06441f143107785f073f0d32c3b02c4b8f7f23470533b273f4553a3116751",
+      "sha256": "d99f133060a72ff9ad2b5ca895ee9e60fd25b5f88d1d8891dcd05b3c25ae759d",
       "mode": 493
     },
     {

@@ -64,6 +64,8 @@ jobs:
             echo "== $t"
             python spec/conformance/$t.py
           done
+          echo "== sqldialect_cross --sql92"
+          python spec/conformance/sqldialect_cross.py --sql92
       - name: S3 against PHP (loopback endpoint)
         if: runner.os == 'Linux'
         run: python spec/conformance/s3_cross.py
