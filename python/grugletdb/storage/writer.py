@@ -329,13 +329,16 @@ class LocalStore:
             raise StorageError('Local object size limit')
         if self.object_id(data) != oid:
             raise StorageError('Object identity mismatch')
+        self._remember(oid, data)
+        return data
+
+    def _remember(self, oid, data):
         # Objects are immutable and content-addressed: an identity-checked copy stays valid.
-        if len(data) <= OBJECT_CACHE_BYTES:
+        if len(data) <= OBJECT_CACHE_BYTES and oid not in self._objects:
             self._object_bytes += len(data)
             self._objects[oid] = data
             while self._object_bytes > OBJECT_CACHE_BYTES or len(self._objects) > 1024:
                 self._object_bytes -= len(self._objects.pop(next(iter(self._objects))))
-        return data
 
     def _object_barrier(self):
         if self.defer_dir_sync:
@@ -365,6 +368,7 @@ class LocalStore:
         tmp = self._write_temp(self.dir / 'objects', sealed)
         if not self._replace(tmp, path):
             raise self._abandon(tmp, StorageError('Publish immutable object'))
+        self._remember(oid, data)
         self._object_barrier()
         return oid
 
@@ -383,12 +387,13 @@ class LocalStore:
     # -- HEAD
     def _read_head(self):
         head, marker = self._p('HEAD'), self._p('INITIALIZED')
-        if not os.path.exists(head):
+        try:
+            with open(head, 'rb') as f:
+                data = f.read(257)
+        except FileNotFoundError:
             if os.path.exists(marker):
                 raise StorageError('Initialized database HEAD missing')
             return None
-        with open(head, 'rb') as f:
-            data = f.read(257)
         if len(data) > 256:
             raise StorageError('HEAD size limit')
         try:
@@ -927,7 +932,7 @@ def same_runs(a, b):
 
 class Database:
     def __init__(self, store, engine, clock=None, collect_every=0, retain=64, group_commit=False,
-                 compact_threshold=0):
+                 compact_threshold=32):
         if collect_every < 0 or retain < 1 or compact_threshold < 0:
             raise ValueError('collect_every/retain/compact_threshold')
         if group_commit and not hasattr(store, 'queued_publish'):
@@ -1138,13 +1143,13 @@ class Database:
         head = head or self.store.head()
         return list(self.engine.rows(self.state(head)))
 
-    def compact_if_due(self):
-        """Automatic tiered compaction after a write commit (opt-in); same policy as PHP, errors are recorded only."""
+    def compact_if_due(self, head=None):
+        """Automatic tiered compaction after a write commit; same policy as PHP, errors are recorded only."""
         threshold = self.compact_threshold
         if threshold < 8:
             return
         try:
-            head = self.store.head()
+            head = head or self.store.head()
             if head is None:
                 return
             runs = self.state(head)['runs']
@@ -1288,7 +1293,7 @@ class Transaction:
         wrote = bool(self.writes)
         result = self._commit()
         if wrote:
-            self.db.compact_if_due()
+            self.db.compact_if_due(result if isinstance(result, str) else None)
             self.db.collect_if_due()
         return result
 
@@ -1345,10 +1350,10 @@ class Transaction:
 
 
 def open_database(path, block_size=16384, pack_target=262144, clock=None, durable=True, collect_every=0, retain=64,
-                  encryption=None, compact_threshold=0):
+                  encryption=None, compact_threshold=32):
     """Same defaults as PHP openDatabase('lsm-o1') without group commit.
 
-    Automatic compaction is off unless compact_threshold >= 8 (PHP uses 32); automatic GC is off unless collect_every > 0 (PHP's openSql uses 256 commits and retain 64)."""
+    Automatic compaction follows PHP (compact_threshold=32; 0 disables, values below 8 do nothing); automatic GC is off unless collect_every > 0 (PHP's openSql uses 256 commits and retain 64)."""
     store = LocalStore(path, durable, encryption)
     return Database(store, BinaryLsm(store, block_size, pack_target), clock, collect_every, retain,
                     compact_threshold=compact_threshold)

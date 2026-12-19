@@ -22,7 +22,7 @@ MAX_MANIFESTS = 10000
 
 
 def _db(store):
-    return Database(store, BinaryLsm(store, 16384, 262144))
+    return Database(store, BinaryLsm(store, 16384, 262144), compact_threshold=0)
 
 
 def verify_snapshot(db, head):
