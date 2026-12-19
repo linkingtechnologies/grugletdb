@@ -741,8 +741,10 @@ class ConnectionRun:
                         continue
                     previous = component
                 acc[at[0]] += 1
+        pred = None if s['where'] is None else e.compile(s['where'])
+        project = [] if aggs else [e.compile(x) for x in exprs]
         for _, r in source:
-            if s['where'] is not None and SemanticProfile.truth(e.value(s['where'], r)) != 1:
+            if pred is not None and SemanticProfile.truth(pred(r)) != 1:
                 continue
             if aggs:
                 for i, call in enumerate(aggs):
@@ -757,8 +759,8 @@ class ConnectionRun:
                 break
             row = []
             row_bytes = 256
-            for x in exprs:
-                v = e.value(x, r)
+            for f in project:
+                v = f(r)
                 row_bytes += self.materialized_value_bytes(v)
                 if row_bytes > 33554432:
                     raise SqlError('SELECT result memory budget')

@@ -309,6 +309,57 @@ class Evaluator:
         except SqlError:
             return False
 
+    def compile(self, e):
+        """Same result as value(), with the per-node decisions that do not depend on the row
+        (affinities, collation, constants) made once. Other nodes run through value()."""
+        def generic(row):
+            return self.value(e, row)
+        try:
+            k = e[0]
+            if k in ('lit', 'bool', 'resolved'):
+                v = SemanticProfile.normalize(e[1])
+                return lambda row: v
+            if k == 'literal':
+                v = SemanticProfile.normalize(values.literal(e[1], raw(e[2])))
+                return lambda row: v
+            if k == 'param':
+                params = self.params
+                at = e[1]
+                return lambda row: SemanticProfile.normalize(params[at])
+            if k in ('col', 'qualified'):
+                name = self.column(e)
+                normalize = SemanticProfile.normalize
+                return lambda row: normalize(row.get(name))
+            if k == 'binary':
+                op = e[1]
+                left = self.compile(e[2])
+                right = self.compile(e[3])
+                truth = SemanticProfile.truth
+                normalize = SemanticProfile.normalize
+                if op in ('IS', 'IS NOT') and e[3][0] == 'bool':
+                    want = e[3][1]
+                    is_ = op == 'IS'
+                    return lambda row: normalize(int((truth(left(row)) == want) == is_))
+                if op in ('IS', 'IS NOT', '=', '==', '!=', '<>', '<', '>', '<=', '>='):
+                    aa = self._affinity(e[2])
+                    ba = self._affinity(e[3])
+                    coll = self.collation_of(e[2], e[3])
+                    comparison = self._comparison
+                    return lambda row: normalize(comparison(op, left(row), right(row), aa, ba, coll))
+                if op == 'AND' or op == 'OR':
+                    is_and = op == 'AND'
+
+                    def logic(row):
+                        x = truth(left(row))
+                        y = truth(right(row))
+                        if is_and:
+                            return normalize(0 if (x == 0 or y == 0) else (None if (x is None or y is None) else 1))
+                        return normalize(1 if (x == 1 or y == 1) else (None if (x is None or y is None) else 0))
+                    return logic
+            return generic
+        except SqlError:
+            return generic
+
     def value(self, e, row=None):
         if row is None:
             row = {}
