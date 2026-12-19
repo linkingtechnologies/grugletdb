@@ -25,7 +25,7 @@ foreach([new MemoryStore(),new LocalStore($argv[1])] as $store){
     check(array_map(Values::encodeRow(...),$actual)===array_map(Values::encodeRow(...),$expected),'SQL backup and restore');
     $b->execute('UPDATE t SET n=99 WHERE id=1');check($copy->query('SELECT n FROM t WHERE id=1')->rows===[[2]],'Backup independent');
     check($a->query('SELECT * FROM t WHERE id=1 AND n>0')->plan==='SEARCH INTEGER PRIMARY KEY','Point plan');
-    foreach(['CREATE TABLE u(id INTEGER PRIMARY KEY) STRICT','SELECT * FROM t RIGHT JOIN t AS t2 ON 1','SELECT * FROM t; DROP TABLE t','SELECT phpinfo()','SELECT ?'] as $sql)throws(fn()=>$a->execute($sql),SqlError::class);
+    foreach(['CREATE TABLE u(id INTEGER PRIMARY KEY) STRICT, STRICT','SELECT * FROM t RIGHT JOIN t AS t2 ON 1','SELECT * FROM t; DROP TABLE t','SELECT phpinfo()','SELECT ?'] as $sql)throws(fn()=>$a->execute($sql),SqlError::class);
     check($a->query('SELECT count(*) FROM t')->rows===[[3]],'Unsupported operations failed closed');
     echo get_class($store)." SQL transactions, conflict, statement rollback, backup, indexed plan, unsupported syntax PASS\n";
 }

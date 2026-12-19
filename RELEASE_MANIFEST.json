@@ -75,7 +75,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "58dacf94cfbe73d4536e579c32ad9eaf77e30d21afec96a927e7c76582f57197",
+      "sha256": "2e28f983f1387816649fe4e3f76f0e216a9ff481e836f6b2e3436d7fa5f0c0cf",
       "mode": 420
     },
     {
@@ -330,7 +330,7 @@
     },
     {
       "path": "docs/STORAGE_FORMAT.md",
-      "sha256": "adf08c6a71e355ae4f6a2ed68cdb30a4841277fa6781112a9c01ada02cc39a2e",
+      "sha256": "4f0ca018d1fbaa0ab3e50d4b2b70d46667ba19880f00c0f0aa0541e576b4a2ee",
       "mode": 420
     },
     {
@@ -785,7 +785,7 @@
     },
     {
       "path": "python/grugletdb/sql/connection.py",
-      "sha256": "0645886ad2331290075a7d3668c47ac0a1fe9b28e35e596f4d83dad7e412027e",
+      "sha256": "02f983a0cbd993945ba311e6e4da8e82291a7b7b0ee20418f3c7702e0a7ad486",
       "mode": 420
     },
     {
@@ -830,7 +830,7 @@
     },
     {
       "path": "python/grugletdb/sql/parser.py",
-      "sha256": "6bd57794ca15c054bc4c4bd40ed3f0fe3377ff3833f7052cecb47146c3f349f8",
+      "sha256": "13b0daadce9b0c29b1b7cfe8aed2d5736d1fd570e0f0f11852669be4a572feb9",
       "mode": 420
     },
     {
@@ -1695,7 +1695,7 @@
     },
     {
       "path": "src/Sql/Connection.php",
-      "sha256": "db4b06661f04e79e895c9bcf56600f5114958553d4bda649399d922a11ee4295",
+      "sha256": "56522fd25cca989af7e5969ea10e890d99926652b2212c294d39b35d8876fb78",
       "mode": 420
     },
     {
@@ -1735,7 +1735,7 @@
     },
     {
       "path": "src/Sql/Parser.php",
-      "sha256": "5f929cfe204551f802afb1a22b42acbe489b1e23296d3dce62b1865195edd83f",
+      "sha256": "10e93f7e7d6e1ccf895a16b2e9e9306d5371b58c19867e23c3e4ac4b82611c4b",
       "mode": 420
     },
     {
@@ -2894,6 +2894,16 @@
       "sha256": "4860e67f1bcadd104aa3b260121d82a11e69269d6f0a8a72c21fb23a5b8013e6"
     },
     {
+      "path": "tests/sql/strict_differential.py",
+      "mode": 420,
+      "sha256": "9995c709ab40734301c2bc63be06a811537f511d797b2eb316b2b9ff49204a1e"
+    },
+    {
+      "path": "tests/sql/strict_tables.php",
+      "mode": 420,
+      "sha256": "dbb0d957b618964b4228602d7e3912c9194299e96a94f1922ba28b38e81a1609"
+    },
+    {
       "path": "tests/sql/sql92_dialect.php",
       "mode": 420,
       "sha256": "ffd48ee683916b9007211c68c0ce8d49b6f965d3146e9e4a67824a4fc199c26a"
@@ -2995,7 +3005,7 @@
     },
     {
       "path": "tests/sql/transactions.php",
-      "sha256": "798b8dcc2c0d5a14112010d3d51ed4ae848298d4dd2eabc09d9a0fb1aa487faf",
+      "sha256": "584d790c9206d83759fb31e567febc079c0118a11c0e9b22c238495d88c0fd19",
       "mode": 420
     },
     {
@@ -3480,7 +3490,7 @@
     },
     {
       "path": "tools/test-windows.py",
-      "sha256": "44b3fade6dfc85aa68cb235c081df541bb086e4e5d5447cd2d5692f50e76bc0b",
+      "sha256": "17b3800c2e0ef726e26eb004a0b9b0b3aa308f9081969938b4418f9460a03a45",
       "mode": 420
     },
     {

@@ -950,9 +950,18 @@ class Parser:
                             break
                     self.need(')')
                     without = False
-                    if self.eat('WITHOUT'):
-                        self.need('ROWID')
-                        without = True
+                    strict = False
+                    if self.at('WITHOUT') or self.at('STRICT'):
+                        while True:
+                            if not without and self.eat('WITHOUT'):
+                                self.need('ROWID')
+                                without = True
+                            elif not strict and self.eat('STRICT'):
+                                strict = True
+                            else:
+                                raise SqlError('Invalid table option')
+                            if not self.eat(','):
+                                break
                     text_ = self.sub(start, self.last_end)
                     if primary_key is not None:
                         for c in cols:
@@ -992,6 +1001,7 @@ class Parser:
                         'foreign': foreign,
                         'uniques': uniques,
                         'primaryKey': primary_key,
+                        'strict': strict,
                         'text': text_
                     }
                     break
