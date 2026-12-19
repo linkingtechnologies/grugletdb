@@ -242,6 +242,68 @@ final class Evaluator {
         }
     }
 
+    /**
+     * Same result as value(), with the per-node decisions that do not depend on the row (affinities, collation,
+     * constants) made once. Nodes it does not specialise run through value().
+     */
+    public function compile(array $e): \Closure {
+        $generic = fn (array $row): mixed => $this->value($e, $row);
+        try {
+            switch ($e[0]) {
+                case 'lit':
+                case 'bool':
+                case 'resolved':
+                    $v = SemanticProfile::normalize($e[1]);
+                    return static fn (array $row): mixed => $v;
+                case 'literal':
+                    $v = SemanticProfile::normalize(Values::literal($e[1], $e[2]));
+                    return static fn (array $row): mixed => $v;
+                case 'param':
+                    $params = $this->params;
+                    $at = $e[1];
+                    return static fn (array $row): mixed => SemanticProfile::normalize($params[$at]);
+                case 'col':
+                case 'qualified':
+                    $name = $this->column($e);
+                    return static fn (array $row): mixed => SemanticProfile::normalize($row[$name] ?? null);
+                case 'binary':
+                    $op = $e[1];
+                    $left = $this->compile($e[2]);
+                    $right = $this->compile($e[3]);
+                    if (in_array($op, ['IS', 'IS NOT'], true) && $e[3][0] === 'bool') {
+                        $want = $e[3][1];
+                        $is = $op === 'IS';
+                        return static fn (array $row): mixed => SemanticProfile::normalize(
+                            (int) ((SemanticProfile::truth($left($row)) === $want) === $is)
+                        );
+                    }
+                    if (in_array($op, ['IS', 'IS NOT', '=', '==', '!=', '<>', '<', '>', '<=', '>='], true)) {
+                        $aa = $this->affinity($e[2]);
+                        $ba = $this->affinity($e[3]);
+                        $coll = $this->collationOf($e[2], $e[3]);
+                        return fn (array $row): mixed => SemanticProfile::normalize(
+                            $this->comparison($op, $left($row), $right($row), $aa, $ba, $coll)
+                        );
+                    }
+                    if ($op === 'AND' || $op === 'OR') {
+                        $and = $op === 'AND';
+                        return static function (array $row) use ($left, $right, $and): mixed {
+                            $x = SemanticProfile::truth($left($row));
+                            $y = SemanticProfile::truth($right($row));
+                            return SemanticProfile::normalize($and
+                                ? (($x === 0 || $y === 0) ? 0 : (($x === null || $y === null) ? null : 1))
+                                : (($x === 1 || $y === 1) ? 1 : (($x === null || $y === null) ? null : 0)));
+                        };
+                    }
+                    return $generic;
+                default:
+                    return $generic;
+            }
+        } catch (SqlError) {
+            return $generic;
+        }
+    }
+
     public function value(array $e, array $row = []): mixed {
         return SemanticProfile::normalize(match ($e[0]) {
             'lit',

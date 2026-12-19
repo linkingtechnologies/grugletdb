@@ -368,27 +368,29 @@ def decode_row(row):
         raise SqlError('Invalid SQL row field count')
     p = 6
     out = []
-
-    def read(k):
-        nonlocal p
-        if k < 0 or k > n - p:
-            raise SqlError('Truncated SQL row')
-        v = row[p:p + k]
-        p += k
-        return v
-
+    unpack = struct.unpack_from
     for _ in range(count):
-        t = read(1)[0]
+        if p >= n:
+            raise SqlError('Truncated SQL row')
+        t = row[p]
+        p += 1
         if t == 0:
             out.append(None)
-        elif t == 1:
-            out.append(struct.unpack('>q', read(8))[0])
-        elif t == 2:
-            out.append(struct.unpack('>d', read(8))[0])
-        elif t == 3:
-            out.append(read(struct.unpack('>I', read(4))[0]))
-        elif t == 4:
-            out.append(Blob(read(struct.unpack('>I', read(4))[0])))
+        elif t == 1 or t == 2:
+            if n - p < 8:
+                raise SqlError('Truncated SQL row')
+            out.append(unpack('>q' if t == 1 else '>d', row, p)[0])
+            p += 8
+        elif t == 3 or t == 4:
+            if n - p < 4:
+                raise SqlError('Truncated SQL row')
+            k = unpack('>I', row, p)[0]
+            p += 4
+            if k > n - p:
+                raise SqlError('Truncated SQL row')
+            v = row[p:p + k]
+            p += k
+            out.append(v if t == 3 else Blob(v))
         else:
             raise SqlError('Unknown SQL row tag')
     if p != n:

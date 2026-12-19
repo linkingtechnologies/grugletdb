@@ -890,7 +890,7 @@
     },
     {
       "path": "python/grugletdb/sql/values.py",
-      "sha256": "7c9c87c5f8ce4dd957780b7aa712b61eee829e15529864ba635e1960479d582e",
+      "sha256": "47748fafe85889834f82b8fac56d425afd7e1a9e3634a83be42bd570223c669a",
       "mode": 420
     },
     {
@@ -935,7 +935,7 @@
     },
     {
       "path": "python/grugletdb/storage/writer.py",
-      "sha256": "df8aae4a722a3705cbc6a8cf527c93b11b5e4341b39e1dcb0041082d7f57c8f2",
+      "sha256": "c0ecfa489dfc6cfbd9c7881ee9a2b5f8d9fdc42b3b3c83951572d026c3bf4cd9",
       "mode": 420
     },
     {
@@ -1695,7 +1695,7 @@
     },
     {
       "path": "src/Sql/Connection.php",
-      "sha256": "441316fc8df589a98ef1ff78c9866add03670fec656a501f378c7cb61ee3cb0c",
+      "sha256": "7e6bc2ff282e57be94b424d4f6e2e7edf0684170a8607c81b984a4908589626e",
       "mode": 420
     },
     {
@@ -1710,7 +1710,7 @@
     },
     {
       "path": "src/Sql/Evaluator.php",
-      "sha256": "4bbd2821847305fae2f7465d1ea53761731848cbee9d221ffbfddc503c948128",
+      "sha256": "4242e6e7f165e1a260452723a4a592b15f5c1d4c2162111bc5b2b27be207f702",
       "mode": 420
     },
     {

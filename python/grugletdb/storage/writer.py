@@ -777,6 +777,12 @@ class BinaryLsm:
 
     def merge_range(self, state, lo, hi, keep_tombstones=False):
         """Ascending merge of all runs; the newest run (lowest index) wins a tie."""
+        runs = state['runs']
+        if len(runs) == 1:
+            for k, v in self._run(runs[0], lo, hi):
+                if v is not None or keep_tombstones:
+                    yield k, v
+            return
         its = [((k, i, v) for k, v in self._run(r, lo, hi)) for i, r in enumerate(state['runs'])]
         last = None
         for k, _, v in heapq.merge(*its, key=lambda t: (t[0], t[1])):
