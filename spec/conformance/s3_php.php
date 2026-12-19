@@ -4,10 +4,10 @@ declare(strict_types=1);
 // Usage: s3_php.php <action> <prefix> <keyfile|-> [args]
 //   init | add <worker> <n> | q-stage <key> <value> [<id>] | q-drain | q-result <id> | q-ack <id> <object> | verify | sql-init | sql-add | sql-verify | open | head | control | pin <name> | unpin <name> | barrier <token> | barrier-release <epoch> <token> | gc (orphan + full GC cycle) | lifecycle-status|inventory|tx <id>|plan|prometheus|apply <planfile>|reconcile <planfile> | gc-plan <epoch> <token> <inventory-json> | gc-begin <epoch> <token> <planfile> | backup-capture <dir> <epoch> <token> [retain] | backup-verify <dir> | backup-restore <dir> <catalog> | backup-reconcile <dir> <catalog> | witness-capture | witness-verify <file> <digest>
 require __DIR__ . '/../../src/Sql.php';
-require __DIR__ . '/../../experimental/src/S3Store.php';
-require __DIR__ . '/../../experimental/src/RemoteGarbageCollector.php';
-require __DIR__ . '/../../experimental/src/PortableBackup.php';
-require __DIR__ . '/../../experimental/src/RecoveryWitness.php';
+require __DIR__ . '/../../src/Remote/S3Store.php';
+require __DIR__ . '/../../src/Remote/RemoteGarbageCollector.php';
+require __DIR__ . '/../../src/Remote/PortableBackup.php';
+require __DIR__ . '/../../src/Remote/RecoveryWitness.php';
 use GrugletDB\{LocalStore, PortableBackup, RecoveryWitness, S3Signer, S3HttpTransport, S3Store, Aes256Gcm, RemoteGarbageCollector as GC};
 use function GrugletDB\{openDatabase, openSql};
 

@@ -25,7 +25,7 @@ Qualification matrix: overlayfs and tmpfs tested in earlier local campaigns; ext
 
 Physical qualification: use the independent witness protocol in POWER_LOSS_TEST.md and a dedicated disposable test machine. Only qualified personnel should arrange controlled interruption. No physical power-loss operation is performed by these tools. A real EIO may represent lost writeback: stop writers and GC, investigate device health and recover using an independently verified backup and transaction acknowledgments. Never blindly replay UnknownCommit. A successful retry of fsync alone does not certify hardware recovery. Gates for a production claim include prolonged soak, actual power-loss tests, multiple PHP versions, independent audit and target-filesystem validation; the first Beta asks for less, listed in [BETA-QA](RELEASE_CHECKLIST.md#beta-qa).
 
-The experimental shared-filesystem profile supplies preparatory hardening, syscall emulation and a dedicated two-client harness; see NFS_QUALIFICATION.md (`experimental/docs/NFS_QUALIFICATION.md`, Source Edition). Real NFS/EFS remains unqualified.
+The experimental shared-filesystem profile supplies preparatory hardening, syscall emulation and a dedicated two-client harness; see NFS_QUALIFICATION.md (`docs/remote/NFS_QUALIFICATION.md`, Source Edition). Real NFS/EFS remains unqualified.
 
 ## Reliability evidence boundary
 

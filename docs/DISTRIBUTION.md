@@ -4,8 +4,8 @@ GrugletDB is LGPL-3.0-only (`LICENSE`, with `COPYING`) with retained donor notic
 
 ## Editions
 
-- **source**: complete release tree with the experimental distributed backends (`experimental/`), the preserved archaeological corpus, tests, benchmarks, qualification tooling and CI.
-- **php**: PHP implementation, CLI, optional driver, examples, docs, specification, original reference files and all license/provenance notices. Excludes `.github`, `experimental`, `benchmarks`, `tests`, `tools`; consult the source edition for developer tooling and historical evidence linked by docs. Neither archive bundles ADOdb. The PHP archive has its own `DISTRIBUTION_MANIFEST.json` rather than the full source manifest.
+- **source**: complete release tree with the preserved archaeological corpus, tests, benchmarks, qualification tooling and CI.
+- **php**: PHP implementation, CLI, optional driver, examples, docs, specification, original reference files and all license/provenance notices. Excludes `.github`, `benchmarks`, `tests`, `tools`; consult the source edition for developer tooling and historical evidence linked by docs. Neither archive bundles ADOdb. The PHP archive has its own `DISTRIBUTION_MANIFEST.json` rather than the full source manifest.
 
 From the full source tree run `python3 tools/build-distribution.py --output /tmp/grugletdb-dist` (new directory outside the tree). ZIP members and SHA-256 checksums are generated from the exact source manifest; deterministic timestamps, executable modes recorded in the manifest, fixed order, no runtime databases or untracked files. Byte-for-byte reproducibility is tested with the same Python/zlib implementation, not promised across tool versions. SHA-256 detects accidental alteration; it is not a signature/authentication mechanism. Verify downloaded checksums through a trusted channel, then `sha256sum -c ...zip.sha256`.
 

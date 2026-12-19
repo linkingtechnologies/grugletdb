@@ -86,7 +86,7 @@ Driver features for applications written for ADOdb's SQLite drivers:
 
 ## Encryption
 
-`Aes256Gcm`, `KeyEnvelope` and `GcmBudget` are available through the native bootstrap. Use `GRUGLETDB_*` configuration variables. Use `bin/grugletdb` for local maintenance. The S3 and AWS KMS classes are not part of the native bootstrap: see `experimental/README.md` in the Source Edition.
+`Aes256Gcm`, `KeyEnvelope` and `GcmBudget` are available through the native bootstrap. Use `GRUGLETDB_*` configuration variables. Use `bin/grugletdb` for local maintenance. The S3 and AWS KMS classes are not part of the native bootstrap: see `docs/remote/README.md` in the Source Edition.
 
 ### Query planning
 

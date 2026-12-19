@@ -54,8 +54,8 @@ Failpoints, `SIGKILL` and injected I/O errors are software tests: the kernel and
 | Distribution | Reproducible source and PHP archives; Composer consumer tests | Publication and trusted signing require separate approval | Candidate archives; Packagist separate |
 | Scale and performance | Bounded tests and matched benchmark campaigns, including [storage profiles against SQLite](../benchmarks/profiles_results.md) | No universal capacity or latency promise | Outside |
 | Alternate frontend | mysql-subset, shared native semantics | Not MySQL compatibility; no PostgreSQL frontend | Experimental |
-| Distributed storage | Separate experimental code and simulator/loopback evidence | Real NFS/EFS, S3 and multi-host qualification open | Experimental |
-| Independent runtime and interoperability | Shared adapter protocol and independent binary fixtures | No independent engine, independent writer or cross-runtime writer certification | Experimental |
+| Distributed storage | Experimental code in `src/Remote/`, simulator/loopback evidence only | Real NFS/EFS, S3 and multi-host qualification open | Experimental |
+| Independent runtime and interoperability | Shared adapter protocol, independent binary fixtures, Python port in `python/` (same files, SQL, encryption, compaction, GC) with cross tests against PHP | No independent security or interoperability certification; the Python port is not a Composer/PHP-Edition artifact | Experimental |
 
 The ADOdb driver stores plaintext unless encryption is configured explicitly.
 

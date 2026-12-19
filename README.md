@@ -60,7 +60,7 @@ GrugletDB is not SQLite file-compatible or a complete SQL implementation. Foreig
 
 Use disposable synthetic data only. No production, security, cloud or cross-runtime certification.
 
-The current release candidate targets one machine and a private local filesystem. Memory is non-durable; local Linux behavior is tested, but physical power loss and target filesystem endurance are not qualified. Optional AES-256-GCM has not received independent security review. Distributed storage research is separate in the Source Edition. The narrower [boundary of the intended first Beta](docs/SUPPORT_MATRIX.md#first-beta-boundary) is defined, not released.
+The current release candidate targets one machine and a private local filesystem. Memory is non-durable; local Linux behavior is tested, but physical power loss and target filesystem endurance are not qualified. Optional AES-256-GCM has not received independent security review. Remote storage (S3, AWS KMS, NFS) is experimental code in `src/Remote/`, loaded only on demand. The narrower [boundary of the intended first Beta](docs/SUPPORT_MATRIX.md#first-beta-boundary) is defined, not released.
 
 Transaction callbacks must not perform non-repeatable external side effects. Reconcile unknown commit outcomes before replaying. **Never restore mutable HEAD in place.** The library is not a sandbox and has no SQL permission system. Read the [support matrix](docs/SUPPORT_MATRIX.md), [transaction protocol](docs/TRANSACTION_PROTOCOL.md), [operations guide](docs/OPERATIONS.md) and [security policy](SECURITY.md).
 
@@ -90,7 +90,7 @@ Explore the [archaeology](docs/history/ARCHAEOLOGY.md), [genealogy](docs/history
 [![Storage](https://github.com/linkingtechnologies/grugletdb/actions/workflows/storage-performance.yml/badge.svg?branch=main)](https://github.com/linkingtechnologies/grugletdb/actions/workflows/storage-performance.yml)
 [![Camila Framework](https://github.com/linkingtechnologies/grugletdb/actions/workflows/camila-performance.yml/badge.svg?branch=main)](https://github.com/linkingtechnologies/grugletdb/actions/workflows/camila-performance.yml)
 
-The Source Edition contains tests, benchmarks, tooling, CI and experimental distributed research. The PHP Edition excludes developer tooling and experimental code. Both retain applicable provenance and notices; see [distribution](docs/DISTRIBUTION.md).
+The Source Edition contains tests, benchmarks, tooling and CI. The PHP Edition excludes developer tooling; it still ships the experimental `src/Remote/` classes. Both retain applicable provenance and notices; see [distribution](docs/DISTRIBUTION.md).
 
 From a disposable Source Edition checkout:
 

@@ -2,7 +2,7 @@
 
 > **License change.** The original GrugletDB code is now LGPL-3.0-only. Statements below that call new code or the combined work GPL-3.0-only (or GPLv3) record the terms in force when they were written. Donor code keeps the license named in its entry; Apache-2.0 and MIT portions stay under those licenses inside the LGPL files that contain them.
 
-> The distributed modules (S3 store, signer, cache, queue, control, remote maintenance, AWS and related) have since moved from `src/` to `experimental/src/`, and their commands from `bin/` to `experimental/bin/`. Entries below keep the paths in force when they were written. No donor code or license changed in the move.
+> The distributed modules (S3 store, signer, cache, queue, control, remote maintenance, AWS and related) have since moved from `src/` to `src/Remote/`, and their commands from `bin/` to `tools/remote/`. Entries below keep the paths in force when they were written. No donor code or license changed in the move.
 
 M10 adds no third-party source. All historical attributions below remain applicable. The new implementation is LGPL-3.0-only; original preserved donor files retain their own notices.
 

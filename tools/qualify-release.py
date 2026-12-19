@@ -93,20 +93,20 @@ def main():
             run('storage-regression',['sh','tools/test-storage.sh'])
             run('local-io-faults',['python3','tests/storage/io_faults.py','--filesystem',subprocess.check_output(['stat','-f','-c','%T',td],text=True).strip(),'--report',out/'io-faults.json'])
             run('direct-crash',['python3','tests/storage/direct_commit_crash.py'])
-            run('nfs-preflight',['python3','experimental/tests/nfs_preflight.py'])
-            run('nfs-faults',['python3','experimental/tests/nfs_faults.py'])
-            run('nfs-local-control',['python3','experimental/tests/nfs_qualify.py','--root',td,'--local-control','--ops','30','--timeout','120','--output',out/'nfs-local.json'])
-            run('admission',['python3','experimental/tests/admission.py',out/'admission.json'])
+            run('nfs-preflight',['python3','tests/remote/nfs_preflight.py'])
+            run('nfs-faults',['python3','tests/remote/nfs_faults.py'])
+            run('nfs-local-control',['python3','tests/remote/nfs_qualify.py','--root',td,'--local-control','--ops','30','--timeout','120','--output',out/'nfs-local.json'])
+            run('admission',['python3','tests/remote/admission.py',out/'admission.json'])
             for name in ['provider','gc_online','portable_backup','lifecycle','receipts','contention']:
-                run(name,['python3',f'experimental/tests/{name}_loopback.py',out/(name+'.json')])
+                run(name,['python3',f'tests/remote/{name}_loopback.py',out/(name+'.json')])
             for name,script in [('cloud','aws_cloud.py'),('remote-queue','write_queue.py')]:
-                run(name,['python3','experimental/tests/'+script])
+                run(name,['python3','tests/remote/'+script])
             if a.adodb:
                 ado=a.adodb.resolve()
                 for name,script in [('adodb-factory','tests/adodb/factory.php'),('adodb-integration','tests/adodb/integration.php'),('adodb-helpers','tests/adodb/helpers.php'),('adodb-planner','tests/adodb/statistics.php'),('adodb-example','examples/adodb.php')]:
                     run(name,['php','-n',script,ado])
                 run('adodb-differential',['python3','tests/adodb/differential.py',ado])
-                run('adodb-remote',['python3','experimental/tests/adodb_remote_queue.py',ado])
+                run('adodb-remote',['python3','tests/remote/adodb_remote_queue.py',ado])
             else:
                 skip('official-adodb','official ADOdb not supplied')
                 run('adodb-contract-double',['php','-n','tests/adodb/integration.php','--double'])

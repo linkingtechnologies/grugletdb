@@ -15,7 +15,7 @@ ck(KeyEnvelope::fromEnvironment($dir.'/db')->domain()===$domain,'raw key');
 putenv('GRUGLETDB_KEY_FILE');putenv('GRUGLETDB_SRC_KEY_FILE='.$key);ck(KeyEnvelope::fromEnvironment($dir.'/db','GRUGLETDB_SRC_')->domain()===$domain,'custom prefix');
 putenv('GRUGLETDB_SRC_KEY_FILE');}
 putenv('GRUGLETDB_KMS_DOMAIN=synthetic');
-require __DIR__.'/../../experimental/distributed.php';
+require __DIR__.'/../../src/Remote/Remote.php';
 ck(GrugletDB\AwsCloudConfig::context()===['grugletdb-domain'=>'synthetic'],'KMS context key');
 putenv('GRUGLETDB_KMS_DOMAIN');
 $marked=new LocalStore($dir.'/marked');GrugletDB\openSql($marked,'lsm-packed')->execute('CREATE TABLE m(id INTEGER PRIMARY KEY)');

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: LGPL-3.0-only
-"""Build deterministic experimental source and PHP distributions from a verified manifest."""
+"""Build deterministic source and PHP distributions from a verified manifest."""
 import argparse, hashlib, json, pathlib, re, stat, zipfile
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 MANIFEST = 'RELEASE_MANIFEST.json'
 RUNTIME_MANIFEST = 'DISTRIBUTION_MANIFEST.json'
-EXCLUDE_DIRS = {'.github', 'experimental', 'benchmarks', 'tests', 'tools', 'python'}
+EXCLUDE_DIRS = {'.github', 'benchmarks', 'tests', 'tools', 'python'}
 EXCLUDE_FILES = {'.gitattributes', '.gitignore', MANIFEST}
 
 def sha(data): return hashlib.sha256(data).hexdigest()

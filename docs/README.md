@@ -30,4 +30,4 @@ These record decisions and results as they stood when written, so they can menti
 - Milestone reports and earlier READMEs: [history/](history/)
 - Origins of the code: [archaeology](history/ARCHAEOLOGY.md), [genealogy](history/GENEALOGY.md), [donors](history/DONORS.md); legal detail in [code provenance](../CODE_PROVENANCE.md) and [third-party notices](../THIRD_PARTY_NOTICES.md)
 
-The distributed backends have their own guides in `experimental/docs/`, present in the Source Edition only.
+The distributed backends have their own guides in `docs/remote/`, present in the Source Edition only.

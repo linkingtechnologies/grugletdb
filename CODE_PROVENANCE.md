@@ -4,7 +4,7 @@ The entries below were written milestone by milestone. Test paths were updated t
 
 > **License change.** The original GrugletDB code is now LGPL-3.0-only. Statements below that call new code or the combined work GPL-3.0-only (or GPLv3) record the terms in force when they were written. Donor code keeps the license named in its entry; Apache-2.0 and MIT portions stay under those licenses inside the LGPL files that contain them.
 
-> The distributed modules (S3 store, signer, cache, queue, control, remote maintenance, AWS and related) have since moved from `src/` to `experimental/src/`, and their commands from `bin/` to `experimental/bin/`. Entries below keep the paths in force when they were written. No donor code or license changed in the move.
+> The distributed modules (S3 store, signer, cache, queue, control, remote maintenance, AWS and related) have since moved from `src/` to `src/Remote/`, and their commands from `bin/` to `tools/remote/`. Entries below keep the paths in force when they were written. No donor code or license changed in the move.
 
 SQLite index lookups (0.1.0-alpha.35). `reference/sqlite/src/select.c` and `whereexpr.c`, and the tests `date.test`, `printf.test`, `printf2.test`, `where9.test`, `in.test` and `minmax.test`, were added from the same pinned archive (public domain; recorded in `reference/provenance.json`). The lookups of `IN` lists, of `OR` terms and of a lone `min()`/`max()` of the rowid in `src/Sql/Connection.php` follow what SQLite does (`exprAnalyzeOrTerm` of `whereexpr.c`, the MULTI-INDEX OR of `where.c`, the min/max optimization of `select.c`) with new LGPL-3.0-only code: it collects candidate rowids and leaves the `WHERE` to be checked on every row, and no donor code was translated. `tests/sql/upstream.py` reads the SQL of the preserved test files and compares the answers of both engines; the files are not executed.
 
@@ -219,7 +219,7 @@ Original GPL-3.0-only implementation in `src/Operations.php`, `bin/operations.ph
 
 ## M11.5
 
-Original GPL-3.0-only changes to `src/Storage.php`, `src/GroupCommit.php`, `experimental/tests/nfs_*` and `experimental/tests/nfs_preflight.py`. Reuses existing GrugletDB M11.3e transfer worker and M9f independent replay. Linux man-pages and AWS documentation are technical references, not copied donor code. Preserved historical source snapshots unchanged.
+Original GPL-3.0-only changes to `src/Storage.php`, `src/GroupCommit.php`, `tests/remote/nfs_*` and `tests/remote/nfs_preflight.py`. Reuses existing GrugletDB M11.3e transfer worker and M9f independent replay. Linux man-pages and AWS documentation are technical references, not copied donor code. Preserved historical source snapshots unchanged.
 
 ## M11.6
 

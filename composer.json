@@ -30,7 +30,6 @@
   ],
   "archive": {
     "exclude": [
-      "/experimental",
       "/benchmarks",
       "/tests",
       "/tools",
