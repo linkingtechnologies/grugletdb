@@ -6,7 +6,7 @@ namespace GrugletDB;
 
 // SPDX-License-Identifier: LGPL-3.0-only
 // EXPERIMENTAL: remote backend, not production-qualified (see docs/remote/README.md).
-// Original offline protocol. See docs/history/milestones/M11.7.md for archaeological analysis.
+// Original offline protocol.
 require_once __DIR__ . '/S3Store.php';
 require_once __DIR__ . '/../Database.php';
 

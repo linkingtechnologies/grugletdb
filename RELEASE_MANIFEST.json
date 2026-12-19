@@ -75,7 +75,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "89bb21edb95552effb63ab662a0b55f24fb5c1759e9e6e7d12e816753f6bbca3",
+      "sha256": "53ad3910faf959ca374676756b1f783f6b3febb1e6c607970a57bc3aca33f296",
       "mode": 420
     },
     {
@@ -105,12 +105,12 @@
     },
     {
       "path": "SECURITY.md",
-      "sha256": "eb0538053fce5193207b942990690d5543867eaaa3dc15974010d32b41c80d44",
+      "sha256": "1f4bacc70437031531f49e08f6f4da38127121ccc8cd8380b148831dcbaea1f7",
       "mode": 420
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
-      "sha256": "9472d5fc0b2ef4ba02a003280b712c2e416a3427661f836453d130455ad440b7",
+      "sha256": "2cdbe9232cd8114e564fdb13c0174ce4ab2b96f3f65216eae6c7c84472ebffa4",
       "mode": 420
     },
     {
@@ -260,7 +260,7 @@
     },
     {
       "path": "docs/CONFORMANCE.md",
-      "sha256": "4f8018330502951285dbd3b8493b9f1d4bafc10538150d1eaa2c3e39c6b81071",
+      "sha256": "7cac976030f767f2bb803a3088e1d97d02fcf4ca9bbb8f9e23b707710c1adc7d",
       "mode": 420
     },
     {
@@ -295,7 +295,7 @@
     },
     {
       "path": "docs/PUBLIC_RELEASE_NOTES.md",
-      "sha256": "d3ea5b93609a87b79e85cc40b3122bd582fa9cff846460921d9f9d9279174359",
+      "sha256": "3039c30f4b6e45051a3bc9428264fcb52cf2ee1ecc87d0329a4714d9ce1b5607",
       "mode": 420
     },
     {
@@ -305,17 +305,17 @@
     },
     {
       "path": "docs/README.md",
-      "sha256": "eeeb1ba71455947e13a7b5653fba54e9e102e0de3e110bbabc5bbc403cd1cc0c",
+      "sha256": "74eb4bef7aa999df1af328988602731e013442d2c799a8379fe5456e8bfdef1c",
       "mode": 420
     },
     {
       "path": "docs/RELEASE_CHECKLIST.md",
-      "sha256": "f6fe86f26ce4ee31302553ca95b883e1e38a0b6cf6dec01c63a115ce1f9236c0",
+      "sha256": "796da6ad5b0a26b59b0bc6852ac30204fdec11e9f0134e32e0714d43d4406314",
       "mode": 420
     },
     {
       "path": "docs/RELEASE_READINESS.md",
-      "sha256": "16a87cc7bb7afafcbac804d3e676b89e46f8d4ccb4d29e4c87ff8cc0d1ae13a5",
+      "sha256": "e840131c694e20673b63c2bf7f8e75237834b42aa0cb0a1cbf0f5e6686e5b13a",
       "mode": 420
     },
     {
@@ -340,7 +340,7 @@
     },
     {
       "path": "docs/THREAT_MODEL.md",
-      "sha256": "69a80345e2f8a90f2652d760e6937861d7acd0d300566ff2abb06ad1ace7a48c",
+      "sha256": "0c3c88128e45fa144b8ad43d9909f4c141ecf29eecdae492b99c3fb1cddd2ad0",
       "mode": 420
     },
     {
@@ -540,13 +540,8 @@
     },
     {
       "path": "docs/history/ARCHAEOLOGY.md",
-      "sha256": "6ba44cab73da9032b4cbf67432bf3fd3ee91c9552637c9a07d930c08d65229b1",
+      "sha256": "036d0736ad6bc0861694163c03097b0e5c7b0309fb279286277cf0a28454b19f",
       "mode": 420
-    },
-    {
-      "path": "docs/history/DEVELOPMENT_TIMELINE.md",
-      "mode": 420,
-      "sha256": "90de2fc7d7df86c69fdbbfd942f062ff0492e01a6dbcbe07b4d4c4948f1dfaee"
     },
     {
       "path": "docs/history/DONORS.md",
@@ -560,77 +555,12 @@
     },
     {
       "path": "docs/history/README.md",
-      "sha256": "325a1fa10c27e09c99de589744e6e49267fcb115de3264087d4d2964745a6356",
+      "sha256": "b8b04d147147a3391207fc9b4162fe5195f73efca9caa8f12ac8a768aec19b3d",
       "mode": 420
-    },
-    {
-      "path": "docs/history/audits/APPLICATION_WORKLOADS.md",
-      "mode": 420,
-      "sha256": "8774748206f074aed0c1f30352ae55f2a127a8fa39ab020ccd2cbbb7dd7b672d"
-    },
-    {
-      "path": "docs/history/audits/ARCHAEOLOGICAL_REFACTORING.md",
-      "sha256": "8186e149ff887793eef6b9f2a8f6fd01a2fafd299de6edb0b870ac905e733a38",
-      "mode": 420
-    },
-    {
-      "path": "docs/history/audits/CAMILA_FRAMEWORK_CRUD_API.md",
-      "mode": 420,
-      "sha256": "5a075a75330b133861a682ab6b766b10c228c46bab6177218dbe65cbfd8829f1"
-    },
-    {
-      "path": "docs/history/audits/ORDERED_INDEX_AND_DEVELOPMENT.md",
-      "mode": 420,
-      "sha256": "15c2ff20d9101425721316c7082016b04efaa7d6b3c3b8b85120cc725612f0f0"
-    },
-    {
-      "path": "docs/history/audits/SQL_BASELINE.md",
-      "mode": 420,
-      "sha256": "f39881ed55047af438d88a6d8365cc74652f7a12b37b66b0efb746142a3da7da"
     },
     {
       "path": "docs/history/m5-reuse-metrics.json",
       "sha256": "09b2a0bfe985105d2569e508a234efb133253a73c3583f8c639f71755582bb7c",
-      "mode": 420
-    },
-    {
-      "path": "docs/history/milestones/M0-acquisition.md",
-      "sha256": "52fcb0b4615cd09fd48beb96a0986efee30f7f6c2c49dd8d0ce4212d5ff93f55",
-      "mode": 420
-    },
-    {
-      "path": "docs/history/milestones/M0-cross-language.md",
-      "sha256": "a53b49c30e92251a0ae9f412f3b5fd650c05de959136b8652322050ecd34eca5",
-      "mode": 420
-    },
-    {
-      "path": "docs/history/milestones/M0-storage-abstraction.md",
-      "sha256": "ad60997efce2b5e63e2065a6c344c74107e973e61243aa2b9bed43fc8409f1c0",
-      "mode": 420
-    },
-    {
-      "path": "docs/history/milestones/M0.md",
-      "sha256": "d83e627b52c8b59b12c4740d66aef80c57a95a81d035ed85f4eb1e74cc4816f0",
-      "mode": 420
-    },
-    {
-      "path": "docs/history/milestones/M11.7.md",
-      "sha256": "f98378f00937820b098f4a1e3e14809e60080aa0d452e6d7410832ad228d42d2",
-      "mode": 420
-    },
-    {
-      "path": "docs/history/milestones/M12.5.md",
-      "sha256": "d58769ff950165cfb9d4624bcebbd798093e37a750b89ab1a17211130cec45f9",
-      "mode": 420
-    },
-    {
-      "path": "docs/history/milestones/M7.1c.md",
-      "sha256": "23872d8a6697a3f407e15d3113a8816b8552b292321f19c3feab0357a4bc4e2e",
-      "mode": 420
-    },
-    {
-      "path": "docs/history/milestones/M7.1d.md",
-      "sha256": "a0efb05d02a6c7b23abc977dfcf3d40787ccfc00bdd72c1ebaab148ef8f14eb2",
       "mode": 420
     },
     {
@@ -1725,7 +1655,7 @@
     },
     {
       "path": "src/Remote/RemoteGarbageCollector.php",
-      "sha256": "aa163757ddc3b2ee7a1ea3ca010d3e164cd4c0affee604a55dd81c4f8ce10a7f",
+      "sha256": "8f69c19f61c7f9512b33c871c43c49a3b1e1fea868ea7ee8bfdeb2ae2007670e",
       "mode": 420
     },
     {
@@ -2010,7 +1940,7 @@
     },
     {
       "path": "tests/conformance/README.md",
-      "sha256": "e98d20601f80b05f3ca5a2abc8e4da766cc51d5ea301634e061afd3d3ed899e0",
+      "sha256": "8a56bf7d89190942fe15c98487e2b097019fb621a8385b920c5a31a447242446",
       "mode": 420
     },
     {
@@ -3416,7 +3346,7 @@
     {
       "path": "tools/check-baseline.py",
       "mode": 420,
-      "sha256": "d9be09db4ecef8a05c4229af158b34e9678ea24185852e6a5e064110810d5137"
+      "sha256": "bf300b6fcf138eca6e51bb98869a7227dc08af9997e783aae33de9e883b01916"
     },
     {
       "path": "tools/ci-sqlite-reference.sh",

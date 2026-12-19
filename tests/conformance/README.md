@@ -41,11 +41,11 @@ The optimized comma-join path recognizes deterministic AND/OR/NOT trees of suppo
 
 ## Qualification gate
 
-The consolidated gate checks commit identity, SQLite version, exact pinned upstream record counts and blob IDs, zero failures/timeouts/not-run, a project corpus floor of 1630 records, and all four isolated join cases. Missing or malformed reports fail closed. Run python3 tests/conformance/qualify_sql.py --directory REPORT_DIR --commit COMMIT. It emits qualification.json. The runner and safety steps remain independent CI gates. Historical results: ../../docs/history/audits/SQL_BASELINE.md. This report is specific to the original PHP adapter, not a language interoperability claim.
+The consolidated gate checks commit identity, SQLite version, exact pinned upstream record counts and blob IDs, zero failures/timeouts/not-run, a project corpus floor of 1630 records, and all four isolated join cases. Missing or malformed reports fail closed. Run python3 tests/conformance/qualify_sql.py --directory REPORT_DIR --commit COMMIT. It emits qualification.json. The runner and safety steps remain independent CI gates. This report is specific to the original PHP adapter, not a language interoperability claim.
 
 ## Application workload evidence
 
-The existing tests/sql/application.py runner now supports --report PATH --commit SHA and records seed, domain script hashes, per-profile comparison counts, intentional reopened-connection counter skips, discrepancies and timings. Reports remain INCOMPLETE until all selected work finishes. CI runs all twelve domains with --quick (memory and reopened local store), seed 1; the Core qualification workflow continues its own application and ADOdb tests. The new application_edges domain is synthetic and source-informed, not an end-to-end plugin execution. See ../../docs/history/audits/APPLICATION_WORKLOADS.md.
+The existing tests/sql/application.py runner now supports --report PATH --commit SHA and records seed, domain script hashes, per-profile comparison counts, intentional reopened-connection counter skips, discrepancies and timings. Reports remain INCOMPLETE until all selected work finishes. CI runs all twelve domains with --quick (memory and reopened local store), seed 1; the Core qualification workflow continues its own application and ADOdb tests. The new application_edges domain is synthetic and source-informed, not an end-to-end plugin execution.
 
 ## Multi-seed application qualification
 
@@ -53,7 +53,7 @@ The dedicated application-conformance workflow runs all domains with seeds 1, 17
 
 ## Camila Framework CRUD API qualification
 
-Camila Framework's api.include.php and api_adodb.inc.php at pinned revision 4be43f46febaf4c606c0ea452e0f0923329a481a are the authoritative application target. The existing ADOdb bridge supersedes the proposed new PDO adapter. The seeded camila_api domain adds UUID lookup, visibility/count/page, DISTINCT, exact reflection labels and batch state. This is SQL evidence, not actual REST execution. See ../../docs/history/audits/CAMILA_FRAMEWORK_CRUD_API.md.
+Camila Framework's api.include.php and api_adodb.inc.php at pinned revision 4be43f46febaf4c606c0ea452e0f0923329a481a are the authoritative application target. The existing ADOdb bridge supersedes the proposed new PDO adapter. The seeded camila_api domain adds UUID lookup, visibility/count/page, DISTINCT, exact reflection labels and batch state. This is SQL evidence, not actual REST execution.
 
 ## Adapter admission contract v1
 

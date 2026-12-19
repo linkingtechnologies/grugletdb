@@ -23,4 +23,4 @@ GrugletDB grew from a software-archaeology experiment: can existing open-source 
 | M7.1–M7.2 | SlateDB fencing/capacity adaptation, simple-s3 credentials/signing, original distributed queue and cloud operations |
 | M9f–M10 | Reliability evidence and release consolidation; GrugletDB name and initial independent wire vectors |
 
-See [Genealogy](GENEALOGY.md), [Donors](DONORS.md), [Code provenance](../../CODE_PROVENANCE.md), [Notices](../../THIRD_PARTY_NOTICES.md) and [M0 acquisition](milestones/M0-acquisition.md). Do not infer that every referenced project is abandoned, or that its entire codebase was incorporated. No new donor code was imported in M10; the original artifacts are unchanged. Mechanical license/hash verification is not legal certification.
+See [Genealogy](GENEALOGY.md), [Donors](DONORS.md), [Code provenance](../../CODE_PROVENANCE.md) and [Notices](../../THIRD_PARTY_NOTICES.md). Do not infer that every referenced project is abandoned, or that its entire codebase was incorporated. No new donor code was imported in M10; the original artifacts are unchanged. Mechanical license/hash verification is not legal certification.

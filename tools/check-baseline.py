@@ -14,7 +14,6 @@ REQUIRED = {
     'docs/IMPLEMENTATION_CONTRACT.md', 'docs/SUPPORT_MATRIX.md',
     'docs/SPECIFICATION.md', 'docs/STORAGE_FORMAT.md',
     'docs/TRANSACTION_PROTOCOL.md', 'docs/CONFORMANCE.md',
-    'docs/history/DEVELOPMENT_TIMELINE.md',
     'tools/check-baseline.py', 'tools/test-core.sh',
     'tools/release-readiness.py', 'tests/conformance/sql_corpus.py',
 }

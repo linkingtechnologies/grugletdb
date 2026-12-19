@@ -1,6 +1,6 @@
 # Release readiness — 0.1.0-alpha.35
 
-The PHP reference implementation is an experimental public-alpha candidate, not an authorized beta or production release. At `54e476c` the Core and Distribution gates passed. SQL conformance, application conformance and storage performance last ran, and passed, at `19a701c`; the only later commit changes documentation and benchmark results. Camila Framework performance last ran, and passed, at `679dedb`. The manual experimental release qualification has no recorded run. Earlier passes are in [qualification checkpoints](history/DEVELOPMENT_TIMELINE.md). A pass applies only to the tested commit, configuration and fault model. Requalify each release candidate.
+The PHP reference implementation is an experimental public-alpha candidate, not an authorized beta or production release. The local test suites have been run by hand on Windows and Linux (including the Python port, `spec/conformance/` and the SQLite 3.40.1 differentials); the GitHub workflows, including `python.yml`, have not yet run, so there is no recorded CI pass. The manual experimental release qualification has no recorded run. A pass applies only to the tested commit, configuration and fault model. Requalify each release candidate.
 
 ## First Beta: evidence and open qualification
 

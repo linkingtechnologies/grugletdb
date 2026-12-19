@@ -7,7 +7,7 @@
 M10 adds no third-party source. All historical attributions below remain applicable. The new implementation is LGPL-3.0-only; original preserved donor files retain their own notices.
 
 # Third-party notices — preliminary
-M0 (superseded by the later entries): No upstream source is incorporated in this workbench. See docs/history/milestones/M0-acquisition.md and reference/manifest.json for provenance and license findings. Posql MIT path is proposed; Gladius is research-only; full file-level review is pending. Preserve original notices if code is incorporated later.
+M0 (superseded by the later entries): initially no upstream source was incorporated. See reference/manifest.json for provenance and license findings. Posql MIT path is proposed; Gladius is research-only; full file-level review is pending. Preserve original notices if code is incorporated later.
 
 M1: `src/`, `tests/`, and `benchmarks/` contain original experimental code, not copied or translated upstream implementation code. Design references: JDBM3 (Apache 2.0), BoltDB (MIT), SlateDB (Apache 2.0), HC-tree (SQLite public-domain core, verify files), YetiSQL (MIT). Their acquisition manifests are retained for attribution and later file-level review. The previous legal/provenance findings remain preliminary.
 
