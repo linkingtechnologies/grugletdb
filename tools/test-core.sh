@@ -8,6 +8,7 @@ php -n tests/sql/ordered_key.php
 php -n tests/sql/dialect.php "$D/dialect"
 php -n tests/sql/statement_ir.php
 php -n tests/sql/mysql_dialect.php "$D/mysql-dialect"
+php -n tests/sql/sql92_dialect.php "$D/sql92-dialect"
 php -n tests/sql/dialect_equivalence.php "$D/dialect-equivalence"
 python3 spec/conformance/ordered_key_vectors.py
 python3 spec/conformance/manifest_vectors.py
@@ -41,6 +42,7 @@ python3 spec/conformance/encryption_cross.py
 python3 spec/conformance/explain_cross.py
 python3 spec/conformance/ast_grammar.py
 python3 spec/conformance/sqldialect_cross.py
+python3 spec/conformance/sqldialect_cross.py --sql92
 python3 tests/storage/compaction_crash.py
 php -n tests/storage/occ.php "$D/occ"
 php -n tests/storage/occ_scenarios.php "$D/occ-scenarios"

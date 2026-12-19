@@ -1,4 +1,6 @@
 """Transitional execution IR (port of src/Sql/StatementIR.php) and the SQLite dialect of src/Sql/Dialect.php."""
+import re
+
 from .lexer import Lexer
 from .parser import Parser
 from .strs import b, uc
@@ -143,3 +145,194 @@ class MySQLDialect:
                 end = sql.find(b'\n', i + 2)
                 i = n if end < 0 else end
             i += 1
+
+
+class Sql92Dialect:
+    """SQL-92 entry-level syntax frontend, NOT a conforming SQL-92 implementation: it rewrites the spellings it knows
+    into the native syntax; types, coercions and functions keep their native semantics (port of src/Sql/Dialect.php)."""
+
+    ALLOWED = frozenset(('SELECT', 'INSERT', 'UPDATE', 'DELETE', 'CREATE', 'ALTER', 'DROP', 'BEGIN', 'COMMIT',
+                         'ROLLBACK', 'SAVEPOINT', 'RELEASE', 'WITH', 'START'))
+    FUNCTIONS = frozenset(('CHAR_LENGTH', 'CHARACTER_LENGTH', 'OCTET_LENGTH', 'SUBSTRING', 'TRIM', 'POSITION'))
+    COMPARISONS = frozenset(('=', '<>', '!=', '<', '>', '<=', '>='))
+    DATE = r'(?:[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01]))'
+    TIME = r'(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\.[0-9]+)?)'
+
+    def name(self):
+        return 'sql92-entry'
+
+    def compile(self, sql):
+        sql = b(sql)
+        if len(sql) > 1048576 or b'\0' in sql:
+            raise SqlError('Invalid SQL length or NUL')
+        lexer = Lexer(sql)
+        tokens = []
+        while True:
+            t = lexer.scan()
+            if t[0] == 'eof':
+                break
+            if len(tokens) >= 32768:
+                raise SqlError('SQL token budget exceeded')
+            tokens.append(t)
+        if not tokens:
+            raise SqlError('Empty statement')
+        tokens = self._statement(tokens)
+        out = [t[1].encode('utf-8', 'surrogateescape') if t[2] < 0 else sql[t[2]:t[3]] for t in self._rewrite(tokens)]
+        return SQLiteDialect().compile(b' '.join(out))
+
+    @staticmethod
+    def _syn(kind, text):
+        return [kind, text, -1, -1]
+
+    @staticmethod
+    def _is(t, words):
+        return t[0] == 'word' and uc(t[1]) in words
+
+    @staticmethod
+    def _op(t, v):
+        return t is not None and t[0] == 'op' and t[1] == v
+
+    def _statement(self, t):
+        if not self._is(t[0], self.ALLOWED):
+            raise SqlError('Unsupported SQL-92 entry statement')
+        for i, x in enumerate(t):
+            nxt = t[i + 1] if i + 1 < len(t) else None
+            if nxt is not None and ((self._is(x, ('INSERT', 'UPDATE')) and self._is(nxt, ('OR',)))
+                                    or (self._is(x, ('ON',)) and self._is(nxt, ('CONFLICT',)))):
+                raise SqlError('Unsupported conflict clause')
+        if self._is(t[0], ('START',)):
+            if len(t) < 2 or not self._is(t[1], ('TRANSACTION',)):
+                raise SqlError('Expected START TRANSACTION')
+            t = [self._syn('word', 'BEGIN')] + t[2:]
+        elif self._is(t[0], ('BEGIN', 'COMMIT', 'ROLLBACK')) and len(t) > 1 and self._is(t[1], ('WORK',)):
+            del t[1]
+        n = len(t)
+        if self._is(t[0], ('DROP',)) and self._is(t[n - 1], ('RESTRICT', 'CASCADE')):
+            if uc(t[n - 1][1]) == 'CASCADE':
+                raise SqlError('Unsupported DROP ... CASCADE')
+            t.pop()
+            n -= 1
+        depth = 0
+        for i in range(n):
+            if self._op(t[i], '('):
+                depth += 1
+            elif self._op(t[i], ')'):
+                depth -= 1
+            elif depth == 0 and self._is(t[i], ('FETCH',)):
+                j = i + 1
+                if j >= n or not self._is(t[j], ('FIRST', 'NEXT')):
+                    raise SqlError('Unsupported FETCH syntax')
+                j += 1
+                count = self._syn('int', '1')
+                if j < n and t[j][0] in ('int', 'bind'):
+                    count = t[j]
+                    j += 1
+                if j + 1 >= n or not self._is(t[j], ('ROW', 'ROWS')) or not self._is(t[j + 1], ('ONLY',)):
+                    raise SqlError('Unsupported FETCH syntax')
+                rest = t[j + 2:]
+                if rest and not (len(rest) == 1 and self._op(rest[0], ';')):
+                    raise SqlError('Unsupported FETCH syntax')
+                return t[:i] + [self._syn('word', 'LIMIT'), count] + rest
+        return t
+
+    def _close(self, t, open_):
+        depth = 0
+        for i in range(open_, len(t)):
+            if self._op(t[i], '('):
+                depth += 1
+            elif self._op(t[i], ')'):
+                depth -= 1
+                if depth == 0:
+                    return i
+        raise SqlError('Unbalanced parentheses')
+
+    def _top(self, t, word):
+        depth = 0
+        for i, x in enumerate(t):
+            if self._op(x, '('):
+                depth += 1
+            elif self._op(x, ')'):
+                depth -= 1
+            elif depth == 0 and self._is(x, (word,)):
+                return i
+        return -1
+
+    def _part(self, t):
+        if not t:
+            raise SqlError('Empty function argument')
+        return self._rewrite(t)
+
+    def _call(self, name, inner):
+        def w(v):
+            return self._syn('word', v)
+
+        def o(v):
+            return self._syn('op', v)
+
+        if name in ('CHAR_LENGTH', 'CHARACTER_LENGTH'):
+            return [w('LENGTH'), o('(')] + self._part(inner) + [o(')')]
+        if name == 'OCTET_LENGTH':
+            return [w('LENGTH'), o('('), w('CAST'), o('(')] + self._part(inner) + [w('AS'), w('BLOB'), o(')'), o(')')]
+        if name == 'SUBSTRING':
+            f = self._top(inner, 'FROM')
+            if f < 0:
+                return [w('SUBSTR'), o('(')] + self._part(inner) + [o(')')]
+            rest = inner[f + 1:]
+            g = self._top(rest, 'FOR')
+            out = [w('SUBSTR'), o('(')] + self._part(inner[:f]) + [o(',')]
+            if g < 0:
+                return out + self._part(rest) + [o(')')]
+            return out + self._part(rest[:g]) + [o(',')] + self._part(rest[g + 1:]) + [o(')')]
+        if name == 'TRIM':
+            f = self._top(inner, 'FROM')
+            if f < 0:
+                return [w('TRIM'), o('(')] + self._part(inner) + [o(')')]
+            head = inner[:f]
+            fn = 'TRIM'
+            if head and self._is(head[0], ('BOTH', 'LEADING', 'TRAILING')):
+                fn = {'BOTH': 'TRIM', 'LEADING': 'LTRIM', 'TRAILING': 'RTRIM'}[uc(head[0][1])]
+                head = head[1:]
+            out = [w(fn), o('(')] + self._part(inner[f + 1:])
+            if head:
+                out += [o(',')] + self._part(head)
+            return out + [o(')')]
+        f = self._top(inner, 'IN')
+        if f < 0:
+            raise SqlError('Expected POSITION(x IN y)')
+        return [w('INSTR'), o('(')] + self._part(inner[f + 1:]) + [o(',')] + self._part(inner[:f]) + [o(')')]
+
+    def _typed(self, kind, text):
+        pattern = {'DATE': self.DATE, 'TIME': self.TIME, 'TIMESTAMP': self.DATE + ' ' + self.TIME}[kind]
+        if not re.fullmatch(pattern, text):
+            raise SqlError('Invalid ' + kind + ' literal')
+
+    def _rewrite(self, t):
+        out = []
+        n = len(t)
+        i = 0
+        while i < n:
+            x = t[i]
+            if (x[0] == 'op' and x[1] in self.COMPARISONS and i + 2 < n
+                    and self._is(t[i + 1], ('ALL', 'ANY', 'SOME')) and self._op(t[i + 2], '(')):
+                all_ = uc(t[i + 1][1]) == 'ALL'
+                if x[1] == '=' and not all_:
+                    out.append(self._syn('word', 'IN'))
+                elif x[1] in ('<>', '!=') and all_:
+                    out += [self._syn('word', 'NOT'), self._syn('word', 'IN')]
+                else:
+                    raise SqlError('Unsupported quantified comparison')
+                i += 2
+                continue
+            if x[0] == 'word' and i + 1 < n and self._op(t[i + 1], '(') and uc(x[1]) in self.FUNCTIONS:
+                close = self._close(t, i + 1)
+                out += self._call(uc(x[1]), t[i + 2:close])
+                i = close + 1
+                continue
+            if self._is(x, ('DATE', 'TIME', 'TIMESTAMP')) and i + 1 < n and t[i + 1][0] == 'text':
+                self._typed(uc(x[1]), t[i + 1][1])
+                out.append(t[i + 1])
+                i += 2
+                continue
+            out.append(x)
+            i += 1
+        return out
