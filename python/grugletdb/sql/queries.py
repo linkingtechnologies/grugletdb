@@ -494,7 +494,10 @@ class Queries:
 
     def correlated_node(self, t, x, q, refs, left, owner):
         kind = 'in' if x[0] == 'inquery' else x[1]
-        return ['csub', kind, q, refs, left, x[3] if kind == 'in' else False, self.subquery_affinity(q, t), owner]
+        node = ['csub', kind, q, refs, left, x[3] if kind == 'in' else False, self.subquery_affinity(q, t), owner]
+        if len(x) > 4:
+            node.append(x[4])
+        return node
 
     # The affinity of the first column of a subquery: a CAST or a plain column of one of its tables.
     def subquery_affinity(self, q, t=None):
@@ -555,7 +558,7 @@ class Queries:
         if kind == 'scalar':
             return ['resolved', r.rows[0][0] if r.rows and r.rows[0] else None, aff]
         self.correlation_seq += 1
-        return [
+        node = [
             'inselect',
             left,
             [['resolved', row[0], aff] for row in r.rows],
@@ -563,6 +566,9 @@ class Queries:
             _at(r.collations, 0),
             self.correlation_seq  # names the list, so that the evaluator can keep a hash of it
         ]
+        if len(x) > 4:
+            node.append(x[4])
+        return node
 
     def outer_ref(self, x, R):
         key = repr(x)
@@ -633,7 +639,8 @@ class Queries:
         # Outside any WITH of the enclosing query an uncorrelated subquery is evaluated now, once.
         if not ctes:
             return self.materialize_subquery(t, x, q, left, p)
-        return ['inquery', left, q, x[3]] if x[0] == 'inquery' else ['subquery', x[1], q]
+        return (['inquery', left, q, x[3]] + ([x[4]] if len(x) > 4 else [])) if x[0] == 'inquery' \
+            else ['subquery', x[1], q]
 
     # The columns a SELECT level can see: bare names, alias.name pairs and select-list aliases.
     def level_scope(self, t, q, ctes):

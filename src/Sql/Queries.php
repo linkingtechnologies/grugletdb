@@ -469,7 +469,9 @@ trait Queries {
 
     private function correlatedNode(Transaction $t, array $x, array $q, array $refs, ?array $left, int $owner): array {
         $kind = $x[0] === 'inquery' ? 'in' : $x[1];
-        return ['csub', $kind, $q, $refs, $left, $kind === 'in' ? $x[3] : false, $this->subqueryAffinity($q, $t), $owner];
+        $node = ['csub', $kind, $q, $refs, $left, $kind === 'in' ? $x[3] : false, $this->subqueryAffinity($q, $t), $owner];
+        if (isset($x[4])) $node[8] = $x[4];
+        return $node;
     }
 
     // The affinity of the first column of a subquery: a CAST or a plain column of one of its tables.
@@ -520,7 +522,7 @@ trait Queries {
         $type = $r->declaredTypes[0] ?? null;
         $aff = $this->subqueryAffinity($q) ?? ($type === null ? null : Values::affinity($type));
         if ($kind === 'scalar') return ['resolved', $r->rows[0][0] ?? null, $aff];
-        return [
+        $node = [
             'inselect',
             $left,
             array_map(fn ($row) => ['resolved', $row[0], $aff], $r->rows),
@@ -528,6 +530,8 @@ trait Queries {
             $r->collations[0] ?? null,
             ++$this->correlationSeq // names the list, so that the evaluator can keep a hash of it
         ];
+        if (isset($x[4])) $node[6] = $x[4];
+        return $node;
     }
 
     private function outerRef(array $x, array &$R): array {
@@ -600,7 +604,9 @@ trait Queries {
         }
         // Outside any WITH of the enclosing query an uncorrelated subquery is evaluated now, once.
         if (!$ctes) return $this->materializeSubquery($t, $x, $q, $left, $p);
-        return $x[0] === 'inquery' ? ['inquery', $left, $q, $x[3]] : ['subquery', $x[1], $q];
+        return $x[0] === 'inquery'
+            ? array_merge(['inquery', $left, $q, $x[3]], isset($x[4]) ? [$x[4]] : [])
+            : ['subquery', $x[1], $q];
     }
 
     // The columns a SELECT level can see: bare names, alias.name pairs and select-list aliases.

@@ -111,6 +111,8 @@ final class MySQLDialect implements SqlDialect {
  */
 final class Sql92Dialect implements SqlDialect {
     private string $sql = '';
+    private ?string $mode = null;
+    private bool $quantified = false;
 
     public function name(): string { return 'sql92-entry'; }
 
@@ -126,9 +128,16 @@ final class Sql92Dialect implements SqlDialect {
         }
         if (!$tokens) throw new SqlError('Empty statement');
         $tokens=$this->statement($tokens);
+        $this->quantified=false;
         $out=[];
         foreach ($this->rewrite($tokens) as $t) $out[]=$t[2]<0 ? $t[1] : substr($sql,$t[2],$t[3]-$t[2]);
-        return (new SQLiteDialect())->compile(implode(' ',$out));
+        // A stored definition is read back by the native parser, which has neither quantified comparisons nor
+        // NATURAL/USING joins; the flag covers all of them.
+        if ($this->quantified && $this->is($tokens[0],['CREATE','ALTER']))
+            throw new SqlError('Quantified comparison or NATURAL/USING join is not allowed in a stored definition');
+        $ast=(new Parser(implode(' ',$out),$this->quantified))->parse();
+        if ($this->mode!==null) $ast['mode']=$this->mode;
+        return $ast;
     }
 
     private static function syn(string $kind,string $text): array { return [$kind,$text,-1,-1]; }
@@ -155,8 +164,10 @@ final class Sql92Dialect implements SqlDialect {
             array_splice($t,1,1);
         }
         $n=count($t);
+        $this->mode=null;
         if ($this->is($t[0],['DROP']) && $this->is($t[$n-1],['RESTRICT','CASCADE'])) {
-            if (strtoupper($t[$n-1][1])==='CASCADE') throw new SqlError('Unsupported DROP ... CASCADE');
+            if (!isset($t[1]) || !$this->is($t[1],['TABLE','VIEW'])) throw new SqlError('DROP ... RESTRICT|CASCADE applies to tables and views');
+            $this->mode=strtolower($t[$n-1][1]);
             array_pop($t);
             --$n;
         }
@@ -254,12 +265,19 @@ final class Sql92Dialect implements SqlDialect {
             if ($x[0]==='op' && in_array($x[1],['=','<>','!=','<','>','<=','>='],true) && $i+2<$n
                 && $this->is($t[$i+1],['ALL','ANY','SOME']) && self::op($t[$i+2],'(')) {
                 $all=strtoupper($t[$i+1][1])==='ALL';
-                if ($x[1]==='=' && !$all) $out[]=self::syn('word','IN');
-                elseif (($x[1]==='<>' || $x[1]==='!=') && $all) array_push($out,self::syn('word','NOT'),self::syn('word','IN'));
-                else throw new SqlError('Unsupported quantified comparison');
-                ++$i;
-                continue;
+                if ($x[1]==='=' && !$all) {
+                    $out[]=self::syn('word','IN');
+                    ++$i;
+                    continue;
+                }
+                if (($x[1]==='<>' || $x[1]==='!=') && $all) {
+                    array_push($out,self::syn('word','NOT'),self::syn('word','IN'));
+                    ++$i;
+                    continue;
+                }
+                $this->quantified=true;
             }
+            if ($this->is($x,['NATURAL','USING'])) $this->quantified=true;
             if ($x[0]==='word' && $i+1<$n && self::op($t[$i+1],'(')
                 && ($name=strtoupper($x[1])) && in_array($name,['CHAR_LENGTH','CHARACTER_LENGTH','OCTET_LENGTH','SUBSTRING','TRIM','POSITION'],true)) {
                 $close=$this->close($t,$i+1);

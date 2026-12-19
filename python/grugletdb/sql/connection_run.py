@@ -114,6 +114,7 @@ class ConnectionRun:
                 raise SqlError('No such table: ' + s['table'])
             schema = self.schema(t, s['table'])
             self.protect_foreign_drop(t, schema)
+            self.drop_dependents(t, s, s['table'], 'table')
             for id, raw in list(self.raw_rows(t, schema)):
                 self.index_row(t, schema, self.row(schema, id, raw), id, False)
                 t.delete(self.row_key(schema, id))

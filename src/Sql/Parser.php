@@ -59,7 +59,7 @@ final class Parser {
         '||' => 10
     ];
 
-    public function __construct(private string $sql) {
+    public function __construct(private string $sql, private bool $quantified = false) {
         if (strlen($sql) > 1048576 || str_contains($sql, "\0")) throw new SqlError('Invalid SQL length or NUL');
         $this->lexer = new Lexer($sql);
         $this->t = $this->lexer->scan();
@@ -336,6 +336,21 @@ final class Parser {
                         continue;
                     }
                     $x = ['between', $x, $a, $b, $neg];
+                    continue;
+                }
+                if (
+                    $this->quantified && in_array($op, ['=', '==', '<>', '!=', '<', '>', '<=', '>='], true)
+                        && in_array($this->token(), ['ALL', 'ANY', 'SOME'], true)
+                ) {
+                    if ($x[0] === 'row') throw new SqlError('Unsupported quantified row comparison');
+                    $all = strtoupper($this->take()[1]) === 'ALL';
+                    $this->need('(');
+                    if (!$this->at('SELECT') && !$this->at('WITH') && !$this->at('VALUES'))
+                        throw new SqlError('Quantified comparison needs a subquery');
+                    $q = $this->subselect();
+                    $this->need(')');
+                    $cmp = $op === '==' ? '=' : ($op === '!=' ? '<>' : $op);
+                    $x = ['inquery', $x, $q, false, [$cmp, $all]];
                     continue;
                 }
                 $y = $this->expr($p + 1);
@@ -653,9 +668,16 @@ final class Parser {
 
     private function joins(): array {
         $joins = [];
-        while (in_array($this->token(), ['JOIN', 'INNER', 'LEFT', 'CROSS', ','], true)) {
+        while (in_array($this->token(), $this->quantified ? ['JOIN', 'INNER', 'LEFT', 'CROSS', ',', 'NATURAL'] : ['JOIN', 'INNER', 'LEFT', 'CROSS', ','], true)) {
             $kind = 'inner';
-            if ($this->eat(',')) {
+            $natural = false;
+            // NATURAL and USING are resolved against the table columns when the SELECT runs; only the dialect
+            // frontend (flag on) produces them.
+            if ($this->token() === 'NATURAL') {
+                $this->take();
+                $natural = true;
+            }
+            if (!$natural && $this->eat(',')) {
                 $source = $this->source();
                 $joins[] = $source + ['kind' => 'cross', 'on' => null, 'comma' => true];
                 if (count($joins) > 63 || (count($joins) > 8 && array_filter($joins, fn ($j) => !($j['comma'] ?? false))))
@@ -665,12 +687,25 @@ final class Parser {
             if ($this->eat('LEFT')) {
                 $kind = 'left';
                 $this->eat('OUTER');
-            } elseif ($this->eat('CROSS')) $kind = 'cross';
-            else $this->eat('INNER');
+            } elseif ($this->eat('CROSS')) {
+                if ($natural) throw new SqlError('NATURAL CROSS JOIN is not valid');
+                $kind = 'cross';
+            } else $this->eat('INNER');
             $this->need('JOIN');
             $source = $this->source();
-            $on = $this->eat('ON') ? $this->expr() : null;
-            $joins[] = $source + ['kind' => $kind, 'on' => $on];
+            $extra = [];
+            if ($natural) $extra['natural'] = true;
+            elseif ($this->quantified && $this->eat('USING')) {
+                if ($kind === 'cross') throw new SqlError('CROSS JOIN cannot have USING');
+                $this->need('(');
+                $names = $this->list(fn () => $this->name());
+                $this->need(')');
+                if (count(array_unique(array_map('strtolower', $names))) !== count($names))
+                    throw new SqlError('Duplicate column in USING');
+                $extra['using'] = $names;
+            }
+            $on = $extra || !$this->eat('ON') ? null : $this->expr();
+            $joins[] = $source + ['kind' => $kind, 'on' => $on] + $extra;
             if (count($joins) > 8) throw new SqlError('JOIN limit');
         }
         return $joins;

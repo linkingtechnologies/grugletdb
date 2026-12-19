@@ -44,8 +44,46 @@ trait Views {
             if ($s['if']) return new Result();
             throw new SqlError('No such view: ' . $s['name']);
         }
+        $this->dropDependents($t, $s, $s['name'], 'view');
         $t->delete($key);
         return new Result();
+    }
+
+    // Views that read $name, directly or through other views.
+    private function dependentViews(Transaction $t, string $name): array {
+        $reads = [];
+        foreach ($t->range('sql:w:', 'sql:w;') as $raw) {
+            $v = json_decode($raw, true, 8, JSON_THROW_ON_ERROR);
+            $ast = $this->viewAst[$v['body']] ??= (new Parser($v['body']))->parse();
+            $names = [];
+            $this->sourceNames($ast, $names);
+            foreach (array_column($ast['with'] ?? [], 0) as $w) unset($names[$w]);
+            $reads[(string) $v['name']] = $names;
+        }
+        $found = [$name => true];
+        $out = [];
+        do {
+            $grew = false;
+            foreach ($reads as $view => $names)
+                if (!isset($found[$view]) && array_intersect_key($names, $found)) {
+                    $found[$view] = true;
+                    $out[] = (string) $view;
+                    $grew = true;
+                }
+        } while ($grew);
+        return $out;
+    }
+
+    // DROP ... RESTRICT refuses while a view reads the object; DROP ... CASCADE drops those views as well.
+    private function dropDependents(Transaction $t, array $s, string $name, string $what): void {
+        $mode = $s['mode'] ?? null;
+        if ($mode === null) return;
+        $views = $this->dependentViews($t, $name);
+        if ($mode === 'restrict') {
+            if ($views) throw new SqlError('Cannot drop ' . $what . ' ' . $name . ': view ' . $views[0] . ' depends on it');
+            return;
+        }
+        foreach ($views as $view) $t->delete(self::viewKey($view));
     }
 
     // [name, columns, sql text, creation order, name as written] of each view.

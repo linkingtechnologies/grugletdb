@@ -738,7 +738,7 @@ class Connection(ConnectionRun, Queries, AdvancedSelect, Catalog, Constraints, V
         for term in self.terms(where):
             if term[0] == 'binary' and term[1] == 'OR':
                 alternatives.append(term)
-            if (term[0] == 'in' or term[0] == 'inselect') and not term[3]:
+            if (term[0] == 'in' or term[0] == 'inselect') and not term[3] and not (len(term) > 6 and term[6] is not None):
                 n = e.column(term[1])
                 if n is None:
                     continue
