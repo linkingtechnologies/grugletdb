@@ -52,7 +52,7 @@ See the [quickstart](docs/QUICKSTART.md) for native API, CLI and official ADOdb 
 
 See the [implementation contract](docs/IMPLEMENTATION_CONTRACT.md), [storage format](docs/STORAGE_FORMAT.md) and [conformance guide](docs/CONFORMANCE.md).
 
-`src/` holds the PHP implementation, which is the reference. A Python port lives in [`python/`](python/README.md) (`python/grugletdb`): it reads and writes the same stores byte for byte, runs the same SQL and supports encryption, compaction and GC; its S3 client is experimental. It is installed separately and is not part of the Composer package. The cross tests in `spec/conformance/` check it against PHP.
+`src/` holds the PHP implementation, which is the reference. A Python port lives in `python/` (`python/grugletdb`, see `python/README.md` in the source distribution): it reads and writes the same stores byte for byte, runs the same SQL and supports encryption, compaction and GC; its S3 client is experimental. It is installed separately and is not part of the Composer package. The cross tests in `spec/conformance/` check it against PHP.
 
 GrugletDB is not SQLite file-compatible or a complete SQL implementation. Foreign keys are always enforced; window functions, triggers and TEMP objects are unsupported. The alternate frontend is not MySQL compatibility. O1 with block packing is the default SQL profile. No automatic migration is provided.
 
