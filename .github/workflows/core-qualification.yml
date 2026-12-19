@@ -12,14 +12,14 @@ jobs:
       matrix:
         php: ['8.3', '8.4', '8.5']
     steps:
-      - uses: actions/checkout@v5
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: ${{ matrix.php }}
           extensions: openssl, sqlite3, pdo_sqlite
           tools: composer:v2
           coverage: none
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
       - name: Composer package and public API
@@ -163,7 +163,7 @@ jobs:
 
       - name: Preserve local reliability evidence
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: local-reliability-php-${{ matrix.php }}
           path: ${{ runner.temp }}/local-reliability
@@ -189,7 +189,7 @@ jobs:
 
       - name: Preserve scalability evidence
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: scale-evidence-php-${{ matrix.php }}
           path: ${{ runner.temp }}/scale-evidence

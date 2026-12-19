@@ -23,15 +23,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.4'
           extensions: openssl
           coverage: none
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
       - name: Extract the baseline source
@@ -52,7 +52,7 @@ jobs:
           python3 benchmarks/profiles.py --writes 60 --repeat "$REPEAT" --profiles "${profiles[@]}" \
             --baseline "$RUNNER_TEMP/baseline/src" --output-dir "$RUNNER_TEMP/profile-comparison"
           cat "$RUNNER_TEMP/profile-comparison/revisions.txt" "$RUNNER_TEMP/profile-comparison/profiles.md" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
           name: profile-comparison
