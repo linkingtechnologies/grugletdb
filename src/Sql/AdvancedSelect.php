@@ -748,6 +748,34 @@ trait AdvancedSelect {
             && $s['joins'] && !array_filter($s['joins'], fn ($j) => !($j['comma'] ?? false))
             && !array_filter($this->terms($where), fn ($term) => !$this->advMovable($term))
             && !array_filter($all, fn ($x) => $this->advVolatile($x));
+        // All-inner explicit joins are the same query as a comma join with the ON terms moved into WHERE, so they
+        // get the same greedy plan (a selective filter or a primary-key equality can start the join).
+        if (
+            !$commaPlan && $s['joins'] && !$hidden && $limit < 0 && $offset === 0
+            && !array_filter($s['joins'], fn ($j) => $j['kind'] !== 'inner')
+            && !array_filter($all, fn ($x) => $this->advVolatile($x))
+        ) {
+            $groupCols = [];
+            foreach ($group as $x) if ($x[0] === 'col') $groupCols[$x[1]] = true;
+            if (!$grouped || !array_diff_key($keep, $groupCols)) {
+                $promoted = $where;
+                $prefix = [];
+                foreach ($sources as $i => $src) {
+                    $prefix += $this->advScope($schemas[$src['alias']], $src['alias']);
+                    if ($i > 0 && $src['on'] !== null) $promoted = $this->advAnd($promoted, $this->advResolve($src['on'], $prefix));
+                }
+                if ($promoted !== null && !array_filter($this->terms($promoted), fn ($term) => !$this->advMovable($term))) {
+                    $where = $promoted;
+                    foreach ($s['joins'] as &$j) {
+                        $j['comma'] = true;
+                        $j['on'] = null;
+                    }
+                    unset($j);
+                    $this->advColumns($where, $needed);
+                    $commaPlan = true;
+                }
+            }
+        }
         if (count($s['joins']) > 8 && !$commaPlan) throw new SqlError('JOIN limit: wide join requires optimized comma plan');
         if ($limit !== 0) {
             $this->advHidden = $hidden;
