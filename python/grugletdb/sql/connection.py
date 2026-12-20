@@ -732,6 +732,11 @@ class Connection(ConnectionRun, Queries, AdvancedSelect, Catalog, Constraints, V
         schema = self.schema(t, table)
         for i, idx in enumerate(schema.get('indexes') or []):
             if idx['name'] == s['index']:
+                if idx['unique']:
+                    for child in self.foreign_schemas(t):
+                        for fk in child['foreign']:
+                            if self.fk_key(fk) and fk['table'] == table and idx['cols'] == [fk['parent']]:
+                                raise SqlError('Cannot drop index: referenced by a FOREIGN KEY')
                 for id, raw in list(self.raw_rows(t, schema)):
                     self.change_index(t, schema, idx, self.row(schema, id, raw), id, False)
                 del schema['indexes'][i]

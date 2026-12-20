@@ -75,7 +75,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "7b8ca1e963e1e12f5db8141de09c75963c256bbea8489d60e240ea5c4cfde41f",
+      "sha256": "dc0451b638fcb0325b18a5b7ec1813c3799e4c3bddef40e408c533e0348f161d",
       "mode": 420
     },
     {
@@ -255,7 +255,7 @@
     },
     {
       "path": "docs/API.md",
-      "sha256": "35f051de88be890444457f1a1ef16b671fa5e637bb1a18a52065c10b9ff536b4",
+      "sha256": "fd4408f0f905ac6b018e69b8e587cb37d2609bd1bcebf1ed06f0c5e4fd85f0d4",
       "mode": 420
     },
     {
@@ -330,7 +330,7 @@
     },
     {
       "path": "docs/STORAGE_FORMAT.md",
-      "sha256": "a5eeb786881fbc0825311fe96b6be77cce18818f700062ff23ea7bef99a869b6",
+      "sha256": "127097765e33612a5444d5f2d1e361810285cb90e72ef298fbf5a37fa5b1c6fe",
       "mode": 420
     },
     {
@@ -785,7 +785,7 @@
     },
     {
       "path": "python/grugletdb/sql/connection.py",
-      "sha256": "3a25cc3a02b9b5bfead0ab04e743c3bb97d861e8bed2139b798f85af214ba9c8",
+      "sha256": "7349e570dd41672c7371b4137f218483dc1dcf8dc8f375a7534a5361c5dcaa6f",
       "mode": 420
     },
     {
@@ -795,7 +795,7 @@
     },
     {
       "path": "python/grugletdb/sql/constraints.py",
-      "sha256": "70eedccd0ff76feeb5793ce94a08377968383cb9f5d412c7b51b04e49c8cd726",
+      "sha256": "5814203667bb2aa4ae77e6abcb79668e30f9ce7015a138e6d104595c247e7b82",
       "mode": 420
     },
     {
@@ -1695,12 +1695,12 @@
     },
     {
       "path": "src/Sql/Connection.php",
-      "sha256": "3c69fb4f36b6ccf1636835b8a3eb63adfe1471853a3c0200a01959d1b489ecc2",
+      "sha256": "209437de1582ebd406cd979b87fd48ecaa54c479ca9d7cf42af1592746e3d03b",
       "mode": 420
     },
     {
       "path": "src/Sql/Constraints.php",
-      "sha256": "ea9fc33fb3bec63e3c9e124eba7690c1ed63fe98255f849634e0935abd22dcbc",
+      "sha256": "3517371bc3395f1eee016823ba4ff219ca2cf6e38280ee511af2c96ba89745b1",
       "mode": 420
     },
     {
@@ -2904,6 +2904,11 @@
       "sha256": "dbb0d957b618964b4228602d7e3912c9194299e96a94f1922ba28b38e81a1609"
     },
     {
+      "path": "tests/sql/fk_keys.py",
+      "mode": 420,
+      "sha256": "49e580f5313990895afe1d6f137f0bdebbf32cf599b46a235c7aacc3bb3e4215"
+    },
+    {
       "path": "tests/sql/updatable_views.py",
       "mode": 420,
       "sha256": "d8f0ae319b1449179dd4124cc909a96c6b6953c6c3686bbbdb22eb6198a056e8"
@@ -3520,7 +3525,7 @@
     },
     {
       "path": "tools/test-windows.py",
-      "sha256": "678f79863451e4e29e7b94996482be897689b3c4556ebe8273b146535fedff0d",
+      "sha256": "165fac9b40451d3f303db8dc19745613ff97d62d67aa154d3694a6d230d10d35",
       "mode": 420
     },
     {

@@ -62,6 +62,7 @@ php -n tests/sql/strict_tables.php "$D/strict"
 python3 tests/sql/strict_differential.py
 python3 tests/sql/outer_joins.py
 python3 tests/sql/updatable_views.py
+python3 tests/sql/fk_keys.py
 python3 tests/sql/multiprocess.py
 python3 tests/sql/index_multiprocess.py
 python3 tests/sql/alter_differential.py
