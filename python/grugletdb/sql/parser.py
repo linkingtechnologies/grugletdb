@@ -683,8 +683,7 @@ class Parser:
                 if len({ascii_lower(n) for n in names}) != len(names):
                     raise SqlError('Duplicate column in USING')
                 extra['using'] = names
-            if extra and kind not in ('inner', 'left', 'cross'):
-                raise SqlError('USING and NATURAL are not supported with RIGHT or FULL JOIN')
+
             on = None if extra or not self.eat('ON') else self.expr()
             source.update({'kind': kind, 'on': on})
             source.update(extra)

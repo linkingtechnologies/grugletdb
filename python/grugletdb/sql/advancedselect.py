@@ -87,6 +87,9 @@ class AdvancedSelect:
     # Columns of a table joined with USING or NATURAL that stand for the same column of the left side: a bare
     # name no longer reaches them, and * lists them once.
     adv_hidden = {}
+    # The USING / NATURAL columns of a RIGHT or FULL join, which are COALESCE(left, right): a bare name and *
+    # read them through this expression, keyed by the left column.
+    adv_merged = {}
 
     def adv_resolve(self, x, scope, aliases=None, prefer_alias=False):
         if aliases is None:
@@ -104,7 +107,7 @@ class AdvancedSelect:
             if len(matches) > 1:
                 raise SqlError('Ambiguous column: ' + n)
             if matches:
-                return ['col', matches[0]]
+                return self.adv_resolve(self.adv_merged[matches[0]], scope) if matches[0] in self.adv_merged else ['col', matches[0]]
             if aliases.get(n) is not None:
                 return aliases[n]
             raise SqlError('Unknown column: ' + n)
@@ -671,7 +674,11 @@ class AdvancedSelect:
                     raise SqlError('Unknown column in USING: ' + n)
                 le = left[l[0]]
                 re_ = right[r[0]]
-                on = self.adv_and(on, ['binary', '=', ['qualified', le[0], le[1]], ['qualified', re_[0], re_[1]]])
+                lk = le[0] + '.' + le[1]
+                lq = self.adv_merged.get(lk) or ['qualified', le[0], le[1]]
+                on = self.adv_and(on, ['binary', '=', lq, ['qualified', re_[0], re_[1]]])
+                if j['kind'] in ('right', 'full'):
+                    self.adv_merged[lk] = ['call', 'coalesce', [lq, ['qualified', re_[0], re_[1]]]]
                 hidden[re_[0] + '.' + re_[1]] = True
                 merged.append(le)
                 gone.add(('l', l[0]))
@@ -692,6 +699,7 @@ class AdvancedSelect:
         coll_scope = {}
         sources = [] if s['source'] is None else [s['source']] + list(s['joins'])
         self.adv_hidden = {}
+        self.adv_merged = {}
         for src in sources:
             alias = src['alias']
             if '.' in alias or alias in schemas:
@@ -720,7 +728,7 @@ class AdvancedSelect:
                 if x[0] == 'star' and star_order is not None:
                     for a, n, label in star_order:
                         columns.append(label)
-                        exprs.append(['col', a + '.' + n])
+                        exprs.append(self.adv_resolve(self.adv_merged[a + '.' + n], scope) if a + '.' + n in self.adv_merged else ['col', a + '.' + n])
                     continue
                 if x[0] == 'star':
                     tables = schemas

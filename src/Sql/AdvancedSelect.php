@@ -58,6 +58,10 @@ trait AdvancedSelect {
     // name no longer reaches them, and * lists them once.
     private array $advHidden = [];
 
+    // The USING / NATURAL columns of a RIGHT or FULL join, which are COALESCE(left, right): a bare name and *
+    // read them through this expression, keyed by the left column.
+    private array $advMerged = [];
+
     private function advResolve(array $x, array $scope, array $aliases = [], bool $preferAlias = false): array {
         if ($x[0] === 'qualified') {
             $key = $x[1] . '.' . $x[2];
@@ -71,7 +75,7 @@ trait AdvancedSelect {
             foreach ($scope as $k => $v)
                 if (!isset($this->advHidden[$k]) && substr($k, strpos($k, '.') + 1) === $n) $matches[] = $k;
             if (count($matches) > 1) throw new SqlError('Ambiguous column: ' . $n);
-            if ($matches) return ['col', $matches[0]];
+            if ($matches) return isset($this->advMerged[$matches[0]]) ? $this->advResolve($this->advMerged[$matches[0]], $scope) : ['col', $matches[0]];
             if (isset($aliases[$n])) return $aliases[$n];
             throw new SqlError('Unknown column: ' . $n);
         }
@@ -615,7 +619,11 @@ trait AdvancedSelect {
                 if (!$l || !$r) throw new SqlError('Unknown column in USING: ' . $n);
                 $le = $left[$l[0]];
                 $re = $right[$r[0]];
-                $on = $this->advAnd($on, ['binary', '=', ['qualified', $le[0], $le[1]], ['qualified', $re[0], $re[1]]]);
+                $lk = $le[0] . '.' . $le[1];
+                $lq = $this->advMerged[$lk] ?? ['qualified', $le[0], $le[1]];
+                $on = $this->advAnd($on, ['binary', '=', $lq, ['qualified', $re[0], $re[1]]]);
+                if (in_array($j['kind'], ['right', 'full'], true))
+                    $this->advMerged[$lk] = ['call', 'coalesce', [$lq, ['qualified', $re[0], $re[1]]]];
                 $hidden[$re[0] . '.' . $re[1]] = true;
                 $merged[] = $le;
                 $gone[$l[0]] = true;
@@ -637,6 +645,7 @@ trait AdvancedSelect {
         $collScope = [];
         $sources = $s['source'] === null ? [] : array_merge([$s['source']], $s['joins']);
         $this->advHidden = [];
+        $this->advMerged = [];
         foreach ($sources as $src) {
             $alias = $src['alias'];
             if (str_contains($alias, '.') || isset($schemas[$alias]))
@@ -665,7 +674,7 @@ trait AdvancedSelect {
                 if ($x[0] === 'star' && $starOrder !== null) {
                     foreach ($starOrder as [$a, $n, $label]) {
                         $columns[] = $label;
-                        $exprs[] = ['col', $a . '.' . $n];
+                        $exprs[] = isset($this->advMerged[$a . '.' . $n]) ? $this->advResolve($this->advMerged[$a . '.' . $n], $scope) : ['col', $a . '.' . $n];
                     }
                     continue;
                 }

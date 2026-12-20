@@ -707,8 +707,7 @@ final class Parser {
                     throw new SqlError('Duplicate column in USING');
                 $extra['using'] = $names;
             }
-            if ($extra && $kind !== 'inner' && $kind !== 'left' && $kind !== 'cross')
-                throw new SqlError('USING and NATURAL are not supported with RIGHT or FULL JOIN');
+
             $on = $extra || !$this->eat('ON') ? null : $this->expr();
             $joins[] = $source + ['kind' => $kind, 'on' => $on] + $extra;
             if (count($joins) > 8) throw new SqlError('JOIN limit');
