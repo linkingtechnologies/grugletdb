@@ -75,7 +75,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "dc0451b638fcb0325b18a5b7ec1813c3799e4c3bddef40e408c533e0348f161d",
+      "sha256": "a2480298fe8580cfa7fb3758623c0b81ec5df98e0b9e85425f238a1fbbbb7b42",
       "mode": 420
     },
     {
@@ -885,7 +885,7 @@
     },
     {
       "path": "python/grugletdb/sql/txn.py",
-      "sha256": "4b09f071e73df9601987087cba8274b874c345fa110782ceeacc63655960fd15",
+      "sha256": "4c40ad8748f722b187db4e24387d5478505f6cd8b2759f110289433d57b2ccfe",
       "mode": 420
     },
     {
@@ -1535,7 +1535,7 @@
     },
     {
       "path": "src/BinaryEngine.php",
-      "sha256": "d2c9347e34590681620ec86d3adbe3375c892253e9ae1f5c2e330a6cae792b97",
+      "sha256": "b011f91d6d08044b545bd2ad2477b596ed65a5732ecbe6eb63bf0bec859af265",
       "mode": 420
     },
     {
@@ -1695,7 +1695,7 @@
     },
     {
       "path": "src/Sql/Connection.php",
-      "sha256": "209437de1582ebd406cd979b87fd48ecaa54c479ca9d7cf42af1592746e3d03b",
+      "sha256": "a47ac0f6466daa8875fee895a318972bbf1e5b470d45869505446a600ac48d8b",
       "mode": 420
     },
     {
@@ -1800,7 +1800,7 @@
     },
     {
       "path": "src/Transaction.php",
-      "sha256": "7068308869fe5991a4ad46288b988497fabac9e3ee06e83f44770eb71af6baf0",
+      "sha256": "d555cdb6f606938e1be4aa9604bdeb175ed54a12bfbd6d5a40611ad3660a0938",
       "mode": 420
     },
     {

@@ -11,6 +11,10 @@ final class Transaction {
     // Highest tentatively written live key of a range, so that allocating the next rowid of a table does not
     // walk every write of a big transaction. Dropped whenever a write could have been removed or undone.
     private array $maxWrites = [];
+    // Sorted prefixed keys of $writes (null: rebuild), plus keys added since, so that a range read does not
+    // walk every write of a big transaction.
+    private ?array $wsorted = null;
+    private array $wnew = [];
     private ?array $statementUndo = null;
     private bool $scanned = false, $closed = false;
     private array $baseState;
@@ -80,6 +84,7 @@ final class Transaction {
         $this->get($key);
         $k = 'k:' . $key;
         $this->rememberStatementWrite($k);
+        if ($this->wsorted !== null && !array_key_exists($k, $this->writes)) $this->wnew[] = $k;
         $this->writes[$k] = $value;
         foreach ($this->maxWrites as $id => [$lo, $hi, $best])
             if (($best === null || strcmp($key, $best) > 0) && Database::inRange($key, $lo, $hi))
@@ -90,8 +95,35 @@ final class Transaction {
         $this->get($key);
         $k = 'k:' . $key;
         $this->rememberStatementWrite($k);
+        if ($this->wsorted !== null && !array_key_exists($k, $this->writes)) $this->wnew[] = $k;
         $this->writes[$k] = null;
         $this->maxWrites = [];
+    }
+
+    private function sortedWriteKeys(): array {
+        if ($this->wsorted === null) {
+            $this->wsorted = array_map('strval', array_keys($this->writes));
+            sort($this->wsorted, SORT_STRING);
+            $this->wnew = [];
+        } elseif ($this->wnew) {
+            if (count($this->wnew) > 16) {
+                $this->wsorted = array_merge($this->wsorted, $this->wnew);
+                sort($this->wsorted, SORT_STRING);
+            } else foreach ($this->wnew as $k) array_splice($this->wsorted, $this->lowerBound($this->wsorted, $k), 0, [$k]);
+            $this->wnew = [];
+        }
+        return $this->wsorted;
+    }
+
+    // Index of the first element not below $key.
+    private function lowerBound(array $a, string $key): int {
+        $lo = 0;
+        $hi = count($a);
+        while ($lo < $hi) {
+            $mid = ($lo + $hi) >> 1;
+            if (strcmp($a[$mid], $key) < 0) $lo = $mid + 1; else $hi = $mid;
+        }
+        return $lo;
     }
 
     public function rows(): iterable {
@@ -125,13 +157,13 @@ final class Transaction {
         if ($lo !== null && $hi !== null && strcmp($lo, $hi) >= 0) return [];
         // Register immediately, even when the caller consumes only a prefix or LIMIT 1.
         $this->ranges[serialize([$lo, $hi])] = [$lo, $hi];
-        $writes = array_filter(
-            $this->writes,
-            fn ($k) => Database::inRange(substr($k, 2), $lo, $hi),
-            ARRAY_FILTER_USE_KEY
-        );
-        if ($reverse) krsort($writes, SORT_STRING); else ksort($writes, SORT_STRING);
-        $keys = array_keys($writes);
+        $sorted = $this->sortedWriteKeys();
+        $from = $lo === null ? 0 : $this->lowerBound($sorted, 'k:' . $lo);
+        $to = $hi === null ? count($sorted) : $this->lowerBound($sorted, 'k:' . $hi);
+        $keys = $to > $from ? array_slice($sorted, $from, $to - $from) : [];
+        $writes = [];
+        foreach ($keys as $w) $writes[$w] = $this->writes[$w];
+        if ($reverse) $keys = array_reverse($keys);
         return (function () use ($lo, $hi, $writes, $keys, $reverse) {
             $i = 0;
             $n = count($keys);
@@ -204,6 +236,7 @@ final class Transaction {
             foreach ($this->statementUndo as $key => [$existed, $value]) {
                 if ($existed) $this->writes[$key] = $value; else unset($this->writes[$key]);
             }
+            $this->wsorted = null;
             $this->maxWrites = [];
             throw $e;
         } finally {
@@ -230,6 +263,7 @@ final class Transaction {
         $this->active();
         $i = $this->savepointIndex($name);
         $this->writes = $this->savepoints[$i][1];
+        $this->wsorted = null;
         $this->maxWrites = [];
         $this->savepoints = array_slice($this->savepoints, 0, $i + 1);
     }
