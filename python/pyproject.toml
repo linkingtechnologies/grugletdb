@@ -13,5 +13,8 @@ dependencies = ["tzdata; sys_platform == 'win32'"]
 [project.optional-dependencies]
 encryption = ["cryptography"]
 
+[project.scripts]
+grugletdb-py = "grugletdb.cli.main:main"
+
 [tool.setuptools.packages.find]
 include = ["grugletdb*"]

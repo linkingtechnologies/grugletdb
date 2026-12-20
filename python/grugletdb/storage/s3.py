@@ -60,6 +60,8 @@ class S3Signer:
         return cls(access, secret, os.environ.get('AWS_SESSION_TOKEN') or None, region)
 
     def sign(self, verb, uri_path, query, headers, body_hash, timestamp=None, service='s3'):
+        if service not in ('s3', 'sts', 'kms'):
+            raise ValueError('Unsupported signing service')
         now = datetime.fromtimestamp(time.time() if timestamp is None else timestamp, timezone.utc)
         date, stamp = now.strftime('%Y%m%d'), now.strftime('%Y%m%dT%H%M%SZ')
         scope = '%s/%s/%s/aws4_request' % (date, self.region, service)

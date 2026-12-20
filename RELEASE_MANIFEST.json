@@ -45,7 +45,7 @@
     },
     {
       "path": ".github/workflows/python.yml",
-      "sha256": "5be990c11e0c8170f24413f7f2de0e1026ff9443e974c94062e9bcfb19442996",
+      "sha256": "9a30a94e4d90e318ab3a1234627c2b8bd58c3a18ce684646934f18f4a312e2dd",
       "mode": 420
     },
     {
@@ -75,7 +75,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "a2480298fe8580cfa7fb3758623c0b81ec5df98e0b9e85425f238a1fbbbb7b42",
+      "sha256": "e7392706545fa8720f59b8fd6165b13cbf03d7976c13538df81c053a68ac27e0",
       "mode": 420
     },
     {
@@ -260,7 +260,7 @@
     },
     {
       "path": "docs/CONFORMANCE.md",
-      "sha256": "37312d69d2d8cce9445b45687325c85d00ff95036dc9765156b174c6289a0852",
+      "sha256": "3c7088ee0ed6494b2043d337abefb632459c74a193f0aa40a6dd0fb319f748ed",
       "mode": 420
     },
     {
@@ -345,7 +345,7 @@
     },
     {
       "path": "docs/TRANSACTION_PROTOCOL.md",
-      "sha256": "f951306882dee1c1df211555daf898b4d6f7f7135e75a5f0dd6ac1d90c2505e4",
+      "sha256": "b1fad5d125cf9acb7cebd51e8a38db73b11ae4034036d1f4d0d75f2b5a841cdd",
       "mode": 420
     },
     {
@@ -755,13 +755,53 @@
     },
     {
       "path": "python/README.md",
-      "sha256": "c4358b912f6656a0addcd48467e680559b1d202c0d85fca8bd6a50d253a9b9d0",
+      "sha256": "2e0f960894e4ab90e0bc607344e9c11e0a894d62b0fb0999f092f4a84a1d2fe1",
       "mode": 420
     },
     {
       "path": "python/grugletdb/__init__.py",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "mode": 420
+    },
+    {
+      "path": "python/grugletdb/__main__.py",
+      "mode": 420,
+      "sha256": "8f1d043d9ae985e0e1343c5e6e99fe8e42b56084784559b3db1d3af58b5ae237"
+    },
+    {
+      "path": "python/grugletdb/cli/__init__.py",
+      "mode": 420,
+      "sha256": "a235166f5ae9b5636916334f39a7590329595516f396c73d54318b33466eec74"
+    },
+    {
+      "path": "python/grugletdb/cli/backup.py",
+      "mode": 420,
+      "sha256": "e62b4700a46b398625966fdc21a64c0c8f18f5faa551ab77b2e1e450e0ca058b"
+    },
+    {
+      "path": "python/grugletdb/cli/gcm_budget.py",
+      "mode": 420,
+      "sha256": "a1c94bbc31733363457737d782110f99948409af538883d8841277009ceabab7"
+    },
+    {
+      "path": "python/grugletdb/cli/key.py",
+      "mode": 420,
+      "sha256": "8855d1f6c26279a568d76aa4ff6e97be5deb41072a1c2d0bdf805477e46fb7fd"
+    },
+    {
+      "path": "python/grugletdb/cli/main.py",
+      "mode": 420,
+      "sha256": "44bcb7adff260b492595313e16b9470afe822c20b0dfd6a6ac95886c11847ad4"
+    },
+    {
+      "path": "python/grugletdb/cli/operations.py",
+      "mode": 420,
+      "sha256": "9332565497575c7fdf2bb6a9fb764f910a93c6dd413d250954497037bc346d07"
+    },
+    {
+      "path": "python/grugletdb/cli/rekey.py",
+      "mode": 420,
+      "sha256": "641977edffd24b659973b5c128623c302229d6c3a430f39e60f0f6324777766d"
     },
     {
       "path": "python/grugletdb/sql/__init__.py",
@@ -904,6 +944,16 @@
       "mode": 420
     },
     {
+      "path": "python/grugletdb/storage/awscloud.py",
+      "mode": 420,
+      "sha256": "7b82771b330442e95289fe2f89ef3e62babc2404c3b15db2bc15a7302dc3be29"
+    },
+    {
+      "path": "python/grugletdb/storage/backup.py",
+      "mode": 420,
+      "sha256": "210ee71a803d77312459ff99940855d8a6d117a9056edcbbca40900a672e00b1"
+    },
+    {
       "path": "python/grugletdb/storage/canonical_json.py",
       "sha256": "cadea596e373a55f11667d6d638518b3ff4ba249df6cb920486304f14d33975b",
       "mode": 420
@@ -912,6 +962,36 @@
       "path": "python/grugletdb/storage/encryption.py",
       "sha256": "57a8b7c7407ac0b7353dec47f6a49ee764ab378b847a4e83d1cbbab8b967f7a7",
       "mode": 420
+    },
+    {
+      "path": "python/grugletdb/storage/groupcommit.py",
+      "mode": 420,
+      "sha256": "43cd6913eafe603d55438b690ead297299bf8e5dc7fad0a177d20c3ae9257325"
+    },
+    {
+      "path": "python/grugletdb/storage/keyenvelope.py",
+      "mode": 420,
+      "sha256": "cdc6f3b5d92fa45f453b32556e60cf2beb97728bda1578c70474eae9857aee10"
+    },
+    {
+      "path": "python/grugletdb/storage/manifestmetadata.py",
+      "mode": 420,
+      "sha256": "7ea5d8f20462e007a5e8d0f3c0f2b730b8e4d9a7d91581e22dc9975462c6446c"
+    },
+    {
+      "path": "python/grugletdb/storage/migration.py",
+      "mode": 420,
+      "sha256": "6763fbc27a640a92e0d5ea391e141f4361f4712d24e6191834f257ddebf2b15a"
+    },
+    {
+      "path": "python/grugletdb/storage/operations.py",
+      "mode": 420,
+      "sha256": "1d7b4b09b81c9a7a4de65eb9dc3f9a2362c181aaf842877088f9f156bfb713d4"
+    },
+    {
+      "path": "python/grugletdb/storage/phpcompat.py",
+      "mode": 420,
+      "sha256": "101f6acfd3011c632a1226002f8664bcb2bdc1170ba7039451e9a50e5902e663"
     },
     {
       "path": "python/grugletdb/storage/portable.py",
@@ -924,8 +1004,18 @@
       "mode": 420
     },
     {
+      "path": "python/grugletdb/storage/remotehistory.py",
+      "mode": 420,
+      "sha256": "03f04ab4f78390227a1d5ed0d828b549938d630bd8eaf89415e93bfa12064d78"
+    },
+    {
+      "path": "python/grugletdb/storage/rundescriptor.py",
+      "mode": 420,
+      "sha256": "15f528e28b24585ab39a622deee2a38326ef3e317763f55e110be1a184409523"
+    },
+    {
       "path": "python/grugletdb/storage/s3.py",
-      "sha256": "e85b13faecba25f17b2f7b15d833fd418315a40edd7981a612b4231a3880a5b8",
+      "sha256": "9d5e70b21e72ca7f94683d4ce7ff9313f2e9fa31d3d7354f9e78faa809172e2e",
       "mode": 420
     },
     {
@@ -935,12 +1025,12 @@
     },
     {
       "path": "python/grugletdb/storage/writer.py",
-      "sha256": "c0ecfa489dfc6cfbd9c7881ee9a2b5f8d9fdc42b3b3c83951572d026c3bf4cd9",
+      "sha256": "752fe517ea313e38b8a9f8e5423635a0f839c7d82c43713756b0efe5b29e1b47",
       "mode": 420
     },
     {
       "path": "python/pyproject.toml",
-      "sha256": "98fac5bbf5a30721634edfcccb2615aa290c12ea534d14a626def9aaeb149148",
+      "sha256": "334bab6a2856baf12dc80b854edd9adbbe28304bbd099c4e205c59b92526a2f2",
       "mode": 420
     },
     {
@@ -1309,6 +1399,26 @@
       "mode": 420
     },
     {
+      "path": "spec/conformance/awscloud_cross.py",
+      "mode": 420,
+      "sha256": "fc251f515af9cd3aa75e4e52063a454523850f4e33ac2a05ab38e59e484d8a38"
+    },
+    {
+      "path": "spec/conformance/awscloud_php.php",
+      "mode": 420,
+      "sha256": "0b57c046118eb9207a185aaa9608e6293cb51ba65aafe3ecd23d43b0ad8d39df"
+    },
+    {
+      "path": "spec/conformance/backup_cross.py",
+      "mode": 420,
+      "sha256": "109cd829e4873f25acabfdbbf95e655069e5153bd80fa3d299b8862cbfe0c515"
+    },
+    {
+      "path": "spec/conformance/backup_php.php",
+      "mode": 420,
+      "sha256": "7f266b2bc07cd7f49cb82f374f92d2f77e0be0800b89c48032c345bdbf2c2b71"
+    },
+    {
       "path": "spec/conformance/canonical_cases.php",
       "sha256": "801dc68cb7e3ade5969d40af67412113e4fec4471c3165517dee82c78c1c7b2f",
       "mode": 420
@@ -1355,12 +1465,12 @@
     },
     {
       "path": "spec/conformance/cross_write.py",
-      "sha256": "877fdcf28899d6a84dffbb1a454611515ef477cf4335aec41104d33c842308ab",
+      "sha256": "e2beff8500a31bcf1ee59adb153f0a0346f542a8c7244eca137a6ef890cf26fa",
       "mode": 420
     },
     {
       "path": "spec/conformance/cross_write_apply.php",
-      "sha256": "57d7b4db29f120561f28b0f82ce2fa1caa6806b4e9cc50962b4e4a88d778cac1",
+      "sha256": "354db13071333efd2086912cd686c2e0fd89ad32adc9bf2c510824d3307178d0",
       "mode": 420
     },
     {
@@ -1389,6 +1499,16 @@
       "mode": 420
     },
     {
+      "path": "spec/conformance/group_cross.py",
+      "mode": 420,
+      "sha256": "f7b0e0b1f3b59443e15f8834090cd43365695fbb706ef395da11957a76ba0cb1"
+    },
+    {
+      "path": "spec/conformance/group_worker.php",
+      "mode": 420,
+      "sha256": "7a5cf3973d99e573d6b28f5ec162de2da9ed51076ff994ddd059a8ed0f708184"
+    },
+    {
       "path": "spec/conformance/integrity_cross.py",
       "sha256": "6a886c48949cbb6e5ad7da41bf7138094818a12698546a13d1cff82e22c13329",
       "mode": 420
@@ -1397,6 +1517,16 @@
       "path": "spec/conformance/integrity_php.php",
       "sha256": "9105aa3358dd796649e0f2c5266992355aa8330dac9566f896a3bfebe0410523",
       "mode": 420
+    },
+    {
+      "path": "spec/conformance/keyenvelope_cross.py",
+      "mode": 420,
+      "sha256": "74183ea75ed26f5586004077599f0af3eacb8f6940df774b99bd6d67d407b0f6"
+    },
+    {
+      "path": "spec/conformance/keyenvelope_php.php",
+      "mode": 420,
+      "sha256": "41a8ccc4d964c9c818a9dcbc3c73ccbd2c4aa6cefb07c20cc9db2d6c4f5e3983"
     },
     {
       "path": "spec/conformance/lock_interop.py",
@@ -1434,6 +1564,11 @@
       "mode": 420
     },
     {
+      "path": "spec/conformance/ops_cross.py",
+      "mode": 420,
+      "sha256": "dfda8d0cac6d2140d52111cf797d08f3a269037e7d424dc4dbf48c704df6d7d7"
+    },
+    {
       "path": "spec/conformance/ordered_key_check.php",
       "mode": 420,
       "sha256": "e60b4083d6ee0f7f35430866b0b0896f88381ce54cb9088b480aa615928fed56"
@@ -1442,6 +1577,16 @@
       "path": "spec/conformance/ordered_key_vectors.py",
       "mode": 420,
       "sha256": "2bbd9b8fa18efed99c7320442aaa25b36a668b462bb9df76758138758f0f865f"
+    },
+    {
+      "path": "spec/conformance/phpcompat_cross.py",
+      "mode": 420,
+      "sha256": "ab71d90cbd4b20f6d08d3d4b2a77c5a15b424b5b8574cc7f1f3234cf9ca0793f"
+    },
+    {
+      "path": "spec/conformance/phpcompat_php.php",
+      "mode": 420,
+      "sha256": "0d050abfe8c151bc02e594d7d2d3362fb64669d0b2f602e195b8e850aea567f5"
     },
     {
       "path": "spec/conformance/s3_cross.py",
@@ -2759,6 +2904,11 @@
       "mode": 420
     },
     {
+      "path": "tests/sql/fk_keys.py",
+      "mode": 420,
+      "sha256": "49e580f5313990895afe1d6f137f0bdebbf32cf599b46a235c7aacc3bb3e4215"
+    },
+    {
       "path": "tests/sql/frozen/alter.cases.json",
       "sha256": "a7dbcdd8a43dec8bec6c8e367c41f90be5047a3383d456302c1cee4730e5f4bb",
       "mode": 420
@@ -2894,41 +3044,6 @@
       "sha256": "4860e67f1bcadd104aa3b260121d82a11e69269d6f0a8a72c21fb23a5b8013e6"
     },
     {
-      "path": "tests/sql/strict_differential.py",
-      "mode": 420,
-      "sha256": "9995c709ab40734301c2bc63be06a811537f511d797b2eb316b2b9ff49204a1e"
-    },
-    {
-      "path": "tests/sql/strict_tables.php",
-      "mode": 420,
-      "sha256": "dbb0d957b618964b4228602d7e3912c9194299e96a94f1922ba28b38e81a1609"
-    },
-    {
-      "path": "tests/sql/fk_keys.py",
-      "mode": 420,
-      "sha256": "49e580f5313990895afe1d6f137f0bdebbf32cf599b46a235c7aacc3bb3e4215"
-    },
-    {
-      "path": "tests/sql/updatable_views.py",
-      "mode": 420,
-      "sha256": "d8f0ae319b1449179dd4124cc909a96c6b6953c6c3686bbbdb22eb6198a056e8"
-    },
-    {
-      "path": "tests/sql/outer_joins.py",
-      "mode": 420,
-      "sha256": "ab3b37bae0fc2aef13296c860cf5d2cfdfc17358659405d58f9c5f1557049e8a"
-    },
-    {
-      "path": "tests/sql/sql92_runner.php",
-      "mode": 420,
-      "sha256": "6f0be9a8ff4f1338722f089bd5c1dc32f3736ebe23c60368da3f9ad7151e00ec"
-    },
-    {
-      "path": "tests/sql/sql92_dialect.php",
-      "mode": 420,
-      "sha256": "05c8fe10a3862564aa6c013b52f86a073ef7f44f09616569a4ab84f090ffe0ae"
-    },
-    {
       "path": "tests/sql/oracle.py",
       "sha256": "01a5f75e9a4ca2b9fc9eed9afffdc28459a745e30e6b40d9623e21fd159d1696",
       "mode": 420
@@ -2947,6 +3062,11 @@
       "path": "tests/sql/ordered_scan_differential.py",
       "mode": 420,
       "sha256": "4364e0aa2311c61079546ecfa64c2a9470ffc6df0def5cac9c68b18b6ba2e5a5"
+    },
+    {
+      "path": "tests/sql/outer_joins.py",
+      "mode": 420,
+      "sha256": "ab3b37bae0fc2aef13296c860cf5d2cfdfc17358659405d58f9c5f1557049e8a"
     },
     {
       "path": "tests/sql/planner.php",
@@ -2994,6 +3114,16 @@
       "mode": 420
     },
     {
+      "path": "tests/sql/sql92_dialect.php",
+      "mode": 420,
+      "sha256": "05c8fe10a3862564aa6c013b52f86a073ef7f44f09616569a4ab84f090ffe0ae"
+    },
+    {
+      "path": "tests/sql/sql92_runner.php",
+      "mode": 420,
+      "sha256": "6f0be9a8ff4f1338722f089bd5c1dc32f3736ebe23c60368da3f9ad7151e00ec"
+    },
+    {
       "path": "tests/sql/statement_ir.php",
       "mode": 420,
       "sha256": "5a58a5969b676ea22d299c97326020f62b4fb13f4abf4658eb0081f2e0866718"
@@ -3007,6 +3137,16 @@
       "path": "tests/sql/statistics_differential.py",
       "sha256": "38e4d2c559b6d01e0d1e80bf91148c955d0d4eefab0c98be8f28dc305b2fae49",
       "mode": 420
+    },
+    {
+      "path": "tests/sql/strict_differential.py",
+      "mode": 420,
+      "sha256": "9995c709ab40734301c2bc63be06a811537f511d797b2eb316b2b9ff49204a1e"
+    },
+    {
+      "path": "tests/sql/strict_tables.php",
+      "mode": 420,
+      "sha256": "dbb0d957b618964b4228602d7e3912c9194299e96a94f1922ba28b38e81a1609"
     },
     {
       "path": "tests/sql/subset_differential.py",
@@ -3027,6 +3167,11 @@
       "path": "tests/sql/transactions.php",
       "sha256": "584d790c9206d83759fb31e567febc079c0118a11c0e9b22c238495d88c0fd19",
       "mode": 420
+    },
+    {
+      "path": "tests/sql/updatable_views.py",
+      "mode": 420,
+      "sha256": "d8f0ae319b1449179dd4124cc909a96c6b6953c6c3686bbbdb22eb6198a056e8"
     },
     {
       "path": "tests/sql/upstream.py",
@@ -3354,21 +3499,6 @@
       "mode": 420
     },
     {
-      "path": "tools/bench_vs_sqlite.php",
-      "mode": 420,
-      "sha256": "84ad86e2aa78ca52a3da98478d83be4020605702b0a0a8247a904587efeec7c7"
-    },
-    {
-      "path": "tools/bench_vs_sqlite.py",
-      "mode": 420,
-      "sha256": "37927aea40d31eb426cccc0f2340b6f052b4282b6532b77a3878f177b158e45c"
-    },
-    {
-      "path": "tools/bench_strict.php",
-      "mode": 420,
-      "sha256": "16d217a3e27cb5e4992baedb479fa150c8154c12b133fb7ac9aecd4c6930f995"
-    },
-    {
       "path": "tools/bench.php",
       "sha256": "6f2a5eb4259c1d639cfc233141efc2abda78917793c2c5b548a29d96fa70d51d",
       "mode": 420
@@ -3377,6 +3507,21 @@
       "path": "tools/bench.py",
       "sha256": "96b6bf09f44b37a5de96b4bce122af2ce8339350dd4f594e9cb431c398c3ac62",
       "mode": 420
+    },
+    {
+      "path": "tools/bench_strict.php",
+      "mode": 420,
+      "sha256": "16d217a3e27cb5e4992baedb479fa150c8154c12b133fb7ac9aecd4c6930f995"
+    },
+    {
+      "path": "tools/bench_vs_sqlite.php",
+      "mode": 420,
+      "sha256": "84ad86e2aa78ca52a3da98478d83be4020605702b0a0a8247a904587efeec7c7"
+    },
+    {
+      "path": "tools/bench_vs_sqlite.py",
+      "mode": 420,
+      "sha256": "37927aea40d31eb426cccc0f2340b6f052b4282b6532b77a3878f177b158e45c"
     },
     {
       "path": "tools/beta-entry.py",
@@ -3510,7 +3655,7 @@
     },
     {
       "path": "tools/test-core.sh",
-      "sha256": "d99f133060a72ff9ad2b5ca895ee9e60fd25b5f88d1d8891dcd05b3c25ae759d",
+      "sha256": "1a886d7a31f3c2209cb88ca598c0ee40be54c1633d4aab00941b6adbe148aa5d",
       "mode": 493
     },
     {
@@ -3525,7 +3670,7 @@
     },
     {
       "path": "tools/test-windows.py",
-      "sha256": "165fac9b40451d3f303db8dc19745613ff97d62d67aa154d3694a6d230d10d35",
+      "sha256": "c6fd4059392c5be0073fead5a912a277b44ca6997c5c6150ab4be2065722e8b2",
       "mode": 420
     },
     {
