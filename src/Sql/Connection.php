@@ -1192,6 +1192,7 @@ final class Connection {
                 $raw = Values::encodeRow($this->makeRow($schema, $given, $id));
                 $row = $this->row($schema, $id, $raw);
                 self::checkConstraints($schema, $row);
+                $this->checkView($s, $e, $row);
             } catch (SqlError $x) {
                 // OR IGNORE also skips a row that breaks NOT NULL or CHECK.
                 if (($s['ignore'] ?? false) && preg_match('/^(NOT NULL|CHECK) constraint failed/', $x->getMessage())) continue;
@@ -1225,6 +1226,12 @@ final class Connection {
         }
         $this->verifyAffectedForeign($t, $schema, $up !== null && $sets !== []);
         return new Result(affected: $count, plan: 'INSERT ROWID');
+    }
+
+    // WITH CHECK OPTION: a row written through the view must satisfy its predicate.
+    private function checkView(array $s, Evaluator $e, array $row): void {
+        if (($s['viewCheck'] ?? null) !== null && SemanticProfile::truth($e->value($s['viewCheck'], $row)) !== 1)
+            throw new SqlError('CHECK OPTION failed');
     }
 
     private function run(Transaction $t, array $s, array $p): Result {
@@ -1267,6 +1274,8 @@ final class Connection {
             return $this->select($t, $s, $p, $schema, $e, true);
         }
         if (in_array($op, ['insert', 'update', 'delete'], true) && self::isSequenceTable($s['table'] ?? null)) return $this->sequenceWrite($t, $s, $p);
+        if (($s['view'] ?? false) && in_array($op, ['insert', 'update', 'delete'], true) && $t->get(self::viewKey($s['table'])) !== null)
+            $s = $this->viewWrite($t, $s);
         if ($op === 'create_view') return $this->createView($t, $s);
         if ($op === 'drop_view') return $this->dropView($t, $s);
         if ($op === 'analyze') return $this->analyzeTable($t, $s['table']);
@@ -1302,6 +1311,7 @@ final class Connection {
         $aff = $this->affinities($schema);
         $e = $this->evaluator($p, $schema, $s['table']);
         $resolve = fn (array $x): array => $this->resolveExpr($t, $x, $p);
+        if (($s['viewCheck'] ?? null) !== null) $e->validate($s['viewCheck'] = $resolve($s['viewCheck']));
         if ($op === 'insert') {
             if ($s['rows']) $s['rows'] = array_map(fn (array $row): array => array_map($resolve, $row), $s['rows']);
             if (($s['upsert'] ?? null) !== null) {
@@ -1334,6 +1344,7 @@ final class Connection {
             } else {
                 $given = $r;
                 foreach ($sets as $n => $expr) $given[$n] = $e->value($expr, $r);
+                $this->checkView($s, $e, $given);
                 if (($s['mode'] ?? 'abort') === 'replace') $given = $this->replaceDefaults($schema, $given);
                 if (($s['mode'] ?? 'abort') !== 'abort' && !$this->resolveUpdateConflict($t, $schema, $id, $given, $s['mode']))
                     continue;
