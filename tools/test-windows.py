@@ -60,6 +60,7 @@ python3 tests/sql/planner_differential.py
 python3 tests/sql/affinity.py
 php -n tests/sql/strict_tables.php "$D/strict"
 python3 tests/sql/strict_differential.py
+python3 tests/sql/outer_joins.py
 python3 tests/sql/multiprocess.py
 python3 tests/sql/index_multiprocess.py
 python3 tests/sql/alter_differential.py
@@ -113,7 +114,7 @@ python3 tests/storage/soak.py --work "$D/soak" --mode plain --engine lsm-o1 --se
 
 # Files under tests/ and spec/ that are not run from here: workers, runners and helpers that tests start, the gates
 # that only gather the reports of the SQL workflow, and the Composer test, which the Windows workflow runs itself.
-HELPERS = re.compile(r'(cross_generate|cross_sql_generate|cross_write_apply|sqlengine_dump|mixed_(worker|verify)|gc_php|encryption_php|s3_php|integrity_php|compaction_php|moto_shim|sqldialect_cases|spec/conformance/\w+_cases\.php|worker|_check\.php|/domains/|portable\.py|oracle\.py|case_runner|/runner\.(php|py)|py_adapter|python_engine/|subset_runner|'
+HELPERS = re.compile(r'(cross_generate|cross_sql_generate|cross_write_apply|sqlengine_dump|mixed_(worker|verify)|gc_php|encryption_php|s3_php|integrity_php|compaction_php|moto_shim|sqldialect_cases|sql92_runner|spec/conformance/\w+_cases\.php|worker|_check\.php|/domains/|portable\.py|oracle\.py|case_runner|/runner\.(php|py)|py_adapter|python_engine/|subset_runner|'
                      r'strict\.php|contract-double|consumer\.php|camila_http_(bootstrap|router)|stream_adapter|'
                      r'adodb/differential\.php|compaction_crash\.php|storage/crash\.php|direct_commit_crash\.php|'
                      r'disk_full(_late)?\.(php|py)|write_limit\.php|power_loss_guest|soak_verify|composer\.php|'

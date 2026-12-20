@@ -116,7 +116,20 @@ final class Sql92Dialect implements SqlDialect {
 
     public function name(): string { return 'sql92-entry'; }
 
+    /** @var array<string,array> compiled statements by SQL text; the AST is plain data, so a cached copy is safe */
+    private array $cache=[];
+
     public function compile(string $sql): array {
+        if (isset($this->cache[$sql])) return $this->cache[$sql];
+        $ast=$this->build($sql);
+        if (strlen($sql)<=4096) {
+            if (count($this->cache)>=256) $this->cache=[];
+            $this->cache[$sql]=$ast;
+        }
+        return $ast;
+    }
+
+    private function build(string $sql): array {
         if (strlen($sql)>1048576 || str_contains($sql,"\0"))
             throw new SqlError('Invalid SQL length or NUL');
         $this->sql=$sql;
@@ -278,6 +291,8 @@ final class Sql92Dialect implements SqlDialect {
                 $this->quantified=true;
             }
             if ($this->is($x,['NATURAL','USING'])) $this->quantified=true;
+            if ($this->is($x,['RIGHT','FULL']) && $i+1<$n && $this->is($t[$i+1],['JOIN','OUTER'])) $this->quantified=true;
+            if ($i>0 && $this->is($x,['CORRESPONDING']) && $this->is($t[$i-1],['UNION','INTERSECT','EXCEPT','ALL'])) $this->quantified=true;
             if ($x[0]==='word' && $i+1<$n && self::op($t[$i+1],'(')
                 && ($name=strtoupper($x[1])) && in_array($name,['CHAR_LENGTH','CHARACTER_LENGTH','OCTET_LENGTH','SUBSTRING','TRIM','POSITION'],true)) {
                 $close=$this->close($t,$i+1);

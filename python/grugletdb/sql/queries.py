@@ -16,6 +16,8 @@ from .result import Result
 from .strs import b as _b, lc, uc
 from .values import SqlError
 
+_BYTES_LOWER = bytes((c + 32) if 65 <= c <= 90 else c for c in range(256))
+
 
 def _at(lst, i, default=None):
     """PHP $a[$i] ?? $default for a list."""
@@ -260,6 +262,8 @@ class Queries:
             raise SqlError('Circular reference: ' + name)
         branches = [[True, {**query, 'compound': [], 'order': [], 'limit': None, 'offset': None}, 'union']]
         for entry in query['compound']:
+            if len(entry) > 3:
+                raise SqlError('CORRESPONDING is not allowed in a recursive query')
             branches.append(entry)
         initial = []
         recursive = []
@@ -348,6 +352,24 @@ class Queries:
         out = out[offset:] if limit < 0 else out[offset:offset + limit]
         return Result(names, out, plan='RECURSIVE CTE')
 
+    # The columns two operands of CORRESPONDING share by name (or the BY list); each side is cut down to them,
+    # in the order of the left operand (of the BY list when there is one).
+    @staticmethod
+    def corresponding_columns(left, right, by):
+        def lower(names):
+            return [_b(n).translate(_BYTES_LOWER) for n in names]
+        l_, r_ = lower(left), lower(right)
+        names = lower(by) if by else [n for n in dict.fromkeys(l_) if n in r_]
+        if not names:
+            raise SqlError('CORRESPONDING operands have no column in common')
+        li, ri = [], []
+        for n in names:
+            if n not in l_ or n not in r_ or l_.count(n) > 1 or r_.count(n) > 1:
+                raise SqlError('CORRESPONDING column is missing or ambiguous: ' + n.decode('utf-8', 'surrogateescape'))
+            li.append(l_.index(n))
+            ri.append(r_.index(n))
+        return li, ri
+
     # UNION, UNION ALL, INTERSECT and EXCEPT have equal precedence and combine from left to right.
     def compound_select(self, t, s, p):
         first = {**s, 'compound': [], 'order': [], 'limit': None, 'offset': None}
@@ -358,8 +380,19 @@ class Queries:
         collated = list(r.collated)
         affinities = r.affinities
         rows = r.rows
-        for all_, query, op in s['compound']:
+        for entry in s['compound']:
+            all_, query, op = entry[:3]
             r = self.run_select(t, query, p)
+            if len(entry) > 3:
+                li, ri = self.corresponding_columns(columns, r.columns, entry[3])
+
+                def pick(lst, at):
+                    return [_at(lst, i) for i in at]
+                rows = [pick(row, li) for row in rows]
+                columns, types, colls, collated, affinities = (pick(x, li) for x in (columns, types, colls, collated, affinities))
+                r = Result(pick(r.columns, ri), [pick(row, ri) for row in r.rows], declared_types=pick(r.declared_types, ri),
+                           collations=pick(r.collations, ri), affinities=pick(r.affinities, ri),
+                           collated=pick(r.collated, ri))
             if len(r.columns) != len(columns):
                 raise SqlError('SELECTs to the left and right of ' + uc(op)
                                + ' do not have the same number of result columns')
@@ -597,7 +630,7 @@ class Queries:
         if with_:
             q['with'] = with_
         q = self.correlate_level(t, q, p, ctes, R)
-        q['compound'] = [[all_, self.correlate_level(t, branch, p, ctes, R), op] for all_, branch, op in q['compound']]
+        q['compound'] = [[e[0], self.correlate_level(t, e[1], p, ctes, R), e[2]] + e[3:] for e in q['compound']]
         return q
 
     def correlate_level(self, t, q, p, ctes, R):

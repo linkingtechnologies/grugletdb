@@ -23,6 +23,13 @@ foreach ([new MemoryStore(),new LocalStore($argv[1])] as $store) {
     ck($q('SELECT id FROM emp WHERE dept = ANY (SELECT code FROM dept)')===[[1]],'= ANY');
     ck($q('SELECT id FROM emp WHERE dept <> ALL (SELECT code FROM dept)')===[[2]],'<> ALL');
     ck($q('SELECT id FROM emp ORDER BY id DESC FETCH FIRST 1 ROWS ONLY')===[[2]],'fetch first');
+    $db->execute('CREATE TABLE ca(id INTEGER PRIMARY KEY, x INT, y TEXT)');$db->execute('CREATE TABLE cb(y TEXT, z INT, x INT)');
+    $db->execute("INSERT INTO ca VALUES (1,10,'p'),(2,20,'q'),(3,10,'p')");$db->execute("INSERT INTO cb VALUES ('p',5,10),('r',6,30)");
+    ck($q('SELECT * FROM ca UNION CORRESPONDING SELECT * FROM cb')===[[10,'p'],[20,'q'],[30,'r']],'union corr');
+    ck($q('SELECT * FROM ca UNION ALL CORRESPONDING SELECT * FROM cb')===[[10,'p'],[20,'q'],[10,'p'],[10,'p'],[30,'r']],'union all corr');
+    ck($q('SELECT * FROM ca INTERSECT CORRESPONDING BY (x) SELECT * FROM cb')===[[10]],'intersect corr by');
+    ck($q('SELECT * FROM ca EXCEPT CORRESPONDING SELECT * FROM cb')===[[20,'q']],'except corr');
+    try { $q('SELECT id FROM ca UNION CORRESPONDING SELECT z FROM cb'); ck(false,'corr without common column'); } catch (SqlError) {}
     $db->execute('CREATE TABLE n(v INTEGER)');
     $db->execute('INSERT INTO n VALUES (1),(3),(5)');
     $db->execute('CREATE TABLE z(v INTEGER)');

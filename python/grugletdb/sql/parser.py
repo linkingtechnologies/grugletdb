@@ -642,7 +642,7 @@ class Parser:
 
     def joins(self):
         joins = []
-        starts = ('JOIN', 'INNER', 'LEFT', 'CROSS', ',', 'NATURAL') if self.quantified \
+        starts = ('JOIN', 'INNER', 'LEFT', 'RIGHT', 'FULL', 'CROSS', ',', 'NATURAL') if self.quantified \
             else ('JOIN', 'INNER', 'LEFT', 'CROSS', ',')
         while self.token() in starts:
             kind = 'inner'
@@ -662,6 +662,9 @@ class Parser:
             if self.eat('LEFT'):
                 kind = 'left'
                 self.eat('OUTER')
+            elif self.quantified and (self.at('RIGHT') or self.at('FULL')):
+                kind = ascii_lower(self.take()[1])
+                self.eat('OUTER')
             elif self.eat('CROSS'):
                 if natural:
                     raise SqlError('NATURAL CROSS JOIN is not valid')
@@ -680,6 +683,8 @@ class Parser:
                 if len({ascii_lower(n) for n in names}) != len(names):
                     raise SqlError('Duplicate column in USING')
                 extra['using'] = names
+            if extra and kind not in ('inner', 'left', 'cross'):
+                raise SqlError('USING and NATURAL are not supported with RIGHT or FULL JOIN')
             on = None if extra or not self.eat('ON') else self.expr()
             source.update({'kind': kind, 'on': on})
             source.update(extra)
@@ -776,6 +781,14 @@ class Parser:
         while self.token() in ('UNION', 'INTERSECT', 'EXCEPT'):
             kind = ascii_lower(self.take()[1])
             all_ = kind == 'union' and self.eat('ALL')
+            # UNION CORRESPONDING [BY (columns)]: only the dialect frontend (flag on) produces it.
+            by = None
+            if self.quantified and self.eat('CORRESPONDING'):
+                by = []
+                if self.eat('BY'):
+                    self.need('(')
+                    by = self.list_(lambda: self.name())
+                    self.need(')')
             if self.eat('VALUES'):
                 rows = self.values_rows()
                 if len(rows) != 1:
@@ -784,7 +797,7 @@ class Parser:
             else:
                 self.need('SELECT')
                 branch = self.select_core()
-            compound.append([all_, {**branch, **self.branch()}, kind])
+            compound.append([all_, {**branch, **self.branch()}, kind] + ([] if by is None else [by]))
             if len(compound) > 63:
                 raise SqlError('Compound SELECT limit exceeded')
         order = []

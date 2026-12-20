@@ -449,7 +449,9 @@ trait AdvancedSelect {
             $indexed = $indexed || $col === $schema['pk'] || in_array($col, ['rowid', '_rowid_', 'oid'], true);
             foreach ($schema['indexes'] ?? [] as $idx) $indexed = $indexed || $idx['cols'][0] === $col;
         }
-        if (!$indexed) $probes = [];
+        // RIGHT and FULL joins must see which joined rows nothing matched, so they always read the table once.
+        $outer = in_array($kind, ['right', 'full'], true);
+        if (!$indexed || $outer) $probes = [];
         // Without a usable index the joined table is read once, hashed on the equality terms if there are any.
         $hash = $probes ? [] : $this->advHashTerms($on, $rightScope, $leftScope, $e);
         $keep = [];
@@ -459,6 +461,9 @@ trait AdvancedSelect {
         $work = 0;
         $count = 0;
         $nulls = array_fill_keys(array_keys($rightScope), null);
+        $leftNulls = array_fill_keys(array_keys($leftScope), null);
+        $orphans = [];
+        $hit = [];
         foreach ($left as $l) {
             if ($wide && ++$wideWork > 10000000) throw new SqlError('JOIN total work limit');
             $matched = false;
@@ -494,28 +499,49 @@ trait AdvancedSelect {
                         $k = '';
                         if ($hash) {
                             $k = $this->advHashKey($hash, $r, true, $e);
-                            if ($k === null) continue;
+                            if ($k === null) {
+                                // Never matches, but a RIGHT or FULL join still returns it.
+                                if ($outer) $orphans[] = $r;
+                                continue;
+                            }
                             if (!isset($build[$k])) $bytes += 100 + strlen($k);
                         }
                         if (++$count > 100000 || ($used += $bytes) > self::JOIN_BYTES)
                             throw new SqlError('JOIN materialization limit');
-                        $build[$k][] = $r;
+                        $build[$k][$count] = $r;
                     }
+                    $build ??= [];
                 }
                 $k = '';
                 if ($hash && $build) $k = $this->advHashKey($hash, $l, false, $e);
                 $candidates = $k === null ? [] : $build[$k] ?? [];
             }
-            foreach ($candidates as $r) {
+            foreach ($candidates as $n => $r) {
                 if ($wide && ++$wideWork > 10000000) throw new SqlError('JOIN total work limit');
                 if (++$work > 10000000) throw new SqlError('JOIN work limit');
                 $joined = $l + ($probes ? $this->advRow($r, $alias) : $r);
                 if ($on === null || Values::truth($e->value($on, $joined)) === 1) {
                     $matched = true;
+                    if ($outer) $hit[$n] = true;
                     yield $joined;
                 }
             }
-            if (!$matched && $kind === 'left') yield $l + $nulls;
+            if (!$matched && ($kind === 'left' || $kind === 'full')) yield $l + $nulls;
+        }
+        if ($outer) {
+            // The joined rows that no left row matched come back with NULL for every earlier table.
+            if ($build === null) {
+                foreach ($this->rawRows($t, $schema) as $id => $raw) {
+                    $row = $this->row($schema, $id, $raw);
+                    $r = [];
+                    foreach ($keep as $col => $key) $r[$key] = $row[$col];
+                    $orphans[] = $r;
+                }
+            } else {
+                foreach ($build as $rows)
+                    foreach ($rows as $n => $r) if (!isset($hit[$n])) $orphans[] = $r;
+            }
+            foreach ($orphans as $r) yield $leftNulls + $r;
         }
     }
 
@@ -725,7 +751,9 @@ trait AdvancedSelect {
         if (count($s['joins']) > 8 && !$commaPlan) throw new SqlError('JOIN limit: wide join requires optimized comma plan');
         if ($limit !== 0) {
             $this->advHidden = $hidden;
-            foreach ($this->advSource($t, $s['source'], $schemas, $s['joins'], $p, $where, $needed, $commaPlan) as $row) {
+            // A WHERE term cannot be pushed down to the first table when a later RIGHT or FULL join returns rows without it.
+            $pushed = array_filter($s['joins'], fn ($j) => in_array($j['kind'], ['right', 'full'], true)) ? null : $where;
+            foreach ($this->advSource($t, $s['source'], $schemas, $s['joins'], $p, $pushed, $needed, $commaPlan) as $row) {
                 if ($where !== null && Values::truth($e->value($where, $row)) !== 1) continue;
                 if ($grouped) {
                     $keyValues = [];

@@ -668,7 +668,7 @@ final class Parser {
 
     private function joins(): array {
         $joins = [];
-        while (in_array($this->token(), $this->quantified ? ['JOIN', 'INNER', 'LEFT', 'CROSS', ',', 'NATURAL'] : ['JOIN', 'INNER', 'LEFT', 'CROSS', ','], true)) {
+        while (in_array($this->token(), $this->quantified ? ['JOIN', 'INNER', 'LEFT', 'RIGHT', 'FULL', 'CROSS', ',', 'NATURAL'] : ['JOIN', 'INNER', 'LEFT', 'CROSS', ','], true)) {
             $kind = 'inner';
             $natural = false;
             // NATURAL and USING are resolved against the table columns when the SELECT runs; only the dialect
@@ -687,6 +687,9 @@ final class Parser {
             if ($this->eat('LEFT')) {
                 $kind = 'left';
                 $this->eat('OUTER');
+            } elseif ($this->quantified && ($this->at('RIGHT') || $this->at('FULL'))) {
+                $kind = strtolower($this->take()[1]);
+                $this->eat('OUTER');
             } elseif ($this->eat('CROSS')) {
                 if ($natural) throw new SqlError('NATURAL CROSS JOIN is not valid');
                 $kind = 'cross';
@@ -704,6 +707,8 @@ final class Parser {
                     throw new SqlError('Duplicate column in USING');
                 $extra['using'] = $names;
             }
+            if ($extra && $kind !== 'inner' && $kind !== 'left' && $kind !== 'cross')
+                throw new SqlError('USING and NATURAL are not supported with RIGHT or FULL JOIN');
             $on = $extra || !$this->eat('ON') ? null : $this->expr();
             $joins[] = $source + ['kind' => $kind, 'on' => $on] + $extra;
             if (count($joins) > 8) throw new SqlError('JOIN limit');
@@ -806,6 +811,16 @@ final class Parser {
         while (in_array($this->token(), ['UNION', 'INTERSECT', 'EXCEPT'], true)) {
             $kind = strtolower($this->take()[1]);
             $all = $kind === 'union' && $this->eat('ALL');
+            // UNION CORRESPONDING [BY (columns)]: only the dialect frontend (flag on) produces it.
+            $by = null;
+            if ($this->quantified && $this->eat('CORRESPONDING')) {
+                $by = [];
+                if ($this->eat('BY')) {
+                    $this->need('(');
+                    $by = $this->list(fn () => $this->name());
+                    $this->need(')');
+                }
+            }
             if ($this->eat('VALUES')) {
                 $rows = $this->valuesRows();
                 if (count($rows) !== 1) throw new SqlError('A compound VALUES branch must have one row');
@@ -814,7 +829,9 @@ final class Parser {
                 $this->need('SELECT');
                 $branch = $this->selectCore();
             }
-            $compound[] = [$all, $branch + $this->branch(), $kind];
+            $entry = [$all, $branch + $this->branch(), $kind];
+            if ($by !== null) $entry[] = $by;
+            $compound[] = $entry;
             if (count($compound) > 63) throw new SqlError('Compound SELECT limit exceeded');
         }
         $order = [];

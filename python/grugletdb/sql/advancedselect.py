@@ -488,7 +488,9 @@ class AdvancedSelect:
             indexed = indexed or col == schema['pk'] or col in ('rowid', '_rowid_', 'oid')
             for idx in schema.get('indexes') or []:
                 indexed = indexed or idx['cols'][0] == col
-        if not indexed:
+        # RIGHT and FULL joins must see which joined rows nothing matched, so they always read the table once.
+        outer = kind in ('right', 'full')
+        if not indexed or outer:
             probes = {}
         # Without a usable index the joined table is read once, hashed on the equality terms if there are any.
         hash_terms = [] if probes else self.adv_hash_terms(on, right_scope, left_scope, e)
@@ -500,6 +502,9 @@ class AdvancedSelect:
         work = 0
         count = 0
         nulls = {k: None for k in right_scope}
+        left_nulls = {k: None for k in left_scope}
+        orphans = []
+        hit = set()
         for l in left:
             if wide:
                 wide_work[0] += 1
@@ -536,6 +541,9 @@ class AdvancedSelect:
                         if hash_terms:
                             k = self.adv_hash_key(hash_terms, r, True, e)
                             if k is None:
+                                # Never matches, but a RIGHT or FULL join still returns it.
+                                if outer:
+                                    orphans.append(r)
                                 continue
                             if k not in build:
                                 bytes_ += 100 + len(k)
@@ -545,12 +553,12 @@ class AdvancedSelect:
                         used[0] += bytes_
                         if used[0] > self.JOIN_BYTES:
                             raise SqlError('JOIN materialization limit')
-                        build.setdefault(k, []).append(r)
+                        build.setdefault(k, {})[count] = r
                 k = b''
                 if hash_terms and build:
                     k = self.adv_hash_key(hash_terms, l, False, e)
-                candidates = [] if k is None else build.get(k, [])
-            for r in candidates:
+                candidates = {} if k is None else build.get(k, {})
+            for n, r in (candidates.items() if isinstance(candidates, dict) else enumerate(candidates)):
                 if wide:
                     wide_work[0] += 1
                     if wide_work[0] > 10000000:
@@ -561,9 +569,24 @@ class AdvancedSelect:
                 joined = _union(l, self.adv_row(r, alias) if probes else r)
                 if on is None or Values.truth(e.value(on, joined)) == 1:
                     matched = True
+                    if outer:
+                        hit.add(n)
                     yield joined
-            if not matched and kind == 'left':
+            if not matched and kind in ('left', 'full'):
                 yield _union(l, nulls)
+        if outer:
+            # The joined rows that no left row matched come back with NULL for every earlier table.
+            if build is None:
+                for rid, raw in self.raw_rows(t, schema):
+                    row = self.row(schema, rid, raw)
+                    orphans.append({key: row[col] for col, key in keep.items()})
+            else:
+                for rows in build.values():
+                    for n, r in rows.items():
+                        if n not in hit:
+                            orphans.append(r)
+            for r in orphans:
+                yield _union(left_nulls, r)
 
     # Turns each USING / NATURAL join into an equality ON condition and works out the hidden right-hand
     # columns and the order of * (merged columns, then the rest of the left side, then the rest of the right).
@@ -796,7 +819,9 @@ class AdvancedSelect:
             raise SqlError('JOIN limit: wide join requires optimized comma plan')
         if limit != 0:
             self.adv_hidden = hidden
-            for row in self.adv_source(t, s['source'], schemas, s['joins'], p, where, needed, comma_plan):
+            # A WHERE term cannot be pushed down to the first table when a later RIGHT or FULL join returns rows without it.
+            pushed = None if any(j['kind'] in ('right', 'full') for j in s['joins']) else where
+            for row in self.adv_source(t, s['source'], schemas, s['joins'], p, pushed, needed, comma_plan):
                 if where is not None and Values.truth(e.value(where, row)) != 1:
                     continue
                 if grouped:
