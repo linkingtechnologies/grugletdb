@@ -815,6 +815,25 @@ class AdvancedSelect:
                           and s['joins'] and all(j.get('comma') for j in s['joins'])
                           and all(self.adv_movable(term) for term in self.terms(where))
                           and not any(self.adv_volatile(x) for x in allx))
+        # All-inner explicit joins are the same query as a comma join with the ON terms moved into WHERE, so they
+        # get the same greedy plan (a selective filter or a primary-key equality can start the join).
+        if (not comma_plan and s['joins'] and not hidden and limit < 0 and offset == 0
+                and all(j['kind'] == 'inner' for j in s['joins'])
+                and not any(self.adv_volatile(x) for x in allx)):
+            group_cols = {x[1] for x in group if x[0] == 'col'}
+            if not grouped or all(k in group_cols for k in keep):
+                promoted = where
+                prefix = {}
+                for i, src in enumerate(sources):
+                    for k, v in self.adv_scope(schemas[src['alias']], src['alias']).items():
+                        prefix.setdefault(k, v)
+                    if i > 0 and src['on'] is not None:
+                        promoted = self.adv_and(promoted, self.adv_resolve(src['on'], prefix))
+                if promoted is not None and all(self.adv_movable(term) for term in self.terms(promoted)):
+                    where = promoted
+                    s = dict(s, joins=[dict(j, comma=True, on=None) for j in s['joins']])
+                    self.adv_columns(where, needed)
+                    comma_plan = True
         if len(s['joins']) > 8 and not comma_plan:
             raise SqlError('JOIN limit: wide join requires optimized comma plan')
         if limit != 0:
