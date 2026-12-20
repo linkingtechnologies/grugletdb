@@ -162,8 +162,9 @@ final class BinaryLsm implements PreparedEngine {
         return count($this->cache);
     }
 
-    private static function positions(string $key, int $length): array {
-        $h = Bytes::u32s(hash('sha256', $key, true), 0, 4);
+    // $h keeps the hash words of $key between calls, so a lookup hashes it once for all the runs it tests.
+    private static function positions(string $key, int $length, ?array &$h = null): array {
+        $h ??= Bytes::u32s(hash('sha256', $key, true), 0, 4);
         return array_map(static fn ($v) => $v % ($length * 8), $h);
     }
 
@@ -174,9 +175,9 @@ final class BinaryLsm implements PreparedEngine {
         }
     }
 
-    private static function bloomHas(string $bits, string $key): bool {
+    private static function bloomHas(string $bits, string $key, ?array &$h = null): bool {
         if (strlen($bits) < 8 || strlen($bits) > 1048576) throw new StorageError('Invalid bloom');
-        foreach (self::positions($key, strlen($bits)) as $p)
+        foreach (self::positions($key, strlen($bits), $h) as $p)
             if (!(ord($bits[intdiv($p, 8)]) & (1 << ($p % 8)))) return false;
         return true;
     }
@@ -409,9 +410,10 @@ final class BinaryLsm implements PreparedEngine {
 
     public function get(array $state, string $key): ?string {
         $hex = bin2hex($key);
+        $words = null;
         foreach ($state['runs'] as $r) {
             if (strcmp($hex, $r['min']) < 0 || strcmp($hex, $r['max']) > 0) continue;
-            if (!self::bloomHas($this->bloomBits($r['bloom']), $key)) {
+            if (!self::bloomHas($this->bloomBits($r['bloom']), $key, $words)) {
                 $this->metrics['bloom_skips']++;
                 continue;
             }
