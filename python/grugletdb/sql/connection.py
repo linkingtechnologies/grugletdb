@@ -1220,6 +1220,7 @@ class Connection(ConnectionRun, Queries, AdvancedSelect, Catalog, Constraints, V
                 raw = Values.encode_row(self.make_row(schema, given, id))
                 row = self.row(schema, id, raw)
                 self.check_constraints(schema, row)
+                self.check_view(s, e, row)
             except SqlError as x:
                 # OR IGNORE also skips a row that breaks NOT NULL or CHECK.
                 if s.get('ignore') and re.match(r'(NOT NULL|CHECK) constraint failed', str(x)):

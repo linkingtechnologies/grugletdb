@@ -38,6 +38,12 @@ def _collated(idx):
 
 
 class ConnectionRun:
+    @staticmethod
+    def check_view(s, e, row):
+        """WITH CHECK OPTION: a row written through the view must satisfy its predicate."""
+        if s.get('viewCheck') is not None and SemanticProfile.truth(e.value(s['viewCheck'], row)) != 1:
+            raise SqlError('CHECK OPTION failed')
+
     def run(self, t, s, p):
         self.reset_foreign()
         op = s['op']
@@ -80,6 +86,9 @@ class ConnectionRun:
             return self.select(t, s, p, schema, e, True)
         if op in ('insert', 'update', 'delete') and self.is_sequence_table(s.get('table')):
             return self.sequence_write(t, s, p)
+        if (s.get('view') and op in ('insert', 'update', 'delete')
+                and t.get(self.view_key(s['table'])) is not None):
+            s = self.view_write(t, s)
         if op == 'create_view':
             return self.create_view(t, s)
         if op == 'drop_view':
@@ -132,6 +141,10 @@ class ConnectionRun:
         def resolve(x):
             return self.resolve_expr(t, x, p)
 
+        if s.get('viewCheck') is not None:
+            s = dict(s)
+            s['viewCheck'] = resolve(s['viewCheck'])
+            e.validate(s['viewCheck'])
         if op == 'insert':
             s = dict(s)
             if s['rows']:
@@ -174,6 +187,7 @@ class ConnectionRun:
                 given = dict(r)
                 for n, expr in sets.items():
                     given[n] = e.value(expr, r)
+                self.check_view(s, e, given)
                 if mode == 'replace':
                     given = self.replace_defaults(schema, given)
                 if mode != 'abort' and not self.resolve_update_conflict(t, schema, id, given, s['mode']):

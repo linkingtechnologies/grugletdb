@@ -32,15 +32,111 @@ class Views:
             if s['if']:
                 return Result()
             raise SqlError('Table already exists: ' + name)
-        t.put(self.view_key(name), cj.encode({
+        check = s.get('check') or False
+        if check:
+            self.view_shape(t, Parser(_b(s['body'])).parse(), s['cols'], name)
+        member = {
             'name': name,
             'label': s['label'],
             'cols': s['cols'],
             'body': s['body'],
             'sql': 'CREATE VIEW ' + s['text'],
             'seq': self.next_sequence(t)
-        }))
+        }
+        if check:
+            member['check'] = True
+        t.put(self.view_key(name), cj.encode(member))
         return Result()
+
+    def view_shape(self, t, q, names, view):
+        """The base table, the view columns ([name, expression over the base table]) and the predicate of a view
+        that can be written through: one real table, no join, grouping, DISTINCT, compound, WITH or LIMIT."""
+        src = q.get('source')
+        if (q.get('op') != 'select' or src is None or 'query' in src or 'call' in src
+                or q['joins'] or q['group'] or q['having'] is not None or q['distinct'] or q['compound'] or q['with']
+                or q['limit'] is not None or q['offset'] is not None or (q.get('slots') or 0) > 0
+                or t.get(self.schema_key(src['table'])) is None):
+            raise SqlError('View is not updatable: ' + view)
+        base = self.schema(t, src['table'])
+        alias = src['alias']
+
+        def norm(x):
+            if x[0] == 'qualified':
+                return ['col', x[2]] if x[1] == alias else x
+            return self.adv_children(x, norm)
+
+        lst = []
+        for e, as_ in [c[:2] for c in q['cols']]:
+            if e[0] == 'qstar':
+                raise SqlError('View is not updatable: ' + view)
+            if e[0] == 'star':
+                for c in base['cols']:
+                    lst.append([c['name'], ['col', c['name']]])
+                continue
+            e = norm(e)
+            lst.append([as_ if as_ is not None else (e[1] if e[0] == 'col' else None), e])
+        if names is not None:
+            if len(names) != len(lst):
+                raise SqlError('View column count mismatch: ' + view)
+            for i, n in enumerate(names):
+                lst[i][0] = n.lower()
+        return src['table'], lst, None if q['where'] is None else norm(q['where'])
+
+    def view_write(self, t, s):
+        """INSERT, UPDATE and DELETE on a view (dialect statements): the same statement on its base table."""
+        name = s['table']
+        v = json.loads(t.get(self.view_key(name)))
+        if v['body'] not in self.view_ast:
+            self.view_ast[v['body']] = Parser(_b(v['body'])).parse()
+        q = self.view_ast[v['body']]
+        table, lst, where = self.view_shape(t, q, v['cols'], name)
+        mapping = {}
+        identity = True
+        for n, e in lst:
+            if n is None:
+                continue
+            mapping[n] = e
+            if e != ['col', n]:
+                identity = False
+
+        def has_query(x):
+            if isinstance(x, dict):
+                return 'op' in x
+            return isinstance(x, (list, tuple)) and any(has_query(c) for c in x)
+
+        def sub(x):
+            if x[0] == 'qualified' and x[1] == name:
+                x = ['col', x[2]]
+            if x[0] == 'col':
+                if x[1] not in mapping:
+                    raise SqlError('No such column: ' + x[1])
+                return mapping[x[1]]
+            if not identity and has_query(x):
+                raise SqlError('View is not updatable: subquery over a renamed or computed column')
+            return self.adv_children(x, sub)
+
+        def target(n):
+            e = mapping.get(n.lower())
+            if e is None:
+                raise SqlError('No such column: ' + n)
+            if e[0] != 'col':
+                raise SqlError('Column is not updatable: ' + n)
+            return e[1]
+
+        s = dict(s)
+        s['table'] = table
+        if s['op'] == 'insert':
+            if s.get('upsert') is not None or s['replace']:
+                raise SqlError('View is not updatable: conflict clause')
+            s['cols'] = [target(n) for n in (s['cols'] if s.get('cols') is not None else [n for n, _ in lst if n is not None])]
+        else:
+            if s['op'] == 'update':
+                s['sets'] = [[target(st[0]), sub(st[1])] + list(st[2:]) for st in s['sets']]
+            user = None if s['where'] is None else sub(s['where'])
+            s['where'] = user if where is None else (where if user is None else ['binary', 'AND', where, user])
+        if v.get('check') and where is not None and s['op'] != 'delete':
+            s['viewCheck'] = where
+        return s
 
     def drop_view(self, t, s):
         key = self.view_key(s['name'])

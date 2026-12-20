@@ -141,6 +141,7 @@ final class Sql92Dialect implements SqlDialect {
         }
         if (!$tokens) throw new SqlError('Empty statement');
         $tokens=$this->statement($tokens);
+        $check=$this->checkOption($tokens);
         $this->quantified=false;
         $out=[];
         foreach ($this->rewrite($tokens) as $t) $out[]=$t[2]<0 ? $t[1] : substr($sql,$t[2],$t[3]-$t[2]);
@@ -150,7 +151,25 @@ final class Sql92Dialect implements SqlDialect {
             throw new SqlError('Quantified comparison or NATURAL/USING join is not allowed in a stored definition');
         $ast=(new Parser(implode(' ',$out),$this->quantified))->parse();
         if ($this->mode!==null) $ast['mode']=$this->mode;
+        if ($check) $ast['check']=true;
+        if (in_array($ast['op'],['insert','update','delete'],true)) $ast['view']=true;
         return $ast;
+    }
+
+    // CREATE VIEW ... WITH [CASCADED|LOCAL] CHECK OPTION: the clause is cut off the tokens; the view stores it as a flag.
+    private function checkOption(array &$t): bool {
+        $n=count($t);
+        $end=$n;
+        if ($end && self::op($t[$end-1],';')) --$end;
+        if ($end<3 || !$this->is($t[$end-1],['OPTION']) || !$this->is($t[$end-2],['CHECK'])) return false;
+        $from=$end-2;
+        if ($from>0 && $this->is($t[$from-1],['CASCADED','LOCAL'])) --$from;
+        if ($from<1 || !$this->is($t[$from-1],['WITH']) || !$this->is($t[0],['CREATE'])) throw new SqlError('Unsupported CHECK OPTION syntax');
+        $head=array_slice($t,0,$from-1);
+        $views=array_filter($head,fn($x)=>$this->is($x,['VIEW']));
+        if (!$views) throw new SqlError('WITH CHECK OPTION applies to views');
+        $t=array_merge($head,array_slice($t,$end));
+        return true;
     }
 
     private static function syn(string $kind,string $text): array { return [$kind,$text,-1,-1]; }

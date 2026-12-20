@@ -194,6 +194,7 @@ class Sql92Dialect:
         if not tokens:
             raise SqlError('Empty statement')
         tokens = self._statement(tokens)
+        check, tokens = self._check_option(tokens)
         self.quantified = False
         out = [t[1].encode('utf-8', 'surrogateescape') if t[2] < 0 else sql[t[2]:t[3]] for t in self._rewrite(tokens)]
         # A stored definition is read back by the native parser, which has neither quantified comparisons nor
@@ -203,7 +204,28 @@ class Sql92Dialect:
         ast = Parser(b' '.join(out), self.quantified).parse()
         if self.mode is not None:
             ast['mode'] = self.mode
+        if check:
+            ast['check'] = True
+        if ast['op'] in ('insert', 'update', 'delete'):
+            ast['view'] = True
         return ast
+
+    def _check_option(self, t):
+        """CREATE VIEW ... WITH [CASCADED|LOCAL] CHECK OPTION: the clause is cut off the tokens; the view stores a flag."""
+        end = len(t)
+        if end and self._op(t[end - 1], ';'):
+            end -= 1
+        if end < 3 or not self._is(t[end - 1], ('OPTION',)) or not self._is(t[end - 2], ('CHECK',)):
+            return False, t
+        frm = end - 2
+        if frm > 0 and self._is(t[frm - 1], ('CASCADED', 'LOCAL')):
+            frm -= 1
+        if frm < 1 or not self._is(t[frm - 1], ('WITH',)) or not self._is(t[0], ('CREATE',)):
+            raise SqlError('Unsupported CHECK OPTION syntax')
+        head = t[:frm - 1]
+        if not any(self._is(x, ('VIEW',)) for x in head):
+            raise SqlError('WITH CHECK OPTION applies to views')
+        return True, head + t[end:]
 
     @staticmethod
     def _syn(kind, text):
