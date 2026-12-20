@@ -75,7 +75,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "7a919e4385ab6c269a7adf7aee5e42fbb8451d374e77ff389b736dd83a3a0e67",
+      "sha256": "e07c48acf21ed2f143bd427f44452e54057b077808270c2cbf7cb63372dbb0e4",
       "mode": 420
     },
     {
@@ -770,7 +770,7 @@
     },
     {
       "path": "python/grugletdb/sql/advancedselect.py",
-      "sha256": "af946eaef533cd0628ea8387dbc71b97b17ef436e257a17ea07a9b4631d0c0a5",
+      "sha256": "3589a34964ddf24185c0214f714c44bc9bcb8ea97119604e31d2482233ca50d3",
       "mode": 420
     },
     {
@@ -1685,7 +1685,7 @@
     },
     {
       "path": "src/Sql/AdvancedSelect.php",
-      "sha256": "28b1b5e73e6d8edf8a220551d41f75f78b8cc391b2f283d2d100b5f54ecb77a0",
+      "sha256": "05cd580ac377c7d6ce8b6862e5a3cdb14544648118d27035aea5996f5ab04953",
       "mode": 420
     },
     {
@@ -2906,7 +2906,7 @@
     {
       "path": "tests/sql/outer_joins.py",
       "mode": 420,
-      "sha256": "d5e903edb058ab81c651ab56e80c620097ea0a3b2317d85850129e696ac64b93"
+      "sha256": "193f0adae844770e01d634d6c72d3f87bed2c5ca2c1bb2e22b91382e2f331863"
     },
     {
       "path": "tests/sql/sql92_runner.php",

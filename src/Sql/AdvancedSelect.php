@@ -479,9 +479,57 @@ trait AdvancedSelect {
         $leftNulls = array_fill_keys(array_keys($leftScope), null);
         $orphans = [];
         $hit = [];
+        $materialize = function () use (
+            &$build, &$orphans, &$count, &$used, &$hash, $t, $schema, $commaPlan, $local, $localWhere, $keep, $outer, $e
+        ): void {
+            $build = [];
+            $buildRows = $commaPlan
+                ? $this->candidates($t, $schema, $local, $localWhere)
+                : (function () use ($t, $schema) {
+                    foreach ($this->rawRows($t, $schema) as $id => $raw) yield $this->row($schema, $id, $raw);
+                })();
+            foreach ($buildRows as $row) {
+                if ($localWhere !== null && Values::truth($local->value($localWhere, $row)) !== 1) continue;
+                $r = [];
+                $bytes = 400; // the PHP array and its place in the list
+                foreach ($keep as $col => $key) {
+                    $v = $r[$key] = $row[$col];
+                    $bytes += self::materializedValueBytes($v);
+                }
+                $k = '';
+                if ($hash) {
+                    $k = $this->advHashKey($hash, $r, true, $e);
+                    if ($k === null) {
+                        // Never matches, but a RIGHT or FULL join still returns it.
+                        if ($outer) $orphans[] = $r;
+                        continue;
+                    }
+                    if (!isset($build[$k])) $bytes += 100 + strlen($k);
+                }
+                if (++$count > 100000 || ($used += $bytes) > self::JOIN_BYTES)
+                    throw new SqlError('JOIN materialization limit');
+                $build[$k][$count] = $r;
+            }
+        };
+        // Probing an index costs a lookup per left row. Once many rows have been probed, read the table once
+        // and hash it instead, unless it is too big to hold: then keep probing.
+        $switchTerms = $probes && $direct === null && !$outer ? $this->advHashTerms($on, $rightScope, $leftScope, $e) : [];
+        $probed = 0;
         foreach ($left as $l) {
             if ($wide && ++$wideWork > 10000000) throw new SqlError('JOIN total work limit');
             $matched = false;
+            if ($probes && $switchTerms && ++$probed > 32) {
+                [$savedUsed, $savedCount] = [$used, $count];
+                $hash = $switchTerms;
+                try {
+                    $materialize();
+                    $probes = [];
+                } catch (SqlError $x) {
+                    if ($x->getMessage() !== 'JOIN materialization limit') throw $x;
+                    [$used, $count, $build, $hash] = [$savedUsed, $savedCount, null, []];
+                }
+                $switchTerms = [];
+            }
             if ($probes) {
                 $predicate = $localWhere;
                 $missing = false;
@@ -502,37 +550,7 @@ trait AdvancedSelect {
                     $candidates = $raw === null ? [] : [$id => $this->row($schema, $id, $raw)];
                 } else $candidates = $this->candidates($t, $schema, $local, $predicate);
             } else {
-                if ($build === null) {
-                    $build = [];
-                    $buildRows = $commaPlan
-                        ? $this->candidates($t, $schema, $local, $localWhere)
-                        : (function () use ($t, $schema) {
-                            foreach ($this->rawRows($t, $schema) as $id => $raw) yield $this->row($schema, $id, $raw);
-                        })();
-                    foreach ($buildRows as $row) {
-                        if ($localWhere !== null && Values::truth($local->value($localWhere, $row)) !== 1) continue;
-                        $r = [];
-                        $bytes = 400; // the PHP array and its place in the list
-                        foreach ($keep as $col => $key) {
-                            $v = $r[$key] = $row[$col];
-                            $bytes += self::materializedValueBytes($v);
-                        }
-                        $k = '';
-                        if ($hash) {
-                            $k = $this->advHashKey($hash, $r, true, $e);
-                            if ($k === null) {
-                                // Never matches, but a RIGHT or FULL join still returns it.
-                                if ($outer) $orphans[] = $r;
-                                continue;
-                            }
-                            if (!isset($build[$k])) $bytes += 100 + strlen($k);
-                        }
-                        if (++$count > 100000 || ($used += $bytes) > self::JOIN_BYTES)
-                            throw new SqlError('JOIN materialization limit');
-                        $build[$k][$count] = $r;
-                    }
-                    $build ??= [];
-                }
+                if ($build === null) $materialize();
                 $k = '';
                 if ($hash && $build) $k = $this->advHashKey($hash, $l, false, $e);
                 $candidates = $k === null ? [] : $build[$k] ?? [];
