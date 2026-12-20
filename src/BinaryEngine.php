@@ -203,6 +203,20 @@ final class BinaryLsm implements PreparedEngine {
         return [$k, $v, $p];
     }
 
+    // The key of the record at $p, with the checks of decodeAt but without building the value.
+    private static function keyAt(string $b, int $p): string {
+        $n = strlen($b);
+        if ($p < 4 || $n - $p < 8) throw new StorageError('Truncated header');
+        $h = unpack('N2', $b, $p);
+        $klen = $h[1];
+        $vlen = $h[2];
+        $p += 8;
+        $null = $vlen === 0xffffffff;
+        if ($klen > 1048576 || (!$null && $vlen > 16777216) || $klen + ($null ? 0 : $vlen) > $n - $p)
+            throw new StorageError('Invalid record length');
+        return substr($b, $p, $klen);
+    }
+
     private static function decode(string $b): iterable {
         if (substr($b, 0, 4) !== 'GDB3') throw new StorageError('Block magic');
         $p = 4;
@@ -275,7 +289,7 @@ final class BinaryLsm implements PreparedEngine {
         $hi = intdiv(strlen($offsets), 4);
         while ($lo < $hi) {
             $mid = intdiv($lo + $hi, 2);
-            [$k] = self::decodeAt($raw, self::offsetAt($offsets, $mid));
+            $k = self::keyAt($raw, unpack('N', $offsets, $mid * 4)[1]);
             if (strcmp($k, $key) < 0) $lo = $mid + 1; else $hi = $mid;
         }
         return $lo;
@@ -372,13 +386,32 @@ final class BinaryLsm implements PreparedEngine {
         return $writes ? $this->attach($state, $this->prepare($writes)) : $state;
     }
 
+    // The decoded filter of a run, kept while its text is in use (the text is the key, so a changed filter is a new entry).
+    private array $bloomCache = [];
+    private int $bloomCacheBytes = 0;
+
+    private function bloomBits(string $text): string {
+        if (isset($this->bloomCache[$text])) return $this->bloomCache[$text];
+        $bits = base64_decode($text, true);
+        if ($bits === false) throw new StorageError('Invalid bloom');
+        $n = strlen($bits);
+        if ($n <= 4194304) {
+            while ($this->bloomCache && ($this->bloomCacheBytes + $n > 16777216 || count($this->bloomCache) >= 256)) {
+                $old = array_key_first($this->bloomCache);
+                $this->bloomCacheBytes -= strlen($this->bloomCache[$old]);
+                unset($this->bloomCache[$old]);
+            }
+            $this->bloomCache[$text] = $bits;
+            $this->bloomCacheBytes += $n;
+        }
+        return $bits;
+    }
+
     public function get(array $state, string $key): ?string {
         $hex = bin2hex($key);
         foreach ($state['runs'] as $r) {
             if (strcmp($hex, $r['min']) < 0 || strcmp($hex, $r['max']) > 0) continue;
-            $bits = base64_decode($r['bloom'], true);
-            if ($bits === false) throw new StorageError('Invalid bloom');
-            if (!self::bloomHas($bits, $key)) {
+            if (!self::bloomHas($this->bloomBits($r['bloom']), $key)) {
                 $this->metrics['bloom_skips']++;
                 continue;
             }

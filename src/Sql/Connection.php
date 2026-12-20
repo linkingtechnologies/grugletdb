@@ -392,8 +392,13 @@ final class Connection {
         if (isset($this->virtual[$name])) return $this->virtual[$name];
         $raw = $t->get(self::schemaKey($name));
         if ($raw === null) throw new SqlError('No such table: ' . $name);
-        return Codec::decode($raw);
+        // Decoded schemas are values, so the same JSON text can share one decoded array.
+        if (isset($this->schemaCache[$raw])) return $this->schemaCache[$raw];
+        if (count($this->schemaCache) >= 64) $this->schemaCache = [];
+        return $this->schemaCache[$raw] = Codec::decode($raw);
     }
+
+    private array $schemaCache = [];
 
     private function affinities(?array $schema): array {
         if ($schema === null) return [];
