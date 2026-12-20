@@ -706,6 +706,11 @@ final class Connection {
         $schema = $this->schema($t, $table);
         foreach ($schema['indexes'] ?? [] as $i => $idx)
             if ($idx['name'] === $s['index']) {
+                if ($idx['unique'])
+                    foreach ($this->foreignSchemas($t) as $child)
+                        foreach ($child['foreign'] as $fk)
+                            if (self::fkKey($fk) && $fk['table'] === $table && $idx['cols'] === [$fk['parent']])
+                                throw new SqlError('Cannot drop index: referenced by a FOREIGN KEY');
                 foreach ($this->rawRows($t, $schema) as $id => $raw)
                     $this->changeIndex($t, $schema, $idx, $this->row($schema, $id, $raw), $id, false);
                 array_splice($schema['indexes'], $i, 1);

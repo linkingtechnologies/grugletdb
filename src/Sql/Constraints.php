@@ -43,9 +43,14 @@ trait Constraints {
                 throw new SqlError('Unknown foreign key column');
             $fk['explicit'] = $fk['parent'] !== null;
             $parent = $fk['table'] === $schema['table'] ? $schema : $this->schema($t, $fk['table']);
-            if ($parent['pk'] === null || ($fk['parent'] !== null && $fk['parent'] !== $parent['pk']))
-                throw new SqlError('Foreign key requires INTEGER PRIMARY KEY parent');
-            $fk['parent'] = $parent['pk'];
+            $pcol = $fk['parent'] ?? $parent['pk'] ?? (count($parent['primaryKey'] ?? []) === 1 ? $parent['primaryKey'][0] : null);
+            if ($pcol === null) throw new SqlError('Foreign key requires PRIMARY KEY or UNIQUE parent');
+            // Any other parent column is matched by value through its unique index.
+            if ($pcol !== $parent['pk']) {
+                if (self::uniqueIndex($parent, $pcol) === null) throw new SqlError('Foreign key requires PRIMARY KEY or UNIQUE parent');
+                $fk['key'] = true;
+            }
+            $fk['parent'] = $pcol;
         }
         unset($fk);
         $schema['checks'] = $checks;
@@ -68,6 +73,84 @@ trait Constraints {
         }
     }
 
+    private static function uniqueIndex(array $schema, string $col): ?array {
+        foreach ($schema['indexes'] ?? [] as $idx) if ($idx['unique'] && $idx['cols'] === [$col]) return $idx;
+        return null;
+    }
+
+    private static function fkKey(array $fk): bool {
+        return $fk['key'] ?? false;
+    }
+
+    // Guard key, in the unique index of the parent column, that $v takes as a value of that column; null for NULL.
+    private function keyGuard(array $parent, array $fk, mixed $v): ?string {
+        if ($v === null) return null;
+        $idx = self::uniqueIndex($parent, $fk['parent']) ?? throw new SqlError('Foreign key mismatch');
+        $aff = null;
+        foreach ($parent['cols'] as $c) if ($c['name'] === $fk['parent']) $aff = $c['aff'];
+        [$tuple] = $this->tuple($idx, [$fk['parent'] => Values::apply($v, $aff)]);
+        return 'sql:u:' . $idx['id'] . ':' . $tuple;
+    }
+
+    // Rows of $child that hold the parent key whose guard is $guard (value $v, as stored in the parent).
+    private function keyReferences(Transaction $t, array $child, array $fk, array $parent, mixed $v, string $guard): iterable {
+        $col = $fk['column'];
+        $pidx = self::uniqueIndex($parent, $fk['parent']);
+        $paff = $caff = null;
+        foreach ($parent['cols'] as $c) if ($c['name'] === $fk['parent']) $paff = $c['aff'];
+        foreach ($child['cols'] as $c) if ($c['name'] === $col) $caff = $c['aff'];
+        // An index of the child column finds the rows when both columns store a value the same way.
+        foreach ($child['indexes'] ?? [] as $idx) {
+            if ($idx['cols'][0] !== $col || $caff !== $paff || ($idx['coll'][0] ?? null) !== ($pidx['coll'][0] ?? null)) continue;
+            $prefix = $this->indexPrefix($idx) . $this->valueKey(SemanticProfile::fold($v, $idx['coll'][0] ?? null));
+            foreach ($t->range($prefix, self::prefixEnd($prefix)) as $key => $unused) {
+                $rid = self::rowId($key);
+                $raw = $t->get(self::rowKey($child, $rid));
+                if ($raw === null) throw new SqlError('Dangling foreign key index');
+                $row = $this->row($child, $rid, $raw);
+                if ($this->keyGuard($parent, $fk, $row[$col]) === $guard) yield $rid => $row;
+            }
+            return;
+        }
+        foreach ($this->rawRows($t, $child) as $rid => $raw) {
+            $row = $this->row($child, $rid, $raw);
+            if ($this->keyGuard($parent, $fk, $row[$col]) === $guard) yield $rid => $row;
+        }
+    }
+
+    // A parent row that holds a key value was deleted, or changed it: apply the actions of the foreign keys by value.
+    private function keyParentChanged(Transaction $t, array $schema, array $old, ?array $new): void {
+        foreach ($this->referencing($t, $schema) as [$child, $fk]) {
+            if (!self::fkKey($fk)) continue;
+            $v = $old[$fk['parent']];
+            $guard = $this->keyGuard($schema, $fk, $v);
+            if ($guard === null) continue;
+            $newV = $new === null ? null : $new[$fk['parent']];
+            if ($new !== null && $this->keyGuard($schema, $fk, $newV) === $guard) continue;
+            $this->fkKeyRemoved[$child['table'] . '.' . $fk['column'] . '|' . $guard] = [$child['table'], $fk, $v, $guard];
+            $action = $fk['actions'][$new === null ? 'DELETE' : 'UPDATE'] ?? 'NO ACTION';
+            if ($action === 'NO ACTION') continue;
+            if (++$this->fkDepth > 64) throw new SqlError('Foreign key cascade depth limit');
+            try {
+                foreach ($this->keyReferences($t, $child, $fk, $schema, $v, $guard) as $rid => $unused) {
+                    $raw = $t->get(self::rowKey($child, $rid));
+                    if ($raw === null) continue;
+                    $row = $this->row($child, $rid, $raw);
+                    if ($this->keyGuard($schema, $fk, $row[$fk['column']]) !== $guard) continue;
+                    if (++$this->fkActions > 100000) throw new SqlError('Foreign key cascade work limit');
+                    if ($action === 'CASCADE' && $new === null) $this->deleteRow($t, $child, $rid, $row);
+                    else {
+                        $given = $row;
+                        $given[$fk['column']] = $action === 'SET NULL' ? null : $newV;
+                        $this->replaceRow($t, $child, $rid, $row, $given);
+                    }
+                }
+            } finally {
+                $this->fkDepth--;
+            }
+        }
+    }
+
     public static function foreignParentId(mixed $v): ?int {
         if ($v === null) return null;
         try {
@@ -85,13 +168,14 @@ trait Constraints {
     }
 
     // Per-statement state only. The underlying atomicStatement owns all rollback.
-    private array $fkTouched = [], $fkRemoved = [];
+    private array $fkTouched = [], $fkRemoved = [], $fkKeyRemoved = [];
     private ?array $fkCatalog = null;
     private int $fkDepth = 0, $fkActions = 0;
 
     private function resetForeign(): void {
         $this->fkTouched = [];
         $this->fkRemoved = [];
+        $this->fkKeyRemoved = [];
         $this->fkCatalog = null;
         $this->fkDepth = 0;
         $this->fkActions = 0;
@@ -143,6 +227,7 @@ trait Constraints {
         if (++$this->fkDepth > 64) throw new SqlError('Foreign key cascade depth limit');
         try {
             foreach ($this->referencing($t, $schema) as [$child, $fk]) {
+                if (self::fkKey($fk)) continue;
                 $action = $fk['actions'][$new === null ? 'DELETE' : 'UPDATE'] ?? 'NO ACTION';
                 if ($action === 'NO ACTION') continue;
                 foreach ($this->referenceRows($t, $child, $fk, $old) as $rid => $unused) {
@@ -169,6 +254,7 @@ trait Constraints {
         $this->indexRow($t, $schema, $row, $id, false);
         $t->delete(self::rowKey($schema, $id));
         $this->parentChanged($t, $schema, $id, null);
+        $this->keyParentChanged($t, $schema, $row, null);
     }
 
     private function verifyAffectedForeign(Transaction $t, array $schema, bool $incoming): void {
@@ -183,6 +269,11 @@ trait Constraints {
                 $row = $this->row($child, $rid, $raw);
                 foreach ($child['foreign'] as $fk) {
                     $parent = $this->schema($t, $fk['table']);
+                    if (self::fkKey($fk)) {
+                        $guard = $this->keyGuard($parent, $fk, $row[$fk['column']]);
+                        if ($guard !== null && $t->get($guard) === null) throw new SqlError('FOREIGN KEY constraint failed');
+                        continue;
+                    }
                     if ($parent['pk'] !== $fk['parent']) throw new SqlError('Foreign key mismatch');
                     $pid = self::foreignParentId($row[$fk['column']]);
                     if ($pid !== null && $t->get(self::rowKey($parent, $pid)) === null)
@@ -195,9 +286,16 @@ trait Constraints {
             foreach ($ids as $id => $unused) {
                 if ($t->get(self::rowKey($parent, $id)) !== null) continue;
                 foreach ($this->referencing($t, $parent) as [$child, $fk])
-                    foreach ($this->referenceRows($t, $child, $fk, $id) as $row)
-                        throw new SqlError('FOREIGN KEY constraint failed');
+                    if (!self::fkKey($fk))
+                        foreach ($this->referenceRows($t, $child, $fk, $id) as $row)
+                            throw new SqlError('FOREIGN KEY constraint failed');
             }
+        }
+        foreach ($this->fkKeyRemoved as [$childName, $fk, $v, $guard]) {
+            if ($t->get($guard) !== null) continue;
+            $child = $this->schema($t, $childName);
+            foreach ($this->keyReferences($t, $child, $fk, $this->schema($t, $fk['table']), $v, $guard) as $row)
+                throw new SqlError('FOREIGN KEY constraint failed');
         }
     }
 
@@ -311,6 +409,7 @@ trait Constraints {
         $t->put($newKey, $raw);
         $this->touchForeign($schema, $new);
         $this->parentChanged($t, $schema, $id, $new);
+        $this->keyParentChanged($t, $schema, $old, $row);
     }
 }
 
