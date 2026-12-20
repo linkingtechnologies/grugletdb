@@ -1565,7 +1565,7 @@
     },
     {
       "path": "src/Database.php",
-      "sha256": "c17bb0137961f9ecb082fd260ffb242c6c8bc36fd3dba86670264b6f7a67d087",
+      "sha256": "6baa804f1717ec337d52bef9c14495d0d66de95bda683f3aa120a9533ff62eb2",
       "mode": 420
     },
     {
@@ -1695,7 +1695,7 @@
     },
     {
       "path": "src/Sql/Connection.php",
-      "sha256": "a47ac0f6466daa8875fee895a318972bbf1e5b470d45869505446a600ac48d8b",
+      "sha256": "c0b751bc7696408085f82870d70bda0110d88599459ae8070c5e9836244093b7",
       "mode": 420
     },
     {
@@ -1785,7 +1785,7 @@
     },
     {
       "path": "src/Sql/Values.php",
-      "sha256": "703689e53c3e717217904cff1cf2273983de24018595afbd84c8958583a86501",
+      "sha256": "6d7c935e0b36fcc48a3324b1db45a27727c2b620dee0f9a98d59aff066e79740",
       "mode": 420
     },
     {
