@@ -17,10 +17,13 @@ interface SqlDialect {
 }
 
 final class SQLiteDialect implements SqlDialect {
+    // Time travel (FOR SYSTEM_TIME AS OF) is a native extension; the other frontends build this dialect without it.
+    public function __construct(private bool $timeTravel = true) {}
+
     public function name(): string { return 'sqlite'; }
 
     public function compile(string $sql): array {
-        return (new Parser($sql))->parse();
+        return (new Parser($sql, false, $this->timeTravel))->parse();
     }
 }
 
@@ -72,7 +75,7 @@ final class MySQLDialect implements SqlDialect {
                     throw new SqlError('Unsupported conflict clause');
             }
         }
-        return (new SQLiteDialect())->compile($sql);
+        return (new SQLiteDialect(false))->compile($sql);
     }
 
     private function checkLexicalSubset(string $sql): void {
@@ -140,6 +143,11 @@ final class Sql92Dialect implements SqlDialect {
             $tokens[]=$t;
         }
         if (!$tokens) throw new SqlError('Empty statement');
+        // Checked on the tokens: the TIMESTAMP literal that follows would otherwise be rewritten as a SQL-92 one first.
+        foreach ($tokens as $i=>$x)
+            if ($this->is($x,['FOR']) && isset($tokens[$i+3]) && $this->is($tokens[$i+1],['SYSTEM_TIME'])
+                && $this->is($tokens[$i+2],['AS']) && $this->is($tokens[$i+3],['OF']))
+                throw new SqlError('FOR SYSTEM_TIME AS OF is not supported by this SQL dialect');
         $tokens=$this->statement($tokens);
         $check=$this->checkOption($tokens);
         $this->quantified=false;
@@ -149,7 +157,7 @@ final class Sql92Dialect implements SqlDialect {
         // NATURAL/USING joins; the flag covers all of them.
         if ($this->quantified && $this->is($tokens[0],['CREATE','ALTER']))
             throw new SqlError('Quantified comparison or NATURAL/USING join is not allowed in a stored definition');
-        $ast=(new Parser(implode(' ',$out),$this->quantified))->parse();
+        $ast=(new Parser(implode(' ',$out),$this->quantified,false))->parse();
         if ($this->mode!==null) $ast['mode']=$this->mode;
         if ($check) $ast['check']=true;
         if (in_array($ast['op'],['insert','update','delete'],true)) $ast['view']=true;

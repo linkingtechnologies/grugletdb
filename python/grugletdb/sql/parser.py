@@ -1,7 +1,14 @@
 """SQL parser (port of src/Sql/Parser.php): statement bytes to the compact list/dict AST."""
+import copy
+import json
+import re
+
 from .functions import AGGREGATES
 from .lexer import Lexer, raw, text
 from .values import SqlError, literal
+from ..storage.instant import parse as parse_instant
+
+NO_AS_OF = ('sqlite_master', 'sqlite_schema', 'sqlite_temp_master', 'sqlite_temp_schema', 'sqlite_sequence')
 
 INT_MIN = -(1 << 63)
 INT_MAX = (1 << 63) - 1
@@ -63,8 +70,13 @@ PREC = {
 
 
 class Parser:
-    def __init__(self, sql, quantified=False):
+    def __init__(self, sql, quantified=False, time_travel=True):
         self.quantified = quantified
+        self.time_travel = time_travel
+        # FOR SYSTEM_TIME AS OF clauses by their text, the plain tables read without one, and the CTE names.
+        self.asof = {}
+        self.plain = set()
+        self.ctes = set()
         self.spelled = ''
         self.slot = 0
         self.named = {}
@@ -608,6 +620,38 @@ class Parser:
         if self.take()[0] != 'int':
             raise SqlError('Expected a numeric type size, for example VARCHAR(100)')
 
+    def next_is_word(self, word):
+        nxt = copy.copy(self.lexer).scan()
+        return nxt[0] == 'word' and ascii_upper(nxt[1]) == word
+
+    # FOR SYSTEM_TIME AS OF TIMESTAMP '<ISO 8601 with zone>' | SNAPSHOT '<manifest id>' | CHECKPOINT '<name>'
+    def as_of(self):
+        if not self.time_travel:
+            raise SqlError('FOR SYSTEM_TIME AS OF is not supported by this SQL dialect')
+        self.take()
+        self.need('SYSTEM_TIME')
+        self.need('AS')
+        self.need('OF')
+        kind = self.token()
+        if kind not in ('TIMESTAMP', 'SNAPSHOT', 'CHECKPOINT'):
+            raise SqlError('Expected TIMESTAMP, SNAPSHOT or CHECKPOINT after FOR SYSTEM_TIME AS OF')
+        self.take()
+        if self.t[0] != 'text':
+            raise SqlError('Expected a quoted string after FOR SYSTEM_TIME AS OF ' + kind)
+        value = self.take()[1]
+        if kind == 'TIMESTAMP':
+            value = parse_instant(value)
+            if value is None:
+                raise SqlError('Invalid TIMESTAMP in FOR SYSTEM_TIME AS OF: expected ISO 8601 with a time zone, '
+                               'for example 2026-12-20T10:00:00Z')
+        elif kind == 'SNAPSHOT':
+            value = ascii_lower(value)
+            if not re.fullmatch(r'[0-9a-f]{64}', value):
+                raise SqlError('Invalid SNAPSHOT in FOR SYSTEM_TIME AS OF: expected a 64 digit hexadecimal manifest id')
+        elif not re.fullmatch(r'[A-Za-z0-9_-]{1,64}', value):
+            raise SqlError('Invalid CHECKPOINT name in FOR SYSTEM_TIME AS OF')
+        return {'kind': kind.lower(), 'value': value}
+
     def source(self):
         query = None
         call = None
@@ -627,6 +671,13 @@ class Parser:
                 call = [table, args]
                 self.subqueries += 1
                 table = '(' + table + ' ' + str(self.subqueries) + ')'
+        if self.at('FOR') and self.next_is_word('SYSTEM_TIME'):
+            if query is not None or call is not None:
+                raise SqlError('FOR SYSTEM_TIME AS OF applies to tables and views only')
+            asof = self.as_of()
+            self.asof[json.dumps(asof, separators=(',', ':'))] = asof
+        elif query is None and call is None and table not in NO_AS_OF and not table.startswith('pragma_'):
+            self.plain.add(table)
         alias = self.name() if self.eat('AS') else None
         if (alias is None and self.t[0] in ('word', 'ident') and self.token() not in (
                 'WHERE', 'GROUP', 'HAVING', 'ORDER', 'LIMIT', 'JOIN', 'INNER', 'LEFT', 'RIGHT', 'FULL', 'CROSS',
@@ -839,6 +890,7 @@ class Parser:
 
         def f():
             name = self.name()
+            self.ctes.add(name)
             columns = self.spelled_list() if self.at('(') else None
             self.need('AS')
             if self.eat('NOT'):
@@ -1213,4 +1265,12 @@ class Parser:
             for child in (node.values() if isinstance(node, dict) else node):
                 if isinstance(child, (list, dict)):
                     stack.append([child, depth + 1])
-        return {**s, 'slots': self.slot, 'named': self.named, 'used': list(self.used)}
+        extra = {}
+        if self.asof:
+            if s['op'] not in ('select', 'explain'):
+                raise SqlError('FOR SYSTEM_TIME AS OF is only allowed in SELECT: a past snapshot is read-only')
+            if self.plain - self.ctes:
+                raise SqlError('FOR SYSTEM_TIME AS OF cannot be mixed with tables read at the current state: '
+                               'give every table of the statement the same clause')
+            extra['asof'] = list(self.asof.values())
+        return {**s, **extra, 'slots': self.slot, 'named': self.named, 'used': list(self.used)}

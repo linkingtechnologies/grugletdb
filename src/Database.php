@@ -7,6 +7,7 @@ namespace GrugletDB;
 // The key-value database: snapshots, optimistic transactions, commits, history, compaction and garbage collection over an Engine and an ObjectStore.
 require_once __DIR__ . '/Engine.php';
 require_once __DIR__ . '/Clock.php';
+require_once __DIR__ . '/Instant.php';
 require_once __DIR__ . '/Transaction.php';
 require_once __DIR__ . '/RemoteHistory.php';
 require_once __DIR__ . '/BinaryEngine.php';
@@ -33,6 +34,14 @@ final class Database {
         if ($compactThreshold < 0 || $compactThreshold === 1) throw new \InvalidArgumentException("compactThreshold");
         if ($collectEvery < 0) throw new \InvalidArgumentException('collectEvery');
         if ($retain < 1) throw new \InvalidArgumentException('retain');
+    }
+
+    public ?Journal $journal = null;
+
+    // Opt-in incremental CSV journal (docs/JOURNAL.md); never loaded unless requested.
+    public function attachJournal(string $dir, bool $sync = false): Journal {
+        require_once __DIR__ . '/Journal.php';
+        return $this->journal = new Journal($this, $dir, $sync);
     }
 
     public ?string $maintenanceError = null;
@@ -444,6 +453,71 @@ final class Database {
         return new Transaction($this);
     }
 
+    public const HISTORY_COLLECTED = 'Snapshot not available: history was collected (see checkpoints and collectEvery)';
+
+    // Newest first, from HEAD down the parent chain. Ends silently where garbage collection removed older history.
+    public function history(int $limit = 100): array {
+        if ($limit < 1) throw new \InvalidArgumentException('limit must be at least 1');
+        $lease = $this->protect();
+        try {
+            $out = [];
+            $id = $this->commits->head();
+            while ($id !== null && count($out) < $limit) {
+                try {
+                    $m = Codec::decode($this->objects->get($id));
+                } catch (StorageError $e) {
+                    if ($out) break;
+                    throw $e;
+                }
+                $us = (int) ($m['time_us'] ?? 0);
+                $tx = $m['tx'] ?? (isset($m['txs']) && $m['txs'] ? implode(',', $m['txs']) : null);
+                $out[] = ['snapshot' => $id, 'parent' => $m['parent'] ?? null, 'time_us' => $us,
+                    'time' => Instant::format($us), 'tx' => $tx];
+                if (array_key_exists('history_truncated', $m)) break;
+                $id = $m['parent'] ?? null;
+            }
+            return $out;
+        } finally {
+            $lease?->release();
+        }
+    }
+
+    // Manifest id for a time travel clause: kind is timestamp (value in microseconds), snapshot or checkpoint.
+    public function resolveSnapshot(string $kind, string|int $value): string {
+        $lease = $this->protect();
+        try {
+            if ($kind === 'checkpoint') {
+                if (!($this->commits instanceof LocalStore)) throw new StorageError('Checkpoints are not available for this store');
+                $pin = $this->commits->checkpoints()['cp:' . $value] ?? throw new StorageError('Unknown checkpoint: ' . $value);
+                return $pin['manifest_id'];
+            }
+            if ($kind === 'snapshot') {
+                try {
+                    $m = Codec::decode($this->objects->get($value));
+                } catch (StorageError) {
+                    throw new StorageError(self::HISTORY_COLLECTED);
+                }
+                if (!is_array($m) || !array_key_exists('parent', $m)) throw new StorageError('Not a snapshot: ' . $value);
+                return $value;
+            }
+            $id = $this->commits->head();
+            if ($id === null) throw new StorageError('No commit at or before ' . Instant::format((int) $value));
+            while (true) {
+                try {
+                    $m = Codec::decode($this->objects->get($id));
+                } catch (StorageError) {
+                    throw new StorageError(self::HISTORY_COLLECTED);
+                }
+                if ((int) ($m['time_us'] ?? 0) <= $value) return $id;
+                if (array_key_exists('history_truncated', $m)) throw new StorageError(self::HISTORY_COLLECTED);
+                $id = $m['parent'] ?? null;
+                if ($id === null) throw new StorageError('No commit at or before ' . Instant::format((int) $value));
+            }
+        } finally {
+            $lease?->release();
+        }
+    }
+
     public function backup(ObjectStore $destObjects, CommitStore $destHead, ?string $snapshot = null): ?string {
         return $this->objects instanceof FreshReadStore
             ? $this->objects->withFreshReads(fn () => $this->backupFresh($destObjects, $destHead, $snapshot))
@@ -532,12 +606,14 @@ function openDatabase(
     ObjectStore&CommitStore $store,
     int $compactThreshold = 32,
     int $collectEvery = 0,
-    int $retain = 64
+    int $retain = 64,
+    ?string $journal = null,
+    bool $journalSync = false
 ): Database {
     // Every legacy engine name is an alias of the canonical manifest v4 / O1 layout.
     if (!in_array($engine, ['lsm-binary', 'lsm-group', 'lsm-packed', 'lsm-o1'], true))
         throw new \InvalidArgumentException('Unknown engine');
-    return new Database(
+    $db = new Database(
         $store,
         $store,
         new BinaryLsm($store, packTarget: 262144),
@@ -546,6 +622,8 @@ function openDatabase(
         $collectEvery,
         $retain
     );
+    if ($journal !== null) $db->attachJournal($journal, $journalSync);
+    return $db;
 }
 
 // Legacy PHP type names; native declarations above are authoritative.

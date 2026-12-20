@@ -212,6 +212,7 @@ final class LocalStore implements ObjectStore, ObjectIdentityStore, CoordinatedC
         $this->syncInitialDirectories();
         $this->checkEncryptionMode();
     }
+    public function directory(): string { return $this->dir; }
     /** Existing local store only; never creates or repairs files. Existing locks required. */
     public static function forInspection(string $dir, ?EncryptionProvider $encryption = null): self {
         return new self($dir, encryption: $encryption, nonBlockingOpen: true, inspectionOnly: true);

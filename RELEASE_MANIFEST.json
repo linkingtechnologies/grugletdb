@@ -75,7 +75,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "e7392706545fa8720f59b8fd6165b13cbf03d7976c13538df81c053a68ac27e0",
+      "sha256": "7a617b50d649f51b5bd3db7d5b4f08633cd9e19ff0a61dc6bb48702d7fb7f588",
       "mode": 420
     },
     {
@@ -230,7 +230,7 @@
     },
     {
       "path": "bin/grugletdb.php",
-      "sha256": "acd8f6a39255ddaa7c77cb55ba8cdf3283bc014b0f65513dd510ff61033cd19a",
+      "sha256": "9a7d62ed3907acdf7769a301b6465353477b2141659638418ea99f1a1b57c711",
       "mode": 420
     },
     {
@@ -255,7 +255,7 @@
     },
     {
       "path": "docs/API.md",
-      "sha256": "fd4408f0f905ac6b018e69b8e587cb37d2609bd1bcebf1ed06f0c5e4fd85f0d4",
+      "sha256": "ca30f031ca685c6ddaf472fbce130054f6ed10550173ac3f5f136c6cffc60754",
       "mode": 420
     },
     {
@@ -269,9 +269,19 @@
       "mode": 420
     },
     {
+      "path": "docs/EXPORT_AND_SALVAGE.md",
+      "mode": 420,
+      "sha256": "d40492a2fa5c0e9e69c42d1ce8830e50163f0c4f5df5d47eb61e7ee3b96d8bc7"
+    },
+    {
       "path": "docs/IMPLEMENTATION_CONTRACT.md",
       "mode": 420,
       "sha256": "8c01fcf5483ec582a0711ed1576591b3bd497a3ff45fdb30836940ee8c10f6c2"
+    },
+    {
+      "path": "docs/JOURNAL.md",
+      "mode": 420,
+      "sha256": "cc937a8871d7f20c3f08c879fd4cdfa66d78b8bc4b18b32498779973239ff4cf"
     },
     {
       "path": "docs/LOCAL_QUALIFICATION.md",
@@ -285,7 +295,7 @@
     },
     {
       "path": "docs/OPERATIONS.md",
-      "sha256": "ba340b0093aca091006a515e707b02b104402e348372fbcc3436206a209cfe6b",
+      "sha256": "86525e32e4c0fbc74cbb6e31013d3d3af92640e4156b85418ae21b0358b3e2c8",
       "mode": 420
     },
     {
@@ -305,7 +315,7 @@
     },
     {
       "path": "docs/README.md",
-      "sha256": "74eb4bef7aa999df1af328988602731e013442d2c799a8379fe5456e8bfdef1c",
+      "sha256": "866418faabd4cfc6202284134b3a55711bd920c1485c6dcd4862540afeb4e44b",
       "mode": 420
     },
     {
@@ -325,7 +335,7 @@
     },
     {
       "path": "docs/SQL_COMPATIBILITY.md",
-      "sha256": "393d9592f6b5f61772bd0620a51e8f505708598956399f77f3c0dce15a755a27",
+      "sha256": "80722c6e2751f48604e01d4d54f99627301981a6d9fe0f4584d504da48e5adeb",
       "mode": 420
     },
     {
@@ -755,7 +765,7 @@
     },
     {
       "path": "python/README.md",
-      "sha256": "2e0f960894e4ab90e0bc607344e9c11e0a894d62b0fb0999f092f4a84a1d2fe1",
+      "sha256": "eaa3c2095c23cd36a5d3d48da6a28354c3e9848ebe39464ae744a04531370e41",
       "mode": 420
     },
     {
@@ -779,9 +789,19 @@
       "sha256": "e62b4700a46b398625966fdc21a64c0c8f18f5faa551ab77b2e1e450e0ca058b"
     },
     {
+      "path": "python/grugletdb/cli/exportcmd.py",
+      "mode": 420,
+      "sha256": "a5c21a7eec749c15cec533e7a9a85218c79a6259c09707656f06449d9620c1da"
+    },
+    {
       "path": "python/grugletdb/cli/gcm_budget.py",
       "mode": 420,
       "sha256": "a1c94bbc31733363457737d782110f99948409af538883d8841277009ceabab7"
+    },
+    {
+      "path": "python/grugletdb/cli/journalcmd.py",
+      "mode": 420,
+      "sha256": "7b1ff9d36782114a54f2165b0c372f6466f5f3d30712c4f911d66096b15eda54"
     },
     {
       "path": "python/grugletdb/cli/key.py",
@@ -791,7 +811,7 @@
     {
       "path": "python/grugletdb/cli/main.py",
       "mode": 420,
-      "sha256": "44bcb7adff260b492595313e16b9470afe822c20b0dfd6a6ac95886c11847ad4"
+      "sha256": "adaa704ec4fa5b124228ec2e6701bc0020640e2d9f43cf1f86687fa3d3a941e1"
     },
     {
       "path": "python/grugletdb/cli/operations.py",
@@ -802,6 +822,31 @@
       "path": "python/grugletdb/cli/rekey.py",
       "mode": 420,
       "sha256": "641977edffd24b659973b5c128623c302229d6c3a430f39e60f0f6324777766d"
+    },
+    {
+      "path": "python/grugletdb/csvcodec.py",
+      "mode": 420,
+      "sha256": "5e4cad8fe723f88c399a32d241d38b0b6e22699b08c7cee054bdb74d38bc6018"
+    },
+    {
+      "path": "python/grugletdb/exportimport.py",
+      "mode": 420,
+      "sha256": "dfd255c23562c1bb11da95dc372bc53d2db9c13d2d3271749922710fa911c641"
+    },
+    {
+      "path": "python/grugletdb/journal.py",
+      "mode": 420,
+      "sha256": "36fc2e38086304ceb4e24390280c232ec8db58ff4938a18c5eb9759efb6ad35b"
+    },
+    {
+      "path": "python/grugletdb/journaltools.py",
+      "mode": 420,
+      "sha256": "383255f8553877186332b23dd167728d9ec9896cbaf65501ac53395cc0b781e5"
+    },
+    {
+      "path": "python/grugletdb/salvage.py",
+      "mode": 420,
+      "sha256": "f5463463ef6ff2e513cfcfcfc97a7bcc5db5c9a638feb5f5325ba8ea4d4f0440"
     },
     {
       "path": "python/grugletdb/sql/__init__.py",
@@ -815,7 +860,7 @@
     },
     {
       "path": "python/grugletdb/sql/catalog.py",
-      "sha256": "dbd17b9865d6ded65f035f1279d834b544e680972c6d416c062dc0d359bac91f",
+      "sha256": "bf47f7874e7263084948f2ff227a889bd9ffad54c48ef25eb9139c65cffed614",
       "mode": 420
     },
     {
@@ -825,7 +870,7 @@
     },
     {
       "path": "python/grugletdb/sql/connection.py",
-      "sha256": "7349e570dd41672c7371b4137f218483dc1dcf8dc8f375a7534a5361c5dcaa6f",
+      "sha256": "e8a6a2b645e2e7b51ddf31ce990507230d9370f77652a62290056aa6ece3dd64",
       "mode": 420
     },
     {
@@ -870,7 +915,7 @@
     },
     {
       "path": "python/grugletdb/sql/parser.py",
-      "sha256": "77d8b37e95043e3112f61a59ae402a3b189840b4710587f105caa05f695517cb",
+      "sha256": "158adaae42307c22269bad8b7444d66125966cc8a3ea06877b982b838b89902b",
       "mode": 420
     },
     {
@@ -910,7 +955,7 @@
     },
     {
       "path": "python/grugletdb/sql/statementir.py",
-      "sha256": "b2029167267394ce4e61bd49f8758c0b206da3f8744b8d0ec0943552bd43aa3a",
+      "sha256": "b4dde606b453eac842dc7c51c17ec64c1b3e4f9232ecb5e612940f5e9555b213",
       "mode": 420
     },
     {
@@ -925,7 +970,7 @@
     },
     {
       "path": "python/grugletdb/sql/txn.py",
-      "sha256": "4c40ad8748f722b187db4e24387d5478505f6cd8b2759f110289433d57b2ccfe",
+      "sha256": "4cc6dd79c90ef2c5cc5060d816f606c30ee02eb769abb354cad0d0320806ddcf",
       "mode": 420
     },
     {
@@ -967,6 +1012,11 @@
       "path": "python/grugletdb/storage/groupcommit.py",
       "mode": 420,
       "sha256": "43cd6913eafe603d55438b690ead297299bf8e5dc7fad0a177d20c3ae9257325"
+    },
+    {
+      "path": "python/grugletdb/storage/instant.py",
+      "mode": 420,
+      "sha256": "2bcf8550c13b99dbec62cb84c15c6e3fc3d51ef2bb7a49fb81841808cd0ee077"
     },
     {
       "path": "python/grugletdb/storage/keyenvelope.py",
@@ -1025,7 +1075,7 @@
     },
     {
       "path": "python/grugletdb/storage/writer.py",
-      "sha256": "752fe517ea313e38b8a9f8e5423635a0f839c7d82c43713756b0efe5b29e1b47",
+      "sha256": "8328f2e7e9ea8b4b43db382388b040b5c01ed5ac5af8541cb734497261c3e6f7",
       "mode": 420
     },
     {
@@ -1474,6 +1524,16 @@
       "mode": 420
     },
     {
+      "path": "spec/conformance/csv_cross.py",
+      "mode": 420,
+      "sha256": "20aad448a4d798b0ed154e8480f2db707de2fd30abf1376ca59b292299a0c630"
+    },
+    {
+      "path": "spec/conformance/csv_php.php",
+      "mode": 420,
+      "sha256": "ff6210f4c48e494e911a5dce5072dfb1f74a8983e687ba4ceb9a3d314809fe82"
+    },
+    {
       "path": "spec/conformance/encryption_cross.py",
       "sha256": "d24a6c6e2c04fef951e3d6cd8908c506cacf6fc15b53c45069e600d806072466",
       "mode": 420
@@ -1487,6 +1547,16 @@
       "path": "spec/conformance/explain_cross.py",
       "sha256": "1ad862c17c2b5560c3b32a600ae7bfe730aa447b83c72b92ee63b1ef28aef255",
       "mode": 420
+    },
+    {
+      "path": "spec/conformance/exportfix_php.php",
+      "mode": 420,
+      "sha256": "0a839075439de6692e6e69403be4cea5c04d3ee3cff1c40a036ee653b8797521"
+    },
+    {
+      "path": "spec/conformance/exportsalvage_cross.py",
+      "mode": 420,
+      "sha256": "38b9e6d845f3e9fff73f4ca95c64fd707831d36e09d774c530dd1eb17c50cc16"
     },
     {
       "path": "spec/conformance/gc_cross.py",
@@ -1517,6 +1587,21 @@
       "path": "spec/conformance/integrity_php.php",
       "sha256": "9105aa3358dd796649e0f2c5266992355aa8330dac9566f896a3bfebe0410523",
       "mode": 420
+    },
+    {
+      "path": "spec/conformance/journal_cross.py",
+      "mode": 420,
+      "sha256": "398ad09728d6269b110a6a75686cff832de8e9913b614c04e5b288c67463e077"
+    },
+    {
+      "path": "spec/conformance/journal_php.php",
+      "mode": 420,
+      "sha256": "7ac77e98f9591a6ef5568e18fc3f93180cb39146af8b60afbf4246c02b307c82"
+    },
+    {
+      "path": "spec/conformance/journal_py.py",
+      "mode": 420,
+      "sha256": "195bee5025f65eeb102771521678c5da0c4ce1995899688792b3f63d9fbf824b"
     },
     {
       "path": "spec/conformance/keyenvelope_cross.py",
@@ -1709,8 +1794,13 @@
       "mode": 420
     },
     {
+      "path": "src/Csv.php",
+      "mode": 420,
+      "sha256": "3634dc180d620c043a2006f5ee0f3e45a07cde1e7373851e0dfe44774c899e17"
+    },
+    {
       "path": "src/Database.php",
-      "sha256": "6baa804f1717ec337d52bef9c14495d0d66de95bda683f3aa120a9533ff62eb2",
+      "sha256": "f8cefd34ad6fc16338d1908056f08f4bc16fdaf78e05d126d9a1eb94c1323878",
       "mode": 420
     },
     {
@@ -1734,6 +1824,16 @@
       "mode": 420
     },
     {
+      "path": "src/Export.php",
+      "mode": 420,
+      "sha256": "eba1678ba363553eb9bef08c861f4e68dfe9ed1508e9ed2648f03c6419a78157"
+    },
+    {
+      "path": "src/ExportCli.php",
+      "mode": 420,
+      "sha256": "404db1565a4326d285c14afe17cb0eb8c2e5101c656e1c73d829154ce6550c3c"
+    },
+    {
       "path": "src/GcmBudget.php",
       "sha256": "3ed3abd3e30d91f7738d873278bf2557b93fcb2528444db8e012b303682a8638",
       "mode": 420
@@ -1749,9 +1849,29 @@
       "mode": 420
     },
     {
+      "path": "src/Instant.php",
+      "mode": 420,
+      "sha256": "4cdb8c61b38f9578fb8db59a8fceae215b1298d7fc6b10a4f089922722ecf0c7"
+    },
+    {
       "path": "src/Integrity.php",
       "sha256": "edf4ae2033f9b6ff6c650ca70c600dfd82890dea59175d50a6e55e17b5adb13b",
       "mode": 420
+    },
+    {
+      "path": "src/Journal.php",
+      "mode": 420,
+      "sha256": "b22cd6140e844648b751555c7c00fb67e23f62261bf143442875b514bcb7c401"
+    },
+    {
+      "path": "src/JournalCli.php",
+      "mode": 420,
+      "sha256": "9fc73b96ecbe1113f5c3b2c45aa2d2fcff17ea4ae52d09e5ef8259c55c89707a"
+    },
+    {
+      "path": "src/JournalTools.php",
+      "mode": 420,
+      "sha256": "b582d29d0abbed23c32438f422305dcef38a33d477d80e495dfd24ce5246cf52"
     },
     {
       "path": "src/KeyEnvelope.php",
@@ -1824,8 +1944,13 @@
       "mode": 420
     },
     {
+      "path": "src/Salvage.php",
+      "mode": 420,
+      "sha256": "d726af3e960a9244c6a4c062307368ff41ddc89e26fbd6e3b4ba456c538fc1c9"
+    },
+    {
       "path": "src/Sql.php",
-      "sha256": "18b0f5c996b0a1eb491691a1ac7be7ceceba2532f0fac56c60c7c7a92ce120ac",
+      "sha256": "b9f3a44bd80dcdd2413a6875cf5a45cdae7570dc679b0545f9bed10f2b3b84b4",
       "mode": 420
     },
     {
@@ -1835,12 +1960,12 @@
     },
     {
       "path": "src/Sql/Catalog.php",
-      "sha256": "ddf99ed93195606d4f0d696a96b9f061a063196ea790ee77f013e08d704c5e49",
+      "sha256": "cb859a93388d0449f9a56ee3713198b83dd7aace9e9988d4df3f6811979cfd79",
       "mode": 420
     },
     {
       "path": "src/Sql/Connection.php",
-      "sha256": "c0b751bc7696408085f82870d70bda0110d88599459ae8070c5e9836244093b7",
+      "sha256": "1c715d4a9d941c7796d5600984b296ecb9e836602b162f038f4e3640001f0728",
       "mode": 420
     },
     {
@@ -1851,7 +1976,7 @@
     {
       "path": "src/Sql/Dialect.php",
       "mode": 420,
-      "sha256": "fa9749ec10e358b84f72372bf95410080e1e3b404b9a9a98efa000f8908075b6"
+      "sha256": "fe5c3dc2180b5c0cc038ee982a752f81d94560cc5165ee511585db1762782e02"
     },
     {
       "path": "src/Sql/Evaluator.php",
@@ -1880,7 +2005,7 @@
     },
     {
       "path": "src/Sql/Parser.php",
-      "sha256": "cdc3f3f7f2c80533b2bdbf2ed451dad8b16148677bf5da320944e891896ddb48",
+      "sha256": "7cd5a411e85f4541eb03b3c32752d6f998fa4dc9ef33a3f74ec7fc1766e569c9",
       "mode": 420
     },
     {
@@ -1940,12 +2065,12 @@
     },
     {
       "path": "src/Storage.php",
-      "sha256": "ab97706fe9e61e976d0a57728f9194a47fe561123dff5d93a0a7aa7ecc55bca9",
+      "sha256": "fd46529d4bb556ab8b15686cb97430cc5e6878ce4e3b8351c96460b433eb739e",
       "mode": 420
     },
     {
       "path": "src/Transaction.php",
-      "sha256": "d555cdb6f606938e1be4aa9604bdeb175ed54a12bfbd6d5a40611ad3660a0938",
+      "sha256": "2e8fd51e1c8e3a6ad39b331addaba510722c849549743631e1043d00e18e9fba",
       "mode": 420
     },
     {
@@ -3159,6 +3284,16 @@
       "mode": 420
     },
     {
+      "path": "tests/sql/time_travel.py",
+      "mode": 420,
+      "sha256": "8ee60b312b1e53ae1e145f4302439282e17c2642cf98cb1055785ba10b118883"
+    },
+    {
+      "path": "tests/sql/time_travel_runner.php",
+      "mode": 420,
+      "sha256": "afba990f53230b5be3cc84500c95bc07618ca6556708ab5d720912b95cc548a8"
+    },
+    {
       "path": "tests/sql/timezones.py",
       "sha256": "a56460c04f09ae1f3ea8cfbc39172bf8bdb6f1291bd1f6bcead0575e07b983da",
       "mode": 420
@@ -3549,6 +3684,16 @@
       "mode": 420
     },
     {
+      "path": "tools/journal_bench.php",
+      "mode": 420,
+      "sha256": "95495d3f98801888121ff39f4c9c99a1709da583a03ec7233c0522ad587f88ac"
+    },
+    {
+      "path": "tools/journal_bench.py",
+      "mode": 420,
+      "sha256": "f2205f0888d47033b1179d3f179ba02367c3a80e0e80579648401637490b031f"
+    },
+    {
       "path": "tools/public-release-preflight.py",
       "sha256": "9a9f43e09d39941c0a81286d4e5facecfa8e05b0f5901bc94600bdb081023b70",
       "mode": 420
@@ -3655,7 +3800,7 @@
     },
     {
       "path": "tools/test-core.sh",
-      "sha256": "1a886d7a31f3c2209cb88ca598c0ee40be54c1633d4aab00941b6adbe148aa5d",
+      "sha256": "96ed6f1e78a76c9b2ccd662664867028e0d3b092a84d4fd5c9b5c813458be2fd",
       "mode": 493
     },
     {
@@ -3670,7 +3815,7 @@
     },
     {
       "path": "tools/test-windows.py",
-      "sha256": "c6fd4059392c5be0073fead5a912a277b44ca6997c5c6150ab4be2065722e8b2",
+      "sha256": "c38754d25a331b796d80e70ee144038edbc94957f57d47fc2cd06d80c4f6a0b6",
       "mode": 420
     },
     {

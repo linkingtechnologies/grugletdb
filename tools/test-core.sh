@@ -38,6 +38,9 @@ python3 spec/conformance/mixed_writers.py --php-workers 2 --py-workers 2 --ops 4
 python3 spec/conformance/group_cross.py --rounds 1
 python3 spec/conformance/gc_cross.py
 python3 spec/conformance/integrity_cross.py
+python3 spec/conformance/csv_cross.py
+python3 spec/conformance/exportsalvage_cross.py
+python3 spec/conformance/journal_cross.py
 python3 spec/conformance/ops_cross.py
 python3 spec/conformance/backup_cross.py
 python3 spec/conformance/compaction_cross.py

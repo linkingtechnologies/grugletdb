@@ -31,7 +31,11 @@ def _n(x):
 
 
 class Catalog:
+    HISTORY_COLUMNS = ['snapshot', 'parent', 'time_us', 'time', 'tx']
+
     def table_function_columns(self, name):
+        if name == 'grugletdb_history':
+            return self.HISTORY_COLUMNS
         pragma = name[7:] if name.startswith('pragma_') else ''
         if pragma in ('user_version', 'schema_version', 'foreign_keys', 'encoding', 'page_size', 'journal_mode'):
             return [pragma]
@@ -46,6 +50,15 @@ class Catalog:
         for x in args:
             const.validate(x)
             values.append(const.value(x))
+        if name == 'grugletdb_history':
+            if len(values) > 1:
+                raise SqlError('grugletdb_history takes at most one argument: the number of snapshots')
+            limit = Values.integer_key(values[0]) if values and values[0] is not None else 100
+            if limit is None or limit < 1:
+                raise SqlError('grugletdb_history limit must be a positive integer')
+            rows = [[_n(h['snapshot']), _n(h['parent']), h['time_us'], _n(h['time']), _n(h['tx'])]
+                    for h in self.storage.history(limit)]
+            return Result(self.HISTORY_COLUMNS, rows, declared_types=['TEXT', 'TEXT', 'INTEGER', 'TEXT', 'TEXT'])
         arg = _s(Values.text(values[0])) if values and values[0] is not None else None
         return self.pragma_result(t, name[7:], None if arg is None else lc(arg), None)
 

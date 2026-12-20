@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace GrugletDB\Sql;
 
 require_once __DIR__ . '/Lexer.php';
+require_once __DIR__ . '/../Instant.php';
 
 // The precedence table and precedence-climbing algorithm are translated from
 // rqlite/sql token.go Precedence and parser.go parseBinaryExpr (MIT, Ben Johnson).
@@ -20,6 +21,9 @@ final class Parser {
     private int $tokens = 0;
     private int $lastEnd = 0;
     private int $subqueries = 0;
+    // FOR SYSTEM_TIME AS OF clauses by their text, the plain tables read without one, and the CTE names.
+    private array $asof = [], $plain = [], $ctes = [];
+    private const NO_AS_OF = ['sqlite_master', 'sqlite_schema', 'sqlite_temp_master', 'sqlite_temp_schema', 'sqlite_sequence'];
     private const NOT_AN_ALIAS = [
         'FROM', 'WHERE', 'GROUP', 'HAVING', 'ORDER', 'LIMIT', 'OFFSET', 'UNION', 'INTERSECT', 'EXCEPT', 'ON', 'AND',
         'OR', 'NOT', 'IS', 'IN', 'BETWEEN', 'LIKE', 'ISNULL', 'NOTNULL', 'COLLATE', 'GLOB', 'REGEXP', 'MATCH', 'ESCAPE',
@@ -59,7 +63,7 @@ final class Parser {
         '||' => 10
     ];
 
-    public function __construct(private string $sql, private bool $quantified = false) {
+    public function __construct(private string $sql, private bool $quantified = false, private bool $timeTravel = true) {
         if (strlen($sql) > 1048576 || str_contains($sql, "\0")) throw new SqlError('Invalid SQL length or NUL');
         $this->lexer = new Lexer($sql);
         $this->t = $this->lexer->scan();
@@ -625,6 +629,36 @@ final class Parser {
         if ($this->take()[0] !== 'int') throw new SqlError('Expected a numeric type size, for example VARCHAR(100)');
     }
 
+    private function nextIsWord(string $word): bool {
+        $next = (clone $this->lexer)->scan();
+        return $next[0] === 'word' && strtoupper($next[1]) === $word;
+    }
+
+    // FOR SYSTEM_TIME AS OF TIMESTAMP '<ISO 8601 with zone>' | SNAPSHOT '<manifest id>' | CHECKPOINT '<name>'
+    private function asOf(): array {
+        if (!$this->timeTravel) throw new SqlError('FOR SYSTEM_TIME AS OF is not supported by this SQL dialect');
+        $this->take();
+        $this->need('SYSTEM_TIME');
+        $this->need('AS');
+        $this->need('OF');
+        $kind = $this->token();
+        if (!in_array($kind, ['TIMESTAMP', 'SNAPSHOT', 'CHECKPOINT'], true))
+            throw new SqlError('Expected TIMESTAMP, SNAPSHOT or CHECKPOINT after FOR SYSTEM_TIME AS OF');
+        $this->take();
+        if ($this->t[0] !== 'text') throw new SqlError('Expected a quoted string after FOR SYSTEM_TIME AS OF ' . $kind);
+        $value = $this->take()[1];
+        if ($kind === 'TIMESTAMP') {
+            $value = \GrugletDB\Instant::parse($value)
+                ?? throw new SqlError('Invalid TIMESTAMP in FOR SYSTEM_TIME AS OF: expected ISO 8601 with a time zone, for example 2026-12-20T10:00:00Z');
+        } elseif ($kind === 'SNAPSHOT') {
+            $value = strtolower($value);
+            if (!preg_match('/\A[0-9a-f]{64}\z/D', $value)) throw new SqlError('Invalid SNAPSHOT in FOR SYSTEM_TIME AS OF: expected a 64 digit hexadecimal manifest id');
+        } elseif (!preg_match('/\A[A-Za-z0-9_-]{1,64}\z/D', $value)) {
+            throw new SqlError('Invalid CHECKPOINT name in FOR SYSTEM_TIME AS OF');
+        }
+        return ['kind' => strtolower($kind), 'value' => $value];
+    }
+
     // Selective port of rqlite/sql parseSource, parseJoinOperator and
     // parseJoinConstraint (MIT). Only named tables and INNER/LEFT/CROSS ON.
     private function source(): array {
@@ -644,6 +678,13 @@ final class Parser {
                 $call = [$table, $args];
                 $table = '(' . $table . ' ' . ++$this->subqueries . ')';
             }
+        }
+        if ($this->at('FOR') && $this->nextIsWord('SYSTEM_TIME')) {
+            if ($query !== null || $call !== null) throw new SqlError('FOR SYSTEM_TIME AS OF applies to tables and views only');
+            $asof = $this->asOf();
+            $this->asof[json_encode($asof)] = $asof;
+        } elseif ($query === null && $call === null && !in_array($table, self::NO_AS_OF, true) && !str_starts_with($table, 'pragma_')) {
+            $this->plain[$table] = true;
         }
         $alias = $this->eat('AS') ? $this->name() : null;
         if (
@@ -871,6 +912,7 @@ final class Parser {
         $recursive = $this->eat('RECURSIVE');
         $with = $this->list(function () {
             $name = $this->name();
+            $this->ctes[$name] = true;
             $columns = $this->at('(') ? $this->spelledList() : null;
             $this->need('AS');
             if ($this->eat('NOT')) $this->need('MATERIALIZED');
@@ -1242,7 +1284,15 @@ final class Parser {
             if ($depth > 128) throw new SqlError('SQL AST nesting limit');
             foreach ($node as $child) if (is_array($child)) $stack[] = [$child, $depth + 1];
         }
-        return $s + ['slots' => $this->slot, 'named' => $this->named, 'used' => array_keys($this->used)];
+        $extra = [];
+        if ($this->asof) {
+            if (!in_array($s['op'], ['select', 'explain'], true))
+                throw new SqlError('FOR SYSTEM_TIME AS OF is only allowed in SELECT: a past snapshot is read-only');
+            if (array_diff_key($this->plain, $this->ctes))
+                throw new SqlError('FOR SYSTEM_TIME AS OF cannot be mixed with tables read at the current state: give every table of the statement the same clause');
+            $extra['asof'] = array_values($this->asof);
+        }
+        return $s + $extra + ['slots' => $this->slot, 'named' => $this->named, 'used' => array_keys($this->used)];
     }
 }
 
