@@ -51,8 +51,9 @@ def make_script(seed, rounds, start):
     return ops
 
 
-def apply_python(path, script, mode):
-    db = writer.open_database(path, 256, 4096 if mode == 'packed' else 0, writer.DeterministicClock())
+def apply_python(path, script, mode, group=False):
+    db = writer.open_database(path, 256, 4096 if mode == 'packed' else 0, writer.DeterministicClock(),
+                              group_commit=group)
     for op in script:
         if op['op'] == 'commit':
             t = db.begin()
@@ -79,43 +80,46 @@ def main():
     args = p.parse_args()
     php_args = args.php_arg or ['-n', *([] if subprocess.Popen.__init__.__name__ == '_with_flags' else json.loads(os.environ.get('GRUGLETDB_PHP_FLAGS', '[]')))]
 
-    def run_php(path, script_file, mode):
+    def run_php(path, script_file, mode, group=False):
         done = subprocess.run([args.php, *php_args, str(ROOT / 'spec' / 'conformance' / 'cross_write_apply.php'),
-                               str(path), str(script_file), mode], capture_output=True, text=True)
+                               str(path), str(script_file), mode, *(['group'] if group else [])],
+                              capture_output=True, text=True)
         if done.returncode:
             fail('PHP failed\n' + done.stdout + done.stderr)
         return done.stdout.strip()
 
     work = Path(tempfile.mkdtemp(prefix='gdb-write-'))
     try:
-        for mode in ('plain', 'packed'):
+        # Direct commits, then the same through the local group commit (manifests that carry `txs`).
+        for mode, group in (('plain', False), ('packed', False), ('plain', True), ('packed', True)):
+            label = mode + (' (group commit)' if group else '')
             first, second = make_script(1, 14, 6), make_script(2, 6, 99)
             files = []
             for n, s in enumerate((first, second)):
-                f = work / ('%s-%d.json' % (mode, n))
+                f = work / ('%s-%d-%d.json' % (mode, group, n))
                 f.write_text(json.dumps(s))
                 files.append(f)
-            py, ph = work / (mode + '-py'), work / (mode + '-php')
-            head_py, head_php = apply_python(py, first, mode), run_php(ph, files[0], mode)
+            py, ph = work / ('%s-%d-py' % (mode, group)), work / ('%s-%d-php' % (mode, group))
+            head_py, head_php = apply_python(py, first, mode, group), run_php(ph, files[0], mode, group)
             if head_py != head_php:
-                fail('%s: HEAD differs (python %s, php %s)' % (mode, head_py, head_php))
+                fail('%s: HEAD differs (python %s, php %s)' % (label, head_py, head_php))
             if object_names(py) != object_names(ph):
                 a, b = set(object_names(py)), set(object_names(ph))
-                fail('%s: object sets differ (python-only %d, php-only %d)' % (mode, len(a - b), len(b - a)))
+                fail('%s: object sets differ (python-only %d, php-only %d)' % (label, len(a - b), len(b - a)))
             # Each runtime continues the other's store; the results must agree again.
-            cont_py = apply_python(ph, second, mode)       # Python appends to the store PHP wrote
-            cont_php = run_php(py, files[1], mode)         # PHP appends to the store Python wrote
+            cont_py = apply_python(ph, second, mode, group)    # Python appends to the store PHP wrote
+            cont_php = run_php(py, files[1], mode, group)      # PHP appends to the store Python wrote
             if cont_py != cont_php:
-                fail('%s: continuation HEAD differs' % mode)
+                fail('%s: continuation HEAD differs' % label)
             snap = reader.open_head(py)
             items = dict(snap.items())
             if items != dict(reader.open_head(ph).items()):
-                fail('%s: visible data differs after continuation' % mode)
+                fail('%s: visible data differs after continuation' % label)
             runs = len(snap.runs)
             print('PASS %s: identical bytes (%d objects), cross-continued, %d keys, %d runs, PHP integrity ok' % (
-                mode, len(object_names(py)), len(items), runs))
+                label, len(object_names(py)), len(items), runs))
         # Optimistic concurrency: a transaction that read a key another commit changed must not commit.
-        db = writer.open_database(work / 'occ', 256, 0, writer.DeterministicClock())
+        db = writer.open_database(work / 'occ', 256, 0, writer.DeterministicClock(), group_commit=False)
         a, b = db.begin(), db.begin()
         a.put(b'x', b'1')
         b.put(b'x', b'2')

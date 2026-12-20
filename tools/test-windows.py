@@ -38,6 +38,8 @@ EXTRA = r"""
 python3 tools/verify-reference.py
 python3 spec/conformance/vectors.py
 python3 spec/conformance/s3_cross.py
+python3 spec/conformance/phpcompat_cross.py
+python3 spec/conformance/awscloud_cross.py
 python3 tests/conformance/test_adapter_contract.py
 python3 tests/conformance/test_sqllogictest.py
 python3 tests/conformance/test_qualify_sql.py
@@ -116,7 +118,7 @@ python3 tests/storage/soak.py --work "$D/soak" --mode plain --engine lsm-o1 --se
 
 # Files under tests/ and spec/ that are not run from here: workers, runners and helpers that tests start, the gates
 # that only gather the reports of the SQL workflow, and the Composer test, which the Windows workflow runs itself.
-HELPERS = re.compile(r'(cross_generate|cross_sql_generate|cross_write_apply|sqlengine_dump|mixed_(worker|verify)|gc_php|encryption_php|s3_php|integrity_php|compaction_php|moto_shim|sqldialect_cases|sql92_runner|spec/conformance/\w+_cases\.php|worker|_check\.php|/domains/|portable\.py|oracle\.py|case_runner|/runner\.(php|py)|py_adapter|python_engine/|subset_runner|'
+HELPERS = re.compile(r'(cross_generate|cross_sql_generate|cross_write_apply|sqlengine_dump|mixed_(worker|verify)|gc_php|encryption_php|keyenvelope_php|awscloud_php|backup_php|phpcompat_php|s3_php|integrity_php|compaction_php|moto_shim|sqldialect_cases|sql92_runner|spec/conformance/\w+_cases\.php|worker|_check\.php|/domains/|portable\.py|oracle\.py|case_runner|/runner\.(php|py)|py_adapter|python_engine/|subset_runner|'
                      r'strict\.php|contract-double|consumer\.php|camila_http_(bootstrap|router)|stream_adapter|'
                      r'adodb/differential\.php|compaction_crash\.php|storage/crash\.php|direct_commit_crash\.php|'
                      r'disk_full(_late)?\.(php|py)|write_limit\.php|power_loss_guest|soak_verify|composer\.php|'

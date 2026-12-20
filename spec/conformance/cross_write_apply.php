@@ -11,7 +11,7 @@ use GrugletDB\{BinaryLsm, Database, DeterministicClock, Integrity, LocalStore};
 $store = new LocalStore($dir);
 $pack = $mode === 'packed' ? 4096 : 0;
 $engine = new BinaryLsm($store, 256, 1024, $pack);
-$db = new Database($store, $store, $engine, 0, false, 0, 64, new DeterministicClock());
+$db = new Database($store, $store, $engine, 0, ($argv[4] ?? '') === 'group', 0, 64, new DeterministicClock());
 foreach (json_decode(file_get_contents($file), true) as $op) {
     if ($op['op'] === 'commit') {
         $t = $db->begin();

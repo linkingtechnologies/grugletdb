@@ -7,7 +7,7 @@ src/Database.php manifest/compact, src/Transaction.php commit), written from doc
 ("Write protocol (local store)"). Given the same operations and a DeterministicClock it produces the
 same bytes as PHP (checked by spec/conformance/cross_write.py).
 
-Not ported: S3, group commit queue, tiered compaction policy, the SQL layer.
+Local group commit (src/GroupCommit.php) is in groupcommit.py; S3 is in s3.py.
 Keys and values are bytes; None as a value is a deletion.
 """
 import base64
@@ -170,7 +170,10 @@ class FileLock:
 # ---------------------------------------------------------------- local store
 
 class LocalStore:
-    def __init__(self, path, durable=True, encryption=None):
+    def __init__(self, path, durable=True, encryption=None, compaction_byte_budget=8388608):
+        if compaction_byte_budget < 0:
+            raise ValueError('compactionByteBudget')
+        self.compaction_byte_budget = compaction_byte_budget
         self.dir = Path(path)
         self.durable = durable
         self.encryption = encryption
@@ -188,6 +191,28 @@ class LocalStore:
         self._check_mode()
 
     # -- helpers
+    def stored_run_bytes(self, runs):
+        """Physical bytes of each run's distinct block objects (PHP LocalStore::storedRunBytes)."""
+        sizes, result = {}, []
+        for run in runs:
+            seen, total = set(), 0
+            for b in run['blocks']:
+                oid = check_id(b['id'])
+                if oid in seen:
+                    continue
+                seen.add(oid)
+                if oid not in sizes:
+                    try:
+                        n = os.path.getsize(self.dir / 'objects' / oid)
+                    except OSError:
+                        n = -1
+                    if n < 1 or n > self.max_physical:
+                        raise StorageError('Invalid compaction object size')
+                    sizes[oid] = n
+                total += sizes[oid]
+            result.append(total)
+        return result
+
     def object_id(self, data):
         return object_id(data) if self.encryption is None else self.encryption.object_id(data)
 
@@ -264,6 +289,16 @@ class LocalStore:
 
     def lock(self, exclusive):
         return FileLock(self._p('commit.lock'), exclusive)
+
+    # Local group commit (groupcommit.py); a failpoint is a test hook called with the stage name.
+    failpoint = None
+    fast_local_group = True
+    adaptive_local_group = True
+
+    def group_publish(self, request, plan):
+        """Commit a batch request through the PHP-compatible local group queue; returns the new HEAD."""
+        from . import groupcommit
+        return groupcommit.publish(self, request, plan)
 
     def writer(self):
         """Scope around uploads and publication; remote stores register a writer here."""
@@ -554,6 +589,8 @@ class LocalStore:
             return {}
         data = json.loads(self._unseal('checkpoints', path.read_bytes()))
         pins = data.get('pins') if isinstance(data, dict) else None
+        if pins == []:
+            pins = {}  # PHP writes an empty catalog as a JSON list
         if not isinstance(data, dict) or data.get('format') != 1 or not isinstance(pins, dict):
             raise StorageError('Checkpoint catalog format')
         for name, pin in pins.items():
@@ -562,6 +599,58 @@ class LocalStore:
                 raise StorageError('Invalid checkpoint')
             check_id(pin['manifest_id'])
         return pins
+
+    def _change_checkpoint(self, name, create, source_name=None):
+        if not re.match(r'\A[A-Za-z0-9_-]{1,64}\Z', name):
+            raise ValueError('Checkpoint name')
+        key = 'cp:' + name
+        lease = self.protect()
+        try:
+            with self.lock(True):
+                pins = self.checkpoints()
+                if create:
+                    if key in pins:
+                        raise Conflict('Checkpoint already exists')
+                    if source_name is not None:
+                        source = pins.get('cp:' + source_name)
+                        if source is None:
+                            raise StorageError('Source checkpoint missing')
+                        oid = source['manifest_id']
+                    else:
+                        oid = self._read_head()
+                        if oid is None:
+                            raise StorageError('Empty database')
+                    self.get(oid)
+                    pins[key] = {'manifest_id': oid, 'created_us': int(time.time() * 1000000)}
+                else:
+                    if key not in pins:
+                        raise StorageError('Unknown checkpoint')
+                    oid = pins.pop(key)['manifest_id']
+                tmp = self._write_temp(self.dir, self._seal('checkpoints',
+                                                            encode_bytes({'format': 1, 'pins': pins})))
+                if not self._replace(tmp, self._p('CHECKPOINTS')):
+                    raise self._abandon(tmp, UnknownCommit('Checkpoint catalog publication uncertain'))
+                try:
+                    self._sync_dir(self.dir)
+                except Exception as e:
+                    raise UnknownCommit('Checkpoint catalog published, durability unknown') from e
+                return oid
+        finally:
+            lease.release()
+
+    def create_checkpoint(self, name, source_name=None):
+        return self._change_checkpoint(name, True, source_name)
+
+    def delete_checkpoint(self, name):
+        self._change_checkpoint(name, False)
+
+    def has_verified_object(self, oid):
+        """Reuse an already durable object in an incremental archive after verifying it."""
+        check_id(oid)
+        if not os.path.isfile(self._p('objects/' + oid)):
+            return False
+        self.get(oid)
+        return True
 
 
 # ---------------------------------------------------------------- engine (BinaryLsm)
@@ -931,6 +1020,42 @@ def compaction_select_adaptive(runs, threshold, max_runs=32):
     return 0, min(max_runs, count - max(2, threshold // 2) + 1)
 
 
+def compaction_select_bytes(sizes, threshold, budget, max_runs=32):
+    """Port of CompactionPolicy::selectBytes: similar-size tier within the byte budget, else a bounded newest prefix,
+    else the cheapest adjacent pair."""
+    count = len(sizes)
+    if threshold < 8 or count < threshold or max_runs < 2 or budget < 1:
+        raise ValueError('Byte compaction policy')
+    for size in sizes:
+        if not isinstance(size, int) or isinstance(size, bool) or size < 1:
+            raise ValueError('Run byte size')
+    for i in range(count - 3):
+        total, low, n, j = 0, None, 0, i
+        while j < count and n < max_runs:
+            size = sizes[j]
+            if size > budget - total or (n and size / 4 > low):
+                break
+            total += size
+            low = size if low is None else min(low, size)
+            n += 1
+            j += 1
+        if n >= 4:
+            return i, n
+    target = min(max_runs, count - max(2, threshold // 2) + 1)
+    total, n = 0, 0
+    while n < target and sizes[n] <= budget - total:
+        total += sizes[n]
+        n += 1
+    if n >= 2:
+        return 0, n
+    best, cost = 0, sizes[0] + sizes[1]
+    for i in range(1, count - 1):
+        candidate = sizes[i] + sizes[i + 1]
+        if candidate < cost:
+            best, cost = i, candidate
+    return best, 2
+
+
 def same_runs(a, b):
     strip = lambda r: {k: v for k, v in r.items() if k != '_ref'}  # noqa: E731
     return len(a) == len(b) and all(strip(x) == strip(y) for x, y in zip(a, b))
@@ -941,8 +1066,8 @@ class Database:
                  compact_threshold=32):
         if collect_every < 0 or retain < 1 or compact_threshold < 0:
             raise ValueError('collect_every/retain/compact_threshold')
-        if group_commit and not hasattr(store, 'queued_publish'):
-            raise ValueError('group_commit requires an S3 store')
+        if group_commit and not hasattr(store, 'queued_publish') and not hasattr(store, 'group_publish'):
+            raise ValueError('group_commit requires an S3 or local store')
         self.store, self.engine, self.clock = store, engine, clock or SystemClock()
         self.collect_every, self.retain = collect_every, retain
         self.group_commit = group_commit
@@ -960,7 +1085,11 @@ class Database:
         if not isinstance(m.get('state'), dict) or 'parent' not in m:
             raise StorageError('Invalid manifest format')
         if m['parent'] is not None:
+            if not isinstance(m['parent'], str):
+                raise StorageError('Invalid parent identifier')
             check_id(m['parent'])
+        if 'history_truncated' in m and (m['history_truncated'] is not True or m['parent'] is not None):
+            raise StorageError('Invalid history boundary')
         refs = m['state'].get('run_refs')
         if not isinstance(refs, list) or list(m['state']) != ['run_refs']:
             raise StorageError('Invalid manifest run references')
@@ -970,6 +1099,8 @@ class Database:
             if doc.get('format') != 'grugletdb-run-v1' or not isinstance(doc.get('run'), dict):
                 raise StorageError('Invalid immutable run descriptor')
             run = doc['run']
+            from .rundescriptor import RunDescriptor
+            RunDescriptor.from_array(run, True)
             run['_ref'] = ref
             runs.append(run)
         m['state'] = {'runs': runs}
@@ -1145,6 +1276,10 @@ class Database:
         except Conflict:
             return False
 
+    def remote_reachability(self):
+        from .remotehistory import reachability
+        return reachability(self)
+
     def items(self, head=None):
         head = head or self.store.head()
         return list(self.engine.rows(self.state(head)))
@@ -1162,7 +1297,11 @@ class Database:
             if len(runs) < threshold:
                 return
             if isinstance(self.store, LocalStore):
-                offset, length = compaction_select_adaptive(runs, threshold)
+                if self.store.compaction_byte_budget > 0:
+                    sizes = self.store.stored_run_bytes(runs)
+                    offset, length = compaction_select_bytes(sizes, threshold, self.store.compaction_byte_budget)
+                else:
+                    offset, length = compaction_select_adaptive(runs, threshold)
             else:
                 offset, length = compaction_select(runs)
             self.compact(threshold, offset, length)
@@ -1311,6 +1450,14 @@ class Transaction:
                 'ranges': [[enc(lo), enc(hi)] for lo, hi in self.ranges.values()],
                 'reads': pairs(self.reads), 'writes': pairs(self.writes)}
 
+    def _request_within(self, limit):
+        """The batch request if its encoding fits in limit bytes, else None (a cheap lower bound first)."""
+        bound = sum(4 * len(k) // 3 + 4 * len(v or b'') // 3 for m in (self.writes, self.reads) for k, v in m.items())
+        if bound > limit:
+            return None
+        request = self.batch_request()
+        return request if len(encode_bytes(request)) <= limit else None
+
     def _commit_queued(self):
         request = self.batch_request()
         if len(encode_bytes(request)) > MAX_QUEUE_REQUEST:
@@ -1323,12 +1470,21 @@ class Transaction:
         try:
             if not self.writes:
                 return self.snapshot
-            if db.group_commit:
+            if db.group_commit and hasattr(db.store, 'queued_publish'):
                 try:
                     return self._commit_queued()
                 except UnknownCommit as e:
                     e.transaction_id = self.id
                     raise
+            if db.group_commit and hasattr(db.store, 'group_publish'):
+                request = self._request_within(MAX_QUEUE_REQUEST)
+                # A larger request keeps the individual commit path, like PHP.
+                if request is not None:
+                    try:
+                        return db.store.group_publish(request, db.plan_group)
+                    except UnknownCommit as e:
+                        e.transaction_id = self.id
+                        raise
 
             def build(head):
                 state = self.base_state if head == self.snapshot else db.state(head)
@@ -1356,10 +1512,10 @@ class Transaction:
 
 
 def open_database(path, block_size=16384, pack_target=262144, clock=None, durable=True, collect_every=0, retain=64,
-                  encryption=None, compact_threshold=32):
-    """Same defaults as PHP openDatabase('lsm-o1') without group commit.
+                  encryption=None, compact_threshold=32, group_commit=True):
+    """Same defaults as PHP openDatabase('lsm-o1'): local group commit on (group_commit=False commits alone).
 
     Automatic compaction follows PHP (compact_threshold=32; 0 disables, values below 8 do nothing); automatic GC is off unless collect_every > 0 (PHP's openSql uses 256 commits and retain 64)."""
     store = LocalStore(path, durable, encryption)
     return Database(store, BinaryLsm(store, block_size, pack_target), clock, collect_every, retain,
-                    compact_threshold=compact_threshold)
+                    group_commit=group_commit, compact_threshold=compact_threshold)
