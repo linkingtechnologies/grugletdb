@@ -16,6 +16,12 @@ SETUP = [
     "INSERT INTO a VALUES (1,1,'a1'),(2,2,'a2'),(3,2,'a3'),(4,NULL,'a4'),(5,9,'a5')",
     "INSERT INTO b VALUES (1,2,'b1'),(2,3,'b2'),(3,NULL,'b3'),(4,1,'b4'),(5,2,'b5')",
     'INSERT INTO c VALUES (2,20),(3,30),(7,70)',
+    # More than 32 left rows probing a non-primary-key index: the join switches to a hash of the table.
+    'CREATE TABLE big(id INTEGER PRIMARY KEY, g INT)',
+    'CREATE TABLE small(id INTEGER PRIMARY KEY, g INT, t TEXT)',
+    'CREATE INDEX small_g ON small(g)',
+    'INSERT INTO big VALUES ' + ','.join(f'({i},{"NULL" if i % 17 == 0 else i % 40})' for i in range(1, 201)),
+    'INSERT INTO small VALUES ' + ','.join(f"({i},{'NULL' if i % 11 == 0 else i % 25},'s{i}')" for i in range(1, 61)),
 ]
 QUERIES = [
     'SELECT a.id, b.id FROM a RIGHT JOIN b ON a.k = b.k',
@@ -37,6 +43,11 @@ QUERIES = [
     'SELECT COUNT(*), COUNT(a.id), COUNT(b.id) FROM a FULL JOIN b ON a.k = b.k',
     'SELECT b.k, COUNT(a.id) FROM a RIGHT JOIN b ON a.k = b.k GROUP BY b.k',
     'SELECT a.id FROM a RIGHT JOIN b ON a.k = b.k ORDER BY b.id, a.id LIMIT 3',
+    'SELECT big.id, small.id FROM big LEFT JOIN small ON small.g = big.g',
+    "SELECT big.id, small.t FROM big LEFT JOIN small ON small.g = big.g AND small.t <> 's3'",
+    'SELECT COUNT(*), COUNT(small.id) FROM big LEFT JOIN small ON small.g = big.g',
+    'SELECT big.g, COUNT(small.id) FROM big LEFT JOIN small ON small.g = big.g GROUP BY big.g',
+    'SELECT big.id FROM big JOIN small ON small.g = big.g AND small.id > 50',
     'SELECT * FROM a RIGHT JOIN b USING (k)',
     'SELECT * FROM a NATURAL FULL JOIN b',
 ]

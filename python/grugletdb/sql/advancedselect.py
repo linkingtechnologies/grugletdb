@@ -520,12 +520,63 @@ class AdvancedSelect:
         left_nulls = {k: None for k in left_scope}
         orphans = []
         hit = set()
+        def materialize():
+            nonlocal build, count
+            build = {}
+            if comma_plan:
+                build_rows = (r for _id, r in self.candidates(t, schema, local, local_where))
+            else:
+                build_rows = (self.row(schema, rid, raw) for rid, raw in self.raw_rows(t, schema))
+            for row in build_rows:
+                if local_where is not None and Values.truth(local.value(local_where, row)) != 1:
+                    continue
+                r = {}
+                bytes_ = 400  # the PHP array and its place in the list
+                for col, key in keep.items():
+                    v = r[key] = row[col]
+                    bytes_ += self.materialized_value_bytes(v)
+                k = b''
+                if hash_terms:
+                    k = self.adv_hash_key(hash_terms, r, True, e)
+                    if k is None:
+                        # Never matches, but a RIGHT or FULL join still returns it.
+                        if outer:
+                            orphans.append(r)
+                        continue
+                    if k not in build:
+                        bytes_ += 100 + len(k)
+                count += 1
+                if count > 100000:
+                    raise SqlError('JOIN materialization limit')
+                used[0] += bytes_
+                if used[0] > self.JOIN_BYTES:
+                    raise SqlError('JOIN materialization limit')
+                build.setdefault(k, {})[count] = r
+
+        # Probing an index costs a lookup per left row. Once many rows have been probed, read the table once
+        # and hash it instead, unless it is too big to hold: then keep probing.
+        switch_terms = self.adv_hash_terms(on, right_scope, left_scope, e) if probes and direct is None and not outer else []
+        probed = 0
         for l in left:
             if wide:
                 wide_work[0] += 1
                 if wide_work[0] > 10000000:
                     raise SqlError('JOIN total work limit')
             matched = False
+            if probes and switch_terms:
+                probed += 1
+                if probed > 32:
+                    saved = (used[0], count)
+                    hash_terms = switch_terms
+                    try:
+                        materialize()
+                        probes = {}
+                    except SqlError as x:
+                        if str(x) != 'JOIN materialization limit':
+                            raise
+                        used[0], count = saved
+                        build, hash_terms = None, []
+                    switch_terms = []
             if probes:
                 predicate = local_where
                 missing = False
@@ -547,36 +598,7 @@ class AdvancedSelect:
                     candidates = (r for _id, r in self.candidates(t, schema, local, predicate))
             else:
                 if build is None:
-                    build = {}
-                    if comma_plan:
-                        build_rows = (r for _id, r in self.candidates(t, schema, local, local_where))
-                    else:
-                        build_rows = (self.row(schema, rid, raw) for rid, raw in self.raw_rows(t, schema))
-                    for row in build_rows:
-                        if local_where is not None and Values.truth(local.value(local_where, row)) != 1:
-                            continue
-                        r = {}
-                        bytes_ = 400  # the PHP array and its place in the list
-                        for col, key in keep.items():
-                            v = r[key] = row[col]
-                            bytes_ += self.materialized_value_bytes(v)
-                        k = b''
-                        if hash_terms:
-                            k = self.adv_hash_key(hash_terms, r, True, e)
-                            if k is None:
-                                # Never matches, but a RIGHT or FULL join still returns it.
-                                if outer:
-                                    orphans.append(r)
-                                continue
-                            if k not in build:
-                                bytes_ += 100 + len(k)
-                        count += 1
-                        if count > 100000:
-                            raise SqlError('JOIN materialization limit')
-                        used[0] += bytes_
-                        if used[0] > self.JOIN_BYTES:
-                            raise SqlError('JOIN materialization limit')
-                        build.setdefault(k, {})[count] = r
+                    materialize()
                 k = b''
                 if hash_terms and build:
                     k = self.adv_hash_key(hash_terms, l, False, e)
