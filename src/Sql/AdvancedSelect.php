@@ -268,6 +268,18 @@ trait AdvancedSelect {
                 $available = $scope + $right;
                 $score = 0;
                 foreach ($terms as [$term, $cols]) {
+                    // Nothing is joined yet: start from the side that holds the foreign key, so the other side is
+                    // reached by primary-key point reads.
+                    if (
+                        !$scope && count($cols) === 2 && array_intersect_key($cols, $right) && array_diff_key($cols, $right)
+                        && $term[0] === 'binary' && in_array($term[1], ['=', '=='], true)
+                        && $term[2][0] === 'col' && $term[3][0] === 'col'
+                    ) {
+                        $isPk = [];
+                        foreach ($cols as $k => $unused)
+                            $isPk[(int) array_key_exists($k, $right)] = $k === substr($k, 0, (int) strrpos($k, '.')) . '.' . ($schemas[substr($k, 0, (int) strrpos($k, '.'))]['pk'] ?? "\0");
+                        if (!$isPk[1] && $isPk[0]) $score += 5;
+                    }
                     if (!array_intersect_key($cols, $right) || array_diff_key($cols, $available)) continue;
                     $local = !array_diff_key($cols, $right);
                     if ($local) {
@@ -457,6 +469,9 @@ trait AdvancedSelect {
         $keep = [];
         foreach (array_keys($rightScope) as $key)
             if (isset($needed[$key])) $keep[substr($key, strlen($alias) + 1)] = $key;
+        $direct = count($probes) === 1 && !isset($schema['virtual'])
+            && (array_key_first($probes) === $schema['pk'] || in_array(array_key_first($probes), ['rowid', '_rowid_', 'oid'], true))
+            ? array_key_first($probes) : null;
         $build = null;
         $work = 0;
         $count = 0;
@@ -479,7 +494,13 @@ trait AdvancedSelect {
                     $term = ['binary', '=', ['col', $col], ['lit', $v]];
                     $predicate = $predicate === null ? $term : ['binary', 'AND', $predicate, $term];
                 }
-                $candidates = $missing ? [] : $this->candidates($t, $schema, $local, $predicate);
+                if ($missing) $candidates = [];
+                elseif ($direct !== null) {
+                    // A lone primary-key probe is a point read; skip the access planning.
+                    $id = Values::apply($l[$probes[$direct]], 'INTEGER');
+                    $raw = is_int($id) ? $t->get(self::rowKey($schema, $id)) : null;
+                    $candidates = $raw === null ? [] : [$id => $this->row($schema, $id, $raw)];
+                } else $candidates = $this->candidates($t, $schema, $local, $predicate);
             } else {
                 if ($build === null) {
                     $build = [];
