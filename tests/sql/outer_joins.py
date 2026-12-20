@@ -48,8 +48,18 @@ QUERIES = [
     'SELECT COUNT(*), COUNT(small.id) FROM big LEFT JOIN small ON small.g = big.g',
     'SELECT big.g, COUNT(small.id) FROM big LEFT JOIN small ON small.g = big.g GROUP BY big.g',
     'SELECT big.id FROM big JOIN small ON small.g = big.g AND small.id > 50',
-    'SELECT * FROM a RIGHT JOIN b USING (k)',
-    'SELECT * FROM a NATURAL FULL JOIN b',
+    # The star lists the merged columns first (SQL-92); SQLite keeps the left order, so name the columns.
+    'SELECT k, a.id, a.v, b.id, b.w FROM a RIGHT JOIN b USING (k)',
+    'SELECT k, a.id, a.v, b.id, b.w FROM a FULL JOIN b USING (k)',
+    'SELECT k, a.k, b.k, a.v, b.w FROM a FULL JOIN b USING (k)',
+    'SELECT k, COUNT(*) FROM a FULL JOIN b USING (k) GROUP BY k',
+    'SELECT id, k, v, w FROM a NATURAL RIGHT JOIN b',
+    'SELECT id, k, v, w FROM a NATURAL FULL JOIN b',
+    'SELECT k, id, v FROM e NATURAL RIGHT JOIN a',
+    'SELECT a.id, c.z, k FROM a LEFT JOIN b USING (k) FULL JOIN c USING (k)',
+    'SELECT k, a.id, b.id, c.z FROM a FULL JOIN b USING (k) LEFT JOIN c USING (k)',
+    'SELECT k, a.id, b.id, c.z FROM a FULL JOIN b USING (k) FULL JOIN c USING (k)',
+    'SELECT k, a.id, c.z FROM a LEFT JOIN b USING (k) RIGHT JOIN c USING (k)',
 ]
 STEPS = SETUP + QUERIES
 
@@ -94,10 +104,7 @@ ref = native()
 failed = 0
 for name, got in (('php', php()), ('python', python())):
     for sql, a, b in zip(STEPS, got, ref):
-        # USING / NATURAL with RIGHT or FULL are deliberately refused.
-        if ('USING' in sql or 'NATURAL' in sql) and 'JOIN' in sql and sql.startswith('SELECT'):
-            ok = a[0] == 'error'
-        elif a[0] != b[0]:
+        if a[0] != b[0]:
             ok = False
         elif a[0] == 'error':
             ok = True
