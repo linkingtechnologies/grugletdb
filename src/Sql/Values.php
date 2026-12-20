@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GrugletDB\Sql;
 
+// SQL values: type affinity, coercion, comparison, collations and the stored encoding of a row.
 require_once __DIR__ . '/PosqlFunctions.php';
 require_once __DIR__ . '/SqlPrintf.php';
 

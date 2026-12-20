@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GrugletDB\Sql;
 
+// The SQL connection: runs statements (DDL, DML, SELECT, transactions) over a Database transaction. The traits in this directory hold the parts (queries, constraints, views, catalog, joins).
 require_once __DIR__ . '/../Database.php';
 require_once __DIR__ . '/Dialect.php';
 require_once __DIR__ . '/StatementIR.php';

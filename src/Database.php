@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GrugletDB;
 
+// The key-value database: snapshots, optimistic transactions, commits, history, compaction and garbage collection over an Engine and an ObjectStore.
 require_once __DIR__ . '/Engine.php';
 require_once __DIR__ . '/Clock.php';
 require_once __DIR__ . '/Transaction.php';
