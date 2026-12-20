@@ -321,6 +321,18 @@ class AdvancedSelect:
                 available = _union(scope, right)
                 score = 0
                 for term, cols in terms:
+                    # Nothing is joined yet: start from the side that holds the foreign key, so the other side is
+                    # reached by primary-key point reads.
+                    if (not scope and len(cols) == 2 and any(k in right for k in cols) and any(k not in right for k in cols)
+                            and term[0] == 'binary' and term[1] in ('=', '==')
+                            and term[2][0] == 'col' and term[3][0] == 'col'):
+                        is_pk = {}
+                        for k in cols:
+                            a = k[:k.rindex('.')]
+                            pk = schemas[a]['pk']
+                            is_pk[k in right] = k == a + '.' + ('\0' if pk is None else str(pk))
+                        if not is_pk[True] and is_pk[False]:
+                            score += 5
                     if not any(k in right for k in cols) or any(k not in available for k in cols):
                         continue
                     local = all(k in right for k in cols)
@@ -498,6 +510,9 @@ class AdvancedSelect:
         for key in right_scope:
             if key in needed:
                 keep[key[len(alias) + 1:]] = key
+        only = next(iter(probes)) if len(probes) == 1 else None
+        direct = only if only is not None and 'virtual' not in schema \
+            and (only == schema['pk'] or only in ('rowid', '_rowid_', 'oid')) else None
         build = None
         work = 0
         count = 0
@@ -521,7 +536,15 @@ class AdvancedSelect:
                         break
                     term = ['binary', '=', ['col', col], ['lit', v]]
                     predicate = term if predicate is None else ['binary', 'AND', predicate, term]
-                candidates = [] if missing else (r for _id, r in self.candidates(t, schema, local, predicate))
+                if missing:
+                    candidates = []
+                elif direct is not None:
+                    # A lone primary-key probe is a point read; skip the access planning.
+                    rid = Values.apply(l[probes[direct]], 'INTEGER')
+                    raw = t.get(self.row_key(schema, rid)) if isinstance(rid, int) else None
+                    candidates = [] if raw is None else [self.row(schema, rid, raw)]
+                else:
+                    candidates = (r for _id, r in self.candidates(t, schema, local, predicate))
             else:
                 if build is None:
                     build = {}
