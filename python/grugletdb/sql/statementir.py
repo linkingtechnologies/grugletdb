@@ -1,4 +1,5 @@
 """Transitional execution IR (port of src/Sql/StatementIR.php) and the SQLite dialect of src/Sql/Dialect.php."""
+import copy
 import re
 
 from .lexer import Lexer
@@ -163,8 +164,22 @@ class Sql92Dialect:
     def name(self):
         return 'sql92-entry'
 
+    def __init__(self):
+        self._cache = {}
+
     def compile(self, sql):
         sql = b(sql)
+        hit = self._cache.get(sql)
+        if hit is not None:
+            return copy.deepcopy(hit)
+        ast = self._build(sql)
+        if len(sql) <= 4096:
+            if len(self._cache) >= 256:
+                self._cache = {}
+            self._cache[sql] = copy.deepcopy(ast)
+        return ast
+
+    def _build(self, sql):
         if len(sql) > 1048576 or b'\0' in sql:
             raise SqlError('Invalid SQL length or NUL')
         lexer = Lexer(sql)
@@ -337,6 +352,10 @@ class Sql92Dialect:
                     continue
                 self.quantified = True
             if self._is(x, ('NATURAL', 'USING')):
+                self.quantified = True
+            if self._is(x, ('RIGHT', 'FULL')) and i + 1 < n and self._is(t[i + 1], ('JOIN', 'OUTER')):
+                self.quantified = True
+            if i > 0 and self._is(x, ('CORRESPONDING',)) and self._is(t[i - 1], ('UNION', 'INTERSECT', 'EXCEPT', 'ALL')):
                 self.quantified = True
             if x[0] == 'word' and i + 1 < n and self._op(t[i + 1], '(') and uc(x[1]) in self.FUNCTIONS:
                 close = self._close(t, i + 1)

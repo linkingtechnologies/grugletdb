@@ -76,7 +76,7 @@ Select object `S` (JSON object; key order: `table`, `source`, `joins`, `group`, 
 - `compound`: `[[all, S', kind]...]`, where `kind` is `union`, `intersect` or `except`, `all` is boolean, and `S'` is a select object with empty `order`, `limit`, `offset`, `compound`, `with`.
 - `with`: `[[name, columns or null, S]...]`; `VALUES` rows are represented as selects whose columns are named `column1`, `column2`, ... and a `union` compound chain.
 
-Limits enforced by the parser (and therefore bounds on stored ASTs): expression depth 100, 100 operators in a chain, 256 subqueries, 8 joins (63 comma joins), 63 compound branches, 32 CTEs. The `sql92-entry` frontend can hand the engine three transient extensions that are never stored (it rejects them inside `CREATE`/`ALTER`): a fifth `inquery` element `[op, all]` for a quantified comparison, `"using"` / `"natural"` on a join, and `"mode"` (`restrict`/`cascade`) on a `drop`.
+Limits enforced by the parser (and therefore bounds on stored ASTs): expression depth 100, 100 operators in a chain, 256 subqueries, 8 joins (63 comma joins), 63 compound branches, 32 CTEs. The `sql92-entry` frontend can hand the engine five transient extensions that are never stored (it rejects them inside `CREATE`/`ALTER`): a fifth `inquery` element `[op, all]` for a quantified comparison, `"using"` / `"natural"` on a join, `"mode"` (`restrict`/`cascade`) on a `drop`, join kinds `"right"`/`"full"`, and a fourth compound entry element (the `BY` column list, possibly empty) for `CORRESPONDING`.
 
 ## Canonical JSON
 

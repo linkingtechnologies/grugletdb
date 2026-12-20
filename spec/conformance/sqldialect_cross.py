@@ -116,6 +116,20 @@ def sql92_end_to_end():
         ck(rows(b'SELECT id FROM emp WHERE id >= ALL (SELECT id FROM emp)') == [[2]], '>= ALL')
         ck(rows(b'SELECT id FROM emp WHERE id > ALL (SELECT id FROM emp)') == [], '> ALL')
         ck(rows(b'SELECT id FROM emp WHERE id < ANY (SELECT id FROM emp)') == [[1]], '< ANY')
+        db.execute(b'CREATE TABLE ca(id INTEGER PRIMARY KEY, x INT, y TEXT)')
+        db.execute(b'CREATE TABLE cb(y TEXT, z INT, x INT)')
+        db.execute(b"INSERT INTO ca VALUES (1,10,'p'),(2,20,'q'),(3,10,'p')")
+        db.execute(b"INSERT INTO cb VALUES ('p',5,10),('r',6,30)")
+        ck(rows(b'SELECT * FROM ca UNION CORRESPONDING SELECT * FROM cb') == [[10, 'p'], [20, 'q'], [30, 'r']], 'union corr')
+        ck(rows(b'SELECT * FROM ca UNION ALL CORRESPONDING SELECT * FROM cb')
+           == [[10, 'p'], [20, 'q'], [10, 'p'], [10, 'p'], [30, 'r']], 'union all corr')
+        ck(rows(b'SELECT * FROM ca INTERSECT CORRESPONDING BY (x) SELECT * FROM cb') == [[10]], 'intersect corr by')
+        ck(rows(b'SELECT * FROM ca EXCEPT CORRESPONDING SELECT * FROM cb') == [[20, 'q']], 'except corr')
+        try:
+            db.query(b'SELECT id FROM ca UNION CORRESPONDING SELECT z FROM cb')
+            ck(False, 'corr without common column')
+        except SqlError:
+            pass
         db.execute(b'CREATE VIEW ev AS SELECT id FROM emp')
         try:
             db.execute(b'DROP TABLE emp RESTRICT')

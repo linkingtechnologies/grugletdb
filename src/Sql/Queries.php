@@ -250,7 +250,10 @@ trait Queries {
     ): Result {
         if (!$query['compound']) throw new SqlError('Circular reference: ' . $name);
         $branches = [[true, array_replace($query, ['compound' => [], 'order' => [], 'limit' => null, 'offset' => null]), 'union']];
-        foreach ($query['compound'] as $entry) $branches[] = $entry;
+        foreach ($query['compound'] as $entry) {
+            if (isset($entry[3])) throw new SqlError('CORRESPONDING is not allowed in a recursive query');
+            $branches[] = $entry;
+        }
         $initial = [];
         $recursive = [];
         $distinct = false;
@@ -331,6 +334,27 @@ trait Queries {
         return new Result($names, $out, plan: 'RECURSIVE CTE');
     }
 
+    // The columns two operands of CORRESPONDING share by name (or the BY list); each side is cut down to them,
+    // in the order of the left operand (of the BY list when there is one).
+    private function correspondingColumns(array $left, array $right, array $by): array {
+        $lower = fn (array $names) => array_map(fn ($n) => strtolower((string)$n), $names);
+        $l = $lower($left);
+        $r = $lower($right);
+        $names = $by ? $lower($by) : array_values(array_filter(array_unique($l), fn ($n) => in_array($n, $r, true)));
+        if (!$names) throw new SqlError('CORRESPONDING operands have no column in common');
+        $li = [];
+        $ri = [];
+        foreach ($names as $n) {
+            $a = array_search($n, $l, true);
+            $b = array_search($n, $r, true);
+            if ($a === false || $b === false || count(array_keys($l, $n, true)) > 1 || count(array_keys($r, $n, true)) > 1)
+                throw new SqlError('CORRESPONDING column is missing or ambiguous: ' . $n);
+            $li[] = $a;
+            $ri[] = $b;
+        }
+        return [$li, $ri];
+    }
+
     // UNION, UNION ALL, INTERSECT and EXCEPT have equal precedence and combine from left to right.
     private function compoundSelect(Transaction $t, array $s, array $p): Result {
         $first = array_replace($s, ['compound' => [], 'order' => [], 'limit' => null, 'offset' => null]);
@@ -341,8 +365,23 @@ trait Queries {
         $collated = $r->collated;
         $affinities = $r->affinities;
         $rows = $r->rows;
-        foreach ($s['compound'] as [$all, $query, $op]) {
+        foreach ($s['compound'] as $entry) {
+            [$all, $query, $op] = $entry;
             $r = $this->runSelect($t, $query, $p);
+            if (isset($entry[3])) {
+                [$li, $ri] = $this->correspondingColumns($columns, $r->columns, $entry[3]);
+                $pick = fn (array $list, array $at) => array_map(fn ($i) => ($list ?? [])[$i] ?? null, $at);
+                $rows = array_map(fn ($row) => $pick($row, $li), $rows);
+                foreach (['columns', 'types', 'colls', 'collated', 'affinities'] as $name) $$name = $pick($$name, $li);
+                $r = new Result(
+                    $pick($r->columns, $ri),
+                    array_map(fn ($row) => $pick($row, $ri), $r->rows),
+                    declaredTypes: $pick($r->declaredTypes, $ri),
+                    collations: $pick($r->collations, $ri),
+                    affinities: $pick($r->affinities, $ri),
+                    collated: $pick($r->collated, $ri)
+                );
+            }
             if (count($r->columns) !== count($columns))
                 throw new SqlError('SELECTs to the left and right of ' . strtoupper($op) . ' do not have the same number of result columns');
             foreach ($types as $i => $type) if ($type !== ($r->declaredTypes[$i] ?? null)) $types[$i] = null;
@@ -558,7 +597,7 @@ trait Queries {
         }
         $q = $this->correlateLevel($t, $q, $p, $ctes, $R);
         foreach ($q['compound'] as $i => [$all, $branch, $op])
-            $q['compound'][$i] = [$all, $this->correlateLevel($t, $branch, $p, $ctes, $R), $op];
+            $q['compound'][$i] = [$all, $this->correlateLevel($t, $branch, $p, $ctes, $R), $op] + array_slice($q['compound'][$i], 3);
         return $q;
     }
 

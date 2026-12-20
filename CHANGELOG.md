@@ -4,6 +4,7 @@
 
 First entry of the changelog: the earlier development history was dropped when the repository was prepared for publication. This is the state being published.
 
+- The `sql92-entry` dialect also accepts `RIGHT|FULL [OUTER] JOIN ... ON` and `UNION|INTERSECT|EXCEPT [ALL] CORRESPONDING [BY (...)]` (PHP and Python, same results as SQLite 3.50 for the joins). The dialect now caches compiled statements, which removes most of its per-statement cost.
 - Added `CREATE TABLE ... STRICT` (SQLite 3.37 semantics, PHP and Python): column types limited to INT/INTEGER/REAL/TEXT/BLOB/ANY, values coerced by affinity and rejected when they do not fit, on INSERT and UPDATE. An optional `strict` schema member only; the row format is unchanged.
 - Added the `sql92-entry` dialect (`Sql92Dialect`, PHP and Python): SQL-92 entry-level spellings rewritten onto the native engine, native semantics, not a conformance claim. It also accepts `> ALL/ANY/SOME (subquery)` with exact three-valued logic, `JOIN ... USING` and `NATURAL JOIN` (resolved by the engine at run time), and `DROP TABLE|VIEW ... RESTRICT|CASCADE` for dependent views. See `docs/API.md`.
 
