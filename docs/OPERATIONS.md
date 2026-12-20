@@ -92,6 +92,14 @@ Databases use manifest format 4 (O1) and need no configuration: packing, group c
 
 If a commit is uncertain, preserve its transaction ID, stop blind retries and reconcile. The runtime now attempts a local directory barrier before returning a reconciliation result. `null` means unresolved, including an unsuccessful barrier or missing history. A real device/fsync error can signal lost writeback; stop writers and destructive maintenance, inspect filesystem/device health, verify against independently preserved acknowledgments and restore from a verified backup if necessary. A successful subsequent fsync is not proof that the original device error lost no data. Do not use durable=false for production or promote a database written in that mode to a durable store without an explicit verified export/rebuild. Provision mountpoints and symlink aliases durably; initialization requires readable, fsync-capable canonical same-device ancestor directories. See LOCAL_QUALIFICATION.md.
 
+## Export, import and salvage
+
+`export` writes a human-readable copy (SQL schema and CSV files) of a healthy store at one snapshot without blocking writers, `import` rebuilds a store from it, and `salvage` recovers the newest readable snapshot of a damaged store without modifying it. See [EXPORT_AND_SALVAGE.md](EXPORT_AND_SALVAGE.md).
+
+## Incremental journal
+
+Optionally (`journal:` / `journal=` when opening) every committed transaction is also appended, after the commit, to a human-readable CSV journal outside the store; `journal-verify` checks it and `journal-replay` rebuilds a database from it. Best-effort audit and incremental copy, not a replacement for backups. See [JOURNAL.md](JOURNAL.md).
+
 ## Local probes and incident runbook
 
 Use `bin/grugletdb` or `php -n bin/grugletdb.php` from the extracted package. Configure the existing `GRUGLETDB_KEY_FILE` or envelope/KEK environment (and GCM ledger where applicable), never pass secret material on the command line. Use a private operator account, a trusted filesystem, and restrict report access. New JSON reports omit raw exceptions, paths, names and identifiers, but counts and mode are still sensitive.

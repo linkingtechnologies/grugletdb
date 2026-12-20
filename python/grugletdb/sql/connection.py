@@ -321,6 +321,8 @@ class Connection(ConnectionRun, Queries, AdvancedSelect, Catalog, Constraints, V
             if op == 'release' and self.savepoint_root and self.tx.savepoint_count() == 0:
                 self.commit()
             return Result()
+        if s.get('asof') is not None:
+            return self._time_travel(s, p)
         if self.tx is not None:
             return self.statement(self.tx, s, p, False)
         # A single autocommit statement that loses a race has had no visible effect,
@@ -334,6 +336,36 @@ class Connection(ConnectionRun, Queries, AdvancedSelect, Catalog, Constraints, V
                     raise
                 self.backoff(attempt)
             attempt += 1
+
+    def _time_travel(self, s, p):
+        """A statement with FOR SYSTEM_TIME AS OF reads one past snapshot on a transaction of its own: no writer
+        lock, and pending writes of an open transaction are neither seen nor touched. The lease keeps garbage
+        collection away from the blocks of that snapshot from resolving it until the statement ends."""
+        clauses = s['asof']
+        s = {k: v for k, v in s.items() if k != 'asof'}
+        lease = self.storage.store.protect()
+        try:
+            try:
+                snapshots = {}
+                for c in clauses:
+                    snapshots[self.storage.resolve_snapshot(c['kind'], c['value'])] = True
+                if len(snapshots) > 1:
+                    raise SqlError('FOR SYSTEM_TIME AS OF clauses must resolve to the same snapshot')
+                t = SqlTransaction(self.storage, next(iter(snapshots)))
+            except writer.StorageError as e:
+                raise SqlError(self._collected(e)) from e
+            try:
+                return self.statement(t, s, p, True)
+            except writer.StorageError as e:
+                if not str(e).startswith('Missing object'):
+                    raise
+                raise SqlError(writer.Database.HISTORY_COLLECTED) from e
+        finally:
+            lease.release()
+
+    @staticmethod
+    def _collected(e):
+        return writer.Database.HISTORY_COLLECTED if str(e).startswith('Missing object') else str(e)
 
     def statement(self, t, s, p, own):
         op = s['op']

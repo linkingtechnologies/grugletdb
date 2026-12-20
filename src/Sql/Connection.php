@@ -19,7 +19,7 @@ require_once __DIR__ . '/SequenceTable.php';
 require_once __DIR__ . '/TopN.php';
 require_once __DIR__ . '/OrderedKey.php';
 
-use GrugletDB\{Database, Transaction, Codec, Conflict};
+use GrugletDB\{Database, Transaction, Codec, Conflict, StorageError};
 
 final class Result {
     private int $position = 0;
@@ -321,6 +321,7 @@ final class Connection {
             if ($op === 'release' && $this->savepointRoot && $this->tx->savepointCount() === 0) $this->commit();
             return new Result();
         }
+        if (isset($s['asof'])) return $this->timeTravel($s, $p);
         if ($this->tx !== null) return $this->statement($this->tx, $s, $p, false);
         // A single autocommit statement that loses a race has had no visible effect,
         // so it is simply executed again on the newer snapshot.
@@ -331,6 +332,34 @@ final class Connection {
                 if ($attempt >= self::AUTOCOMMIT_RETRIES) throw $e;
                 self::backoff($attempt);
             }
+        }
+    }
+
+    // A statement with FOR SYSTEM_TIME AS OF reads one past snapshot on a transaction of its own: no writer lock,
+    // and pending writes of an open transaction are neither seen nor touched. The lease keeps garbage collection
+    // away from the blocks of that snapshot from resolving it until the statement ends.
+    private function timeTravel(array $s, array $p): Result {
+        $clauses = $s['asof'];
+        unset($s['asof']);
+        $lease = $this->storage->protect();
+        try {
+            try {
+                $snapshots = [];
+                foreach ($clauses as $c) $snapshots[$this->storage->resolveSnapshot($c['kind'], $c['value'])] = true;
+                if (count($snapshots) > 1)
+                    throw new SqlError('FOR SYSTEM_TIME AS OF clauses must resolve to the same snapshot');
+                $t = new Transaction($this->storage, array_key_first($snapshots));
+            } catch (StorageError $e) {
+                throw new SqlError(str_starts_with($e->getMessage(), 'Missing object') ? Database::HISTORY_COLLECTED : $e->getMessage(), 0, $e);
+            }
+            try {
+                return $this->statement($t, $s, $p, true);
+            } catch (StorageError $e) {
+                if (!str_starts_with($e->getMessage(), 'Missing object')) throw $e;
+                throw new SqlError(Database::HISTORY_COLLECTED, 0, $e);
+            }
+        } finally {
+            $lease?->release();
         }
     }
 

@@ -46,6 +46,7 @@ differences listed under "Found by real applications" below, all fixed.
 
 ## Intentional differences
 
+- **Time travel is an extension.** `SELECT … FROM t FOR SYSTEM_TIME AS OF TIMESTAMP|SNAPSHOT|CHECKPOINT '…'` reads a past snapshot (SQL:2011-style spelling, not SQLite syntax; other dialects refuse it), and `grugletdb_history(n)` lists the snapshots. v1 limits: the whole statement must use one snapshot (no mixing with current tables), read-only, collected history is gone. See [API](API.md#time-travel-reading-a-past-snapshot).
 - **Foreign keys are always enforced.** SQLite needs `PRAGMA foreign_keys=ON`; `PRAGMA foreign_keys` here reports 1 and cannot be turned off.
 - **Window functions, `TRIGGER`, `ATTACH`, virtual tables and `TEMP` objects are not supported.** `INSERT`/`UPDATE OR FAIL` and `OR ROLLBACK` are refused (a failed statement always leaves no partial change). Referring to a select-list alias in `WHERE` is not supported either (it works in `HAVING` and `ORDER BY`), nor is `(a, b) = (SELECT …)` or `UPDATE … SET (a, b) = …`. `NATURAL` joins and `JOIN … USING` are not supported: write the condition with `ON`.
 - **Views are read-only in native SQL (the sql92-entry dialect can write through simple single-table views) and materialised once per statement** (like a common table expression), so a view over a large table is read in full even when the outer query filters it. `ALTER TABLE … RENAME COLUMN` is refused while a view reads the table; `DROP COLUMN` does not check the views.

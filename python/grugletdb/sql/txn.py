@@ -13,11 +13,11 @@ class LogicException(Exception):
 
 
 class SqlTransaction(writer.Transaction):
-    def __init__(self, db):
+    def __init__(self, db, snapshot=writer._HEAD):
         self.statement_undo = None
         self.savepoints = []
         self._wsorted = None
-        super().__init__(db)
+        super().__init__(db, snapshot)
 
     def _write_keys(self):
         """Sorted keys of the writes, kept in step so that a range read does not walk every write."""

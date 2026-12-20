@@ -322,7 +322,10 @@ final class Transaction {
         }
         $wrote = (bool) $this->writes;
         $result = $this->commitInner($maxRetries);
-        if ($wrote) $this->db->collectIfDue();
+        if ($wrote) {
+            if ($this->db->journal !== null && $result !== null) $this->db->journal->record($this->writes, $result, $this->id);
+            $this->db->collectIfDue();
+        }
         return $result;
     }
 

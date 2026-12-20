@@ -44,11 +44,15 @@ class StatementIR:
 
 
 class SQLiteDialect:
+    # Time travel (FOR SYSTEM_TIME AS OF) is a native extension; the other frontends build this dialect without it.
+    def __init__(self, time_travel=True):
+        self.time_travel = time_travel
+
     def name(self):
         return 'sqlite'
 
     def compile(self, sql):
-        return Parser(sql).parse()
+        return Parser(sql, False, self.time_travel).parse()
 
 
 UNSUPPORTED_WORDS = frozenset((
@@ -105,7 +109,7 @@ class MySQLDialect:
                     raise SqlError('Unsupported conflict clause')
                 if word(t, 'ON') and word(at(i + 1), 'CONFLICT'):
                     raise SqlError('Unsupported conflict clause')
-        return SQLiteDialect().compile(sql)
+        return SQLiteDialect(False).compile(sql)
 
     @staticmethod
     def _check_lexical_subset(sql):
@@ -193,6 +197,11 @@ class Sql92Dialect:
             tokens.append(t)
         if not tokens:
             raise SqlError('Empty statement')
+        # Checked on the tokens: the TIMESTAMP literal that follows would otherwise be rewritten as a SQL-92 one first.
+        for i in range(len(tokens) - 3):
+            if (self._is(tokens[i], ('FOR',)) and self._is(tokens[i + 1], ('SYSTEM_TIME',))
+                    and self._is(tokens[i + 2], ('AS',)) and self._is(tokens[i + 3], ('OF',))):
+                raise SqlError('FOR SYSTEM_TIME AS OF is not supported by this SQL dialect')
         tokens = self._statement(tokens)
         check, tokens = self._check_option(tokens)
         self.quantified = False
@@ -201,7 +210,7 @@ class Sql92Dialect:
         # NATURAL/USING joins; the flag covers all of them.
         if self.quantified and self._is(tokens[0], ('CREATE', 'ALTER')):
             raise SqlError('Quantified comparison or NATURAL/USING join is not allowed in a stored definition')
-        ast = Parser(b' '.join(out), self.quantified).parse()
+        ast = Parser(b' '.join(out), self.quantified, False).parse()
         if self.mode is not None:
             ast['mode'] = self.mode
         if check:

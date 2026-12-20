@@ -6,6 +6,8 @@
 - [PHP API](API.md)
 - [SQL compatibility with SQLite](SQL_COMPATIBILITY.md)
 - [Operations and backups](OPERATIONS.md)
+- [Export, import and salvage](EXPORT_AND_SALVAGE.md)
+- [Incremental CSV journal](JOURNAL.md)
 
 ## Format and guarantees
 

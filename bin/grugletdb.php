@@ -11,6 +11,16 @@ if (in_array($argv[1] ?? '', ['health', 'inspect', 'verify', 'verify-quick', 'tx
 
 require __DIR__ . '/../src/Integrity.php';
 
+if (in_array($argv[1] ?? '', ['export', 'import', 'salvage'], true)) {
+    require __DIR__ . '/../src/ExportCli.php';
+    exit(exportCli($argv));
+}
+
+if (in_array($argv[1] ?? '', ['journal-verify', 'journal-replay'], true)) {
+    require __DIR__ . '/../src/JournalCli.php';
+    exit(journalCli($argv));
+}
+
 use GrugletDB\LocalStore;
 use function GrugletDB\openDatabase;
 
@@ -19,12 +29,12 @@ try {
         count($argv) < 3
             || !in_array(
                 $argv[1],
-                ['compact', 'gc', 'stats', 'integrity_check', 'quick_check', 'repack'],
+                ['compact', 'gc', 'stats', 'integrity_check', 'quick_check', 'repack', 'history'],
                 true
             )
     )
         throw new InvalidArgumentException(
-            'Usage: php -n bin/grugletdb.php compact|gc|stats|integrity_check|quick_check|repack DATABASE_DIR [retained manifests for gc]; or health|inspect|verify|verify-quick DATABASE_DIR; tx-status DATABASE_DIR TXID'
+            'Usage: php -n bin/grugletdb.php compact|gc|stats|integrity_check|quick_check|repack DATABASE_DIR [retained manifests for gc]; or history DATABASE_DIR [LIMIT]; or health|inspect|verify|verify-quick DATABASE_DIR; tx-status DATABASE_DIR TXID; or export DATABASE_DIR OUT_DIR [--snapshot=ID | --at=ISO8601]; import EXPORT_DIR NEW_DATABASE_DIR; salvage DATABASE_DIR OUT_DIR; journal-verify JOURNAL_DIR [DATABASE_DIR]; journal-replay JOURNAL_DIR NEW_DATABASE_DIR [--to-seq=N | --at=ISO8601] [--source=DATABASE_DIR]'
         );
     if (!is_file($argv[2] . '/HEAD')) throw new InvalidArgumentException('Database HEAD not found');
     require_once __DIR__ . '/../src/KeyEnvelope.php';
@@ -44,6 +54,9 @@ try {
             break;
         case 'gc':
             $result = $db->collect(isset($argv[3]) ? (int) $argv[3] : 8);
+            break;
+        case 'history':
+            $result = $db->history(isset($argv[3]) ? (int) $argv[3] : 100);
             break;
         case 'stats':
             $t = $db->begin();

@@ -14,8 +14,10 @@ function openSql(
     int $compactThreshold = 32,
     int $collectEvery = 256,
     int $retain = 64,
-    ?Sql\SqlDialect $dialect = null
+    ?Sql\SqlDialect $dialect = null,
+    ?string $journal = null,
+    bool $journalSync = false
 ): Sql\Connection {
-    return new Sql\Connection(openDatabase($engine, $store, $compactThreshold, $collectEvery, $retain), $dialect);
+    return new Sql\Connection(openDatabase($engine, $store, $compactThreshold, $collectEvery, $retain, $journal, $journalSync), $dialect);
 }
 

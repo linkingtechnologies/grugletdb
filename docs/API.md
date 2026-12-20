@@ -33,6 +33,31 @@ $total = $db->transaction(function ($db) {
 
 Collection removes history: `committed($id)` returns `null` (unknown) for older transactions, an old snapshot ID may no longer open, and an incremental backup fails with a history gap if more than `retain` commits passed since the previous capture. Use `collectEvery: 0` or a [checkpoint](OPERATIONS.md) where that matters. ADOdb: fourth argument of `configureStore`. `openDatabase` defaults to `collectEvery: 0`.
 
+### Time travel: reading a past snapshot
+
+A `SELECT` can read the database as of an earlier commit. This is a GrugletDB extension (not SQLite syntax), available in the native/SQLite dialect only; `Sql92Dialect` and `MySQLDialect` refuse it with "FOR SYSTEM_TIME AS OF is not supported by this SQL dialect".
+
+```sql
+SELECT * FROM orders FOR SYSTEM_TIME AS OF TIMESTAMP '2026-12-20T10:00:00Z' o WHERE o.id = 1;
+SELECT * FROM orders FOR SYSTEM_TIME AS OF SNAPSHOT '<64 hex digits>';
+SELECT * FROM orders FOR SYSTEM_TIME AS OF CHECKPOINT 'before-migration';
+```
+
+The clause follows the table (or view) name and precedes its alias.
+
+- `TIMESTAMP` takes an ISO 8601 date and time with a time zone (`Z` or `±hh:mm`) and up to six fractional digits. It selects the newest commit whose `time_us` is at or before that instant (commit times strictly increase). An instant after the head reads the head. An instant before the oldest retained commit is an error.
+- `SNAPSHOT` takes a manifest id as listed by `history()`; `CHECKPOINT` a name created with `LocalStore::createCheckpoint` (local stores only).
+- The whole statement reads one snapshot. Several tables may carry the clause if they resolve to the same snapshot; mixing tables with and without it is rejected (v1 restriction), as is a clause on a subquery or table-valued function. Tables, columns, indexes, collations and views come from the catalog of that snapshot, so tables dropped or altered since still read correctly.
+- Only `SELECT` (including CTEs, joins, subqueries, aggregates and `EXPLAIN`). The clause inside `INSERT … SELECT`, `UPDATE`, `DELETE`, `CREATE VIEW` or `CREATE TABLE … AS` is an error, and no view or trigger definition can contain it.
+- It works in autocommit and inside an open transaction; pending writes of the transaction are neither visible to the past read nor affected by it. It takes no writer lock.
+- **Garbage collection:** the statement holds the same shared maintenance lease as any reader, so collection cannot remove its blocks mid-query, but it does not keep the snapshot alive afterwards. Collection keeps only the newest `retain` commits and the history back to each checkpoint; a collected snapshot, or a timestamp older than the retained history, fails with `Snapshot not available: history was collected (see checkpoints and collectEvery)`. Create a checkpoint, or use `collectEvery: 0`, for history you want to read later.
+
+To find snapshots use `Database::history(int $limit = 100)` (Python `Database.history(limit=100)`): newest first, a list of `['snapshot', 'parent', 'time_us', 'time', 'tx']` (`time` is the ISO 8601 UTC time; `tx` is the transaction id, or the ids of a group commit joined by commas). It stops where history was collected. The same list is available in SQL as `SELECT * FROM grugletdb_history(100)` (columns `snapshot, parent, time_us, time, tx`; the limit is optional) and from the command line as `php -n bin/grugletdb.php history DATABASE_DIR [LIMIT]` / `python -m grugletdb history DATABASE_DIR [LIMIT]` (JSON). `grugletdb_history` always reports the current history, also inside a time travel statement.
+
+### Incremental CSV journal
+
+`openSql(..., journal: '/audit/journal', journalSync: false)` and `openDatabase(..., journal:, journalSync:)` (Python: `open_database(..., journal=, journal_sync=)`; or `Database::attachJournal(dir, sync)` / `attach_journal`) append every committed transaction to a CSV journal after the commit is published. The directory must be outside the store; commits never fail or wait because of it (`Journal::stats()` reports `errors` / `last_error`). Disabled by default with no code loaded. CLI: `journal-verify`, `journal-replay`. See [JOURNAL.md](JOURNAL.md).
+
 ### Cost of many small commits
 
 Every statement outside a transaction is its own commit. Measured on Linux (WSL2) with the default `openSql` settings, 10,000 single-row `INSERT` statements in autocommit took:

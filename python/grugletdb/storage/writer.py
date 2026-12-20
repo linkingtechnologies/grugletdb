@@ -24,6 +24,7 @@ import sys
 import time
 from pathlib import Path
 
+from . import instant  # noqa: E402
 from . import reader  # noqa: E402  (block decoding only)
 from .canonical_json import encode_bytes  # noqa: E402
 from .encryption import EncryptionError  # noqa: E402
@@ -1073,7 +1074,14 @@ class Database:
         self.group_commit = group_commit
         self.compact_threshold = compact_threshold
         self.maintenance_error = None
+        self.journal = None
         self._states = {}
+
+    def attach_journal(self, directory, sync=False):
+        """Opt-in incremental CSV journal (docs/JOURNAL.md); the module is only imported when requested."""
+        from ..journal import Journal
+        self.journal = Journal(self, directory, sync)
+        return self.journal
 
     # -- manifest
     def read_manifest(self, oid):
@@ -1231,6 +1239,73 @@ class Database:
     def begin(self):
         return Transaction(self)
 
+    HISTORY_COLLECTED = 'Snapshot not available: history was collected (see checkpoints and collectEvery)'
+
+    def history(self, limit=100):
+        """Newest first, from HEAD down the parent chain. Ends silently where garbage collection removed older history."""
+        if limit < 1:
+            raise ValueError('limit must be at least 1')
+        lease = self.store.protect()
+        try:
+            out = []
+            oid = self.store.head()
+            while oid is not None and len(out) < limit:
+                try:
+                    m = json.loads(self.store.get(oid))
+                except StorageError:
+                    if out:
+                        break
+                    raise
+                us = int(m.get('time_us') or 0)
+                tx = m.get('tx')
+                if tx is None and m.get('txs'):
+                    tx = ','.join(m['txs'])
+                out.append({'snapshot': oid, 'parent': m.get('parent'), 'time_us': us,
+                            'time': instant.format(us), 'tx': tx})
+                if 'history_truncated' in m:
+                    break
+                oid = m.get('parent')
+            return out
+        finally:
+            lease.release()
+
+    def resolve_snapshot(self, kind, value):
+        """Manifest id for a time travel clause: kind is timestamp (value in microseconds), snapshot or checkpoint."""
+        lease = self.store.protect()
+        try:
+            if kind == 'checkpoint':
+                if not isinstance(self.store, LocalStore):
+                    raise StorageError('Checkpoints are not available for this store')
+                pin = self.store.checkpoints().get('cp:' + value)
+                if pin is None:
+                    raise StorageError('Unknown checkpoint: ' + value)
+                return pin['manifest_id']
+            if kind == 'snapshot':
+                try:
+                    m = json.loads(self.store.get(value))
+                except StorageError:
+                    raise StorageError(self.HISTORY_COLLECTED) from None
+                if not isinstance(m, dict) or 'parent' not in m:
+                    raise StorageError('Not a snapshot: ' + value)
+                return value
+            oid = self.store.head()
+            if oid is None:
+                raise StorageError('No commit at or before ' + instant.format(value))
+            while True:
+                try:
+                    m = json.loads(self.store.get(oid))
+                except StorageError:
+                    raise StorageError(self.HISTORY_COLLECTED) from None
+                if int(m.get('time_us') or 0) <= value:
+                    return oid
+                if 'history_truncated' in m:
+                    raise StorageError(self.HISTORY_COLLECTED)
+                oid = m.get('parent')
+                if oid is None:
+                    raise StorageError('No commit at or before ' + instant.format(value))
+        finally:
+            lease.release()
+
     def same_range(self, a, b, lo, hi):
         return list(self.engine.range(a, lo, hi)) == list(self.engine.range(b, lo, hi))
 
@@ -1370,15 +1445,18 @@ class Database:
         live[oid] = True
 
 
+_HEAD = object()
+
+
 class Transaction:
-    def __init__(self, db):
+    def __init__(self, db, snapshot=_HEAD):
         self.db = db
         self.reads, self.writes, self.ranges, self.scanned, self.closed = {}, {}, {}, False, False
         self.cas_retries = 0
         self.id = db.clock.random_bytes(16).hex()
         self.lease = db.store.protect()
         try:
-            self.snapshot = db.store.head()
+            self.snapshot = db.store.head() if snapshot is _HEAD else snapshot
             self.base_state = db.state(self.snapshot)
         except BaseException:
             self._release()
@@ -1438,6 +1516,8 @@ class Transaction:
         wrote = bool(self.writes)
         result = self._commit()
         if wrote:
+            if self.db.journal is not None and isinstance(result, str):
+                self.db.journal.record(self.writes, result, self.id)
             self.db.compact_if_due(result if isinstance(result, str) else None)
             self.db.collect_if_due()
         return result
@@ -1512,10 +1592,13 @@ class Transaction:
 
 
 def open_database(path, block_size=16384, pack_target=262144, clock=None, durable=True, collect_every=0, retain=64,
-                  encryption=None, compact_threshold=32, group_commit=True):
+                  encryption=None, compact_threshold=32, group_commit=True, journal=None, journal_sync=False):
     """Same defaults as PHP openDatabase('lsm-o1'): local group commit on (group_commit=False commits alone).
 
     Automatic compaction follows PHP (compact_threshold=32; 0 disables, values below 8 do nothing); automatic GC is off unless collect_every > 0 (PHP's openSql uses 256 commits and retain 64)."""
     store = LocalStore(path, durable, encryption)
-    return Database(store, BinaryLsm(store, block_size, pack_target), clock, collect_every, retain,
-                    group_commit=group_commit, compact_threshold=compact_threshold)
+    db = Database(store, BinaryLsm(store, block_size, pack_target), clock, collect_every, retain,
+                  group_commit=group_commit, compact_threshold=compact_threshold)
+    if journal is not None:
+        db.attach_journal(journal, journal_sync)
+    return db

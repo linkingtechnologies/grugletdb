@@ -23,11 +23,14 @@ trait Catalog {
     ];
 
     private function tableFunctionColumns(string $name): array {
+        if ($name === 'grugletdb_history') return self::HISTORY_COLUMNS;
         $pragma = str_starts_with($name, 'pragma_') ? substr($name, 7) : '';
         if (in_array($pragma, ['user_version', 'schema_version', 'foreign_keys', 'encoding', 'page_size', 'journal_mode'], true))
             return [$pragma];
         return self::PRAGMA_COLUMNS[$pragma] ?? throw new SqlError('No such table-valued function: ' . $name);
     }
+
+    private const HISTORY_COLUMNS = ['snapshot', 'parent', 'time_us', 'time', 'tx'];
 
     private function tableFunction(Transaction $t, string $name, array $args, array $p): Result {
         $this->tableFunctionColumns($name);
@@ -36,6 +39,14 @@ trait Catalog {
         foreach ($args as $x) {
             $const->validate($x);
             $values[] = $const->value($x);
+        }
+        if ($name === 'grugletdb_history') {
+            if (count($values) > 1) throw new SqlError('grugletdb_history takes at most one argument: the number of snapshots');
+            $limit = isset($values[0]) ? Values::integerKey($values[0]) : 100;
+            if ($limit === null || $limit < 1) throw new SqlError('grugletdb_history limit must be a positive integer');
+            $rows = array_map(fn ($h) => [$h['snapshot'], $h['parent'], $h['time_us'], $h['time'], $h['tx']],
+                $this->storage->history($limit));
+            return new Result(self::HISTORY_COLUMNS, $rows, declaredTypes: ['TEXT', 'TEXT', 'INTEGER', 'TEXT', 'TEXT']);
         }
         $arg = isset($values[0]) ? Values::text($values[0]) : null;
         return $this->pragmaResult($t, substr($name, 7), $arg === null ? null : strtolower($arg), null);
