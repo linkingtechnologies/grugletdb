@@ -3344,6 +3344,16 @@
       "mode": 420
     },
     {
+      "path": "tools/bench_vs_sqlite.php",
+      "mode": 420,
+      "sha256": "84ad86e2aa78ca52a3da98478d83be4020605702b0a0a8247a904587efeec7c7"
+    },
+    {
+      "path": "tools/bench_vs_sqlite.py",
+      "mode": 420,
+      "sha256": "37927aea40d31eb426cccc0f2340b6f052b4282b6532b77a3878f177b158e45c"
+    },
+    {
       "path": "tools/bench_strict.php",
       "mode": 420,
       "sha256": "16d217a3e27cb5e4992baedb479fa150c8154c12b133fb7ac9aecd4c6930f995"
