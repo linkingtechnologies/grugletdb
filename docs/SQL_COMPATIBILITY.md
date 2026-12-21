@@ -25,6 +25,8 @@ queried the way Camila Framework's data grids do, the statements found in the Ca
 installer (`create_table()` over `adoSchema`) through the ADOdb driver against ADOdb's `sqlite3` driver. They found the
 differences listed under "Found by real applications" below, all fixed.
 
+Besides this native dialect there are two optional frontends that rewrite onto the same engine and keep its semantics: the restricted MySQL one and the SQL-92 entry one (`Sql92Dialect`, see [SQL-92 entry syntax](API.md#sql-92-entry-syntax-subset); not a conformance claim). `FOR SYSTEM_TIME AS OF` ([time travel](API.md#time-travel-reading-a-past-snapshot)) is a native-dialect extension.
+
 ## What is supported
 
 | Area | Support |

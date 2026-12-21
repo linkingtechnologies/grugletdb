@@ -3,7 +3,7 @@
 ## Using the library (local profile)
 
 - [Quickstart](QUICKSTART.md)
-- [PHP API](API.md)
+- [PHP API](API.md), with the [SQL-92 entry syntax](API.md#sql-92-entry-syntax-subset) and [time travel](API.md#time-travel-reading-a-past-snapshot)
 - [SQL compatibility with SQLite](SQL_COMPATIBILITY.md)
 - [Operations and backups](OPERATIONS.md)
 - [Export, import and salvage](EXPORT_AND_SALVAGE.md)

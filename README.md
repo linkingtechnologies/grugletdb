@@ -12,6 +12,10 @@ GrugletDB is an experimental embedded relational database. Applications execute 
 
 - Embedded SQL with typed values, prepared statements, constraints, joins, aggregates and CTEs.
 - Immutable binary LSM runs, snapshots, optimistic transactions, compaction, backup and integrity checks.
+- Three SQL frontends over one engine: native (SQLite semantics), an optional [SQL-92 entry dialect](docs/API.md#sql-92-entry-syntax-subset) (`Sql92Dialect`: `START TRANSACTION`, `RIGHT|FULL JOIN`, `NATURAL JOIN`, `CORRESPONDING`, quantified comparisons, updatable views) and a restricted MySQL-inspired one.
+- [Time travel](docs/API.md#time-travel-reading-a-past-snapshot): `SELECT ... FROM t FOR SYSTEM_TIME AS OF TIMESTAMP|SNAPSHOT|CHECKPOINT '...'` reads an earlier commit; `history` lists the commits.
+- [Export, import and salvage](docs/EXPORT_AND_SALVAGE.md): CSV export and import, and a salvage tool that recovers rows from a damaged store.
+- Optional [incremental CSV journal](docs/JOURNAL.md): a readable, replayable log of every commit (best effort, not a backup).
 - O1 ordered secondary indexes with block packing, including eligible ranges, sort elimination and covering access.
 - Separate frontend, relational, transaction, index and storage layers.
 - Shared SQL conformance and independent binary fixtures.
@@ -44,7 +48,7 @@ See the [quickstart](docs/QUICKSTART.md) for native API, CLI and official ADOdb 
 
 | Layer | Responsibility |
 |---|---|
-| SQL frontend | SQLite-compatible subset; optional MySQL-inspired syntax with native semantics |
+| SQL frontend | SQLite-compatible subset; optional SQL-92 entry syntax and MySQL-inspired syntax, both with native semantics |
 | Relational execution | Catalog, typed rows, constraints and indexes |
 | Transactions | Snapshot visibility, optimistic conflict validation and atomic publication |
 | Index and storage | Immutable sorted runs, verified objects and local publication |
@@ -52,7 +56,7 @@ See the [quickstart](docs/QUICKSTART.md) for native API, CLI and official ADOdb 
 
 See the [implementation contract](docs/IMPLEMENTATION_CONTRACT.md), [storage format](docs/STORAGE_FORMAT.md) and [conformance guide](docs/CONFORMANCE.md).
 
-`src/` holds the PHP implementation, which is the reference. A Python port lives in `python/` (`python/grugletdb`, see `python/README.md` in the source distribution): it reads and writes the same stores byte for byte, runs the same SQL and supports encryption, compaction and GC; its S3 client is experimental. It is installed separately and is not part of the Composer package. The cross tests in `spec/conformance/` check it against PHP.
+`src/` holds the PHP implementation, which is the reference. A Python port lives in `python/` (`python/grugletdb`, see `python/README.md` in the source distribution): it reads and writes the same stores byte for byte and ports the PHP features: SQL and its dialects, time travel, encryption and key envelopes, compaction and GC, backup and restore, export/salvage, the CSV journal, group commit, the S3 client and AWS KMS/STS (checked against emulated servers, not AWS), and a `grugletdb-py` command line. It is installed separately and is not part of the Composer package. The cross tests in `spec/conformance/` check it against PHP.
 
 GrugletDB is not SQLite file-compatible or a complete SQL implementation. Foreign keys are always enforced; window functions, triggers and TEMP objects are unsupported. The alternate frontend is not MySQL compatibility. O1 with block packing is the default SQL profile. No automatic migration is provided.
 
@@ -74,8 +78,9 @@ Explore the [archaeology](docs/history/ARCHAEOLOGY.md), [genealogy](docs/history
 
 | Topic | Guide |
 |---|---|
-| Getting started | [Quickstart](docs/QUICKSTART.md), [PHP API](docs/API.md) |
+| Getting started | [Quickstart](docs/QUICKSTART.md), [PHP API](docs/API.md) (including SQL-92 entry syntax and time travel) |
 | SQL and integrations | [SQL compatibility](docs/SQL_COMPATIBILITY.md) |
+| Data safety | [Operations](docs/OPERATIONS.md), [export, import and salvage](docs/EXPORT_AND_SALVAGE.md), [CSV journal](docs/JOURNAL.md) |
 | Architecture and portability | [Specification](docs/SPECIFICATION.md), [implementation contract](docs/IMPLEMENTATION_CONTRACT.md) |
 | Format and qualification | [Storage format](docs/STORAGE_FORMAT.md), [conformance](docs/CONFORMANCE.md), [support matrix](docs/SUPPORT_MATRIX.md) |
 | Administration | [Operations](docs/OPERATIONS.md), [threat model](docs/THREAT_MODEL.md) |
