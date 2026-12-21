@@ -69,9 +69,9 @@ Automatic compaction after a commit is governed by `compactThreshold` (runs) and
 
 Perform online full/incremental archives via `bin/backup.php`; verify periodically and restore into a fresh private destination. Use named checkpoints to preserve history required for incremental capture: databases opened with `openSql` collect old snapshots automatically (see [API](API.md)), so either keep a checkpoint at the last captured snapshot or open them with `collectEvery: 0`. Monitor disk space, segment counts and archive retention. Run `integrity_check` before maintenance/migration and after restore; it detects corruption but does not repair it. There is no background daemon: `openSql` and the ADOdb driver compact and collect history inline after commits, on a best-effort basis that never fails a successful commit, and both operations can also be run explicitly. Do not retry an `UnknownCommit` blindly: reconcile by transaction ID. Ensure only compatible runtime versions write the same store. S3 remains append-only and experimental, without distributed GC.
 
-## Composer (candidate, not published)
+## Composer
 
-The included composer.json declares package `linkingtechnologies/grugletdb`, PHP >=8.3 <9, 64-bit, with optional ADOdb and OpenSSL. For local testing, add a Composer path repository pointing to the unpacked GrugletDB directory, require `linkingtechnologies/grugletdb` at a development constraint and load `vendor/autoload.php`. Alternatively require `src/Sql.php` directly, as above. CI installs the package from a path repository and from the PHP ZIP on PHP 8.3, 8.4 and 8.5 (see [distribution](DISTRIBUTION.md)). No Packagist publication or VCS tag has been created.
+The included composer.json declares package `linkingtechnologies/grugletdb`, PHP >=8.3 <9, 64-bit, with optional ADOdb and OpenSSL. For local testing, add a Composer path repository pointing to the unpacked GrugletDB directory, require `linkingtechnologies/grugletdb` at a development constraint and load `vendor/autoload.php`. Alternatively require `src/Sql.php` directly, as above. CI installs the package from a path repository and from the PHP ZIP on PHP 8.3, 8.4 and 8.5 (see [distribution](DISTRIBUTION.md)). The published alpha is installed with `composer require linkingtechnologies/grugletdb:0.1.0-alpha.35`.
 
 ## M9d.2 — New master key migration (local)
 

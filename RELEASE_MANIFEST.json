@@ -5,7 +5,7 @@
   "files": [
     {
       "path": ".gitattributes",
-      "sha256": "b0729d9469357755100e1a95877b6ae000787273a7797049ca3f8ab0174abf1e",
+      "sha256": "c75514f3ad21127931eda5a982912805dd86e6cb36f8390cf21ac1f9f333d2e3",
       "mode": 420
     },
     {
@@ -100,7 +100,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "47ba16b494a8238355f4e6c2bd215569176eb34e656169c2251722d748ade60e",
+      "sha256": "51f8fb2a25a2c3aed1115926c54c791855c809cb997b52bc0dc1223dd210178d",
       "mode": 420
     },
     {
@@ -265,7 +265,7 @@
     },
     {
       "path": "docs/DISTRIBUTION.md",
-      "sha256": "bb5d337e12b1953375fac43b034cf27bade01e81e66e54a969c9af79b3aedf43",
+      "sha256": "46b34333bc477f74a5bea4442e40526cb7dbb8db21e2aa821acd396de1f4b203",
       "mode": 420
     },
     {
@@ -290,12 +290,12 @@
     },
     {
       "path": "docs/MAINTAINER_RELEASE.md",
-      "sha256": "006fe1b9f57a34f36d997f3215c7fe85880388ec875dfe80fcd66d38171bdec0",
+      "sha256": "810ceb764c025a9cf1606a5036241157dc91aab10aca828efdfc320d34fb8710",
       "mode": 420
     },
     {
       "path": "docs/OPERATIONS.md",
-      "sha256": "cfb53ae06c4fe66bc171a3b8a86767c9d2b15e70974aa4d3be9365ba513eccbc",
+      "sha256": "abe16aaa72ed8893be16edd53333884e0179ba1cbfae4efc5f3c3a3d0f53da3e",
       "mode": 420
     },
     {

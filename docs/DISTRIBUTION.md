@@ -1,6 +1,6 @@
 # Experimental distribution
 
-GrugletDB is LGPL-3.0-only (`LICENSE`, with `COPYING`) with retained donor notices. Neither edition is production-qualified. The package name `linkingtechnologies/grugletdb` is proposed, not registered by this milestone. PHP >=8.3 <9, 64-bit Linux; tested locally on 8.4.24 and 8.3.31, and installed by CI on 8.3, 8.4 and 8.5. OpenSSL is optional for unencrypted use and required for encrypted databases. ADOdb 5.22.12 is optional and separately installed. No Composer plugins or mandatory external PHP libraries.
+GrugletDB is LGPL-3.0-only (`LICENSE`, with `COPYING`) with retained donor notices. Neither edition is production-qualified. The Composer package is `linkingtechnologies/grugletdb`: `composer require linkingtechnologies/grugletdb:0.1.0-alpha.35`. PHP >=8.3 <9, 64-bit Linux; tested locally on 8.4.24 and 8.3.31, and installed by CI on 8.3, 8.4 and 8.5. OpenSSL is optional for unencrypted use and required for encrypted databases. ADOdb 5.22.12 is optional and separately installed. No Composer plugins or mandatory external PHP libraries.
 
 ## Editions
 
@@ -26,7 +26,7 @@ Extract the PHP archive outside the application's public document root (e.g. `/o
 
 Run `composer install --no-plugins --no-scripts`. In application code require `vendor/autoload.php`; the public API is available as `GrugletDB\\openSql`, etc. The launcher is `vendor/bin/grugletdb`. Store databases outside web roots and outside vendor directories; do not use irreplaceable data. For ADOdb, separately install/load its official library first and explicitly require `vendor/linkingtechnologies/grugletdb/drivers/adodb/register.php`. No vendor modifications are required.
 
-Composer's built-in `archive.exclude` excludes developer-only directories, but default VCS dist/source downloads need not apply these rules. The explicit PHP ZIP is the supported reduced artifact; do not assume future Packagist downloads have identical members. The version is taken from the Git tag on a published VCS repository; it is not hardcoded in the package manifest. The test ZIP repository supplies the version explicitly.
+A download from Packagist is the Git archive of the tag: `export-ignore` in `.gitattributes` leaves out `.github`, `benchmarks`, `python`, `tests` and `tools`. Composer's own `archive.exclude` does not apply to it. Its members are not identical to those of the explicit PHP ZIP. The version is taken from the Git tag on a published VCS repository; it is not hardcoded in the package manifest. The test ZIP repository supplies the version explicitly.
 
 ## Qualification
 
@@ -34,4 +34,4 @@ Composer's built-in `archive.exclude` excludes developer-only directories, but d
 
 ## Publication gates
 
-Repository, tag, Composer namespace availability, security contact and public distribution must be approved and verified by the owner. No repository/tag/Packagist publication was performed. No beta or production promotion; real storage, endurance and independent review remain open.
+Repository, tag, Composer namespace availability, security contact and public distribution must be approved and verified by the owner. A published version tag is never moved: fix a mistake with a new version. No beta or production promotion; real storage, endurance and independent review remain open.
