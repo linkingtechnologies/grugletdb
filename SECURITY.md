@@ -19,7 +19,7 @@ AES-GCM protects stored data/metadata against inspection and detects tampering w
 
 ## Reporting
 
-This candidate has no verified public reporting endpoint or security support SLA. Before opening the repository, the owner must enable and test GitHub private vulnerability reporting (or establish another monitored private channel). Once enabled, use the repository Security / Advisories private reporting form, not public issues or pull requests. If no private channel is available, do not disclose the details publicly; contact a known maintainer privately to arrange one. Include version, storage profile, a minimal synthetic reproduction and impact; never send database contents, keys, credentials or sensitive logs. Coordinate disclosure after triage. No bug bounty, response deadline or supported production version is promised. See [maintainer runbook](docs/MAINTAINER_RELEASE.md).
+Report vulnerabilities privately with GitHub private vulnerability reporting: open [Report a vulnerability](https://github.com/linkingtechnologies/grugletdb/security/advisories/new) (repository **Security** tab). Do not use public issues or pull requests. If the form is not available, do not disclose the details publicly; contact a known maintainer privately to arrange a channel. Include version, storage profile, a minimal synthetic reproduction and impact; never send database contents, keys, credentials or sensitive logs. Coordinate disclosure after triage. No bug bounty, response deadline or supported production version is promised. See [maintainer runbook](docs/MAINTAINER_RELEASE.md).
 
 ### M9d.2 lifecycle caveats
 The optional GCM accounting ledger is designed for a fresh master, one trusted local directory and cooperating writers. It cannot detect restoration of an older authenticated ledger or prevent direct unbudgeted provider use. Never initialize on a previously used key or duplicate/reset the ledger. It counts attempts before encryption and plaintext payload bytes, not a full GCM block bound or envelope-wrapping usage. The old key remains necessary for old backups; migrating current data does not revoke old copies. External master-key resolver is a contract, not a validated cloud key service. See ADR-020.
@@ -55,7 +55,7 @@ GC CLI returns busy/exit 2 on commit-lock contention during open or head lookup;
 STS/KMS are native experimental clients validated only against loopback protocol simulators. Use trusted regional HTTPS endpoints, reviewed IAM and KMS key policies and ephemeral credentials. KMS ARN and encryption context must match exactly; context is not secret and may appear in audit logs. The decrypted master exists in PHP memory; KMS revocation does not erase it. No distributed GCM ledger or full SDK credential chain, KMS rewrap or independent crypto review. Never combine local and KMS key configurations, never expose test seams to untrusted callers. Keep wrapped keys privately backed up, separate from storage. Do not permit automatic deletion or lifecycle expiration on live prefixes. See CLOUD_QUALIFICATION.md and ADR-028.
 
 ### M10 identity
-Public aliases do not change encryption, transaction or storage formats. Legacy labels and environment variable names remain intentional. No new security certification. A private disclosure channel must be configured before public launch.
+Public aliases do not change encryption, transaction or storage formats. Legacy labels and environment variable names remain intentional. No new security certification.
 
 ### M11.2 hardening boundaries
 
