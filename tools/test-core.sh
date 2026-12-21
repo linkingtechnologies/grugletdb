@@ -88,6 +88,9 @@ python3 tests/sql/upstream.py
 python3 tests/sql/lookups.py 2 500
 php -n tests/sql/sampling.php "$D/sampling"
 python3 tests/sql/application_concurrency.py
+python3 tests/sql/updatable_views.py
+python3 tests/sql/fk_keys.py
+python3 tests/sql/time_travel.py
 php -n tests/package/extensions.php
 python3 tests/sql/fuzz.py --seeds 40 --first 1 --queries 40
 php -n tests/sql/isolation.php

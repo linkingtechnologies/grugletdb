@@ -45,7 +45,7 @@
     },
     {
       "path": ".github/workflows/python.yml",
-      "sha256": "9a30a94e4d90e318ab3a1234627c2b8bd58c3a18ce684646934f18f4a312e2dd",
+      "sha256": "e94a1ac4f791e62ea58edcb30f349304a92695ffaa91d98b6ebb0e6ddacdd2e1",
       "mode": 420
     },
     {
@@ -3800,7 +3800,7 @@
     },
     {
       "path": "tools/test-core.sh",
-      "sha256": "96ed6f1e78a76c9b2ccd662664867028e0d3b092a84d4fd5c9b5c813458be2fd",
+      "sha256": "c9495ed131b1d2cd8dafd0afbf23e27eb44d58a06c411e046fa3b15610e0fdfb",
       "mode": 493
     },
     {
@@ -3815,7 +3815,7 @@
     },
     {
       "path": "tools/test-windows.py",
-      "sha256": "c38754d25a331b796d80e70ee144038edbc94957f57d47fc2cd06d80c4f6a0b6",
+      "sha256": "20a3e5c3d8e19aa0b15c9bf501b8f9853c55890575d0a294a6b464a64b92ba6d",
       "mode": 420
     },
     {
