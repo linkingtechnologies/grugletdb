@@ -65,7 +65,7 @@
     },
     {
       "path": ".github/workflows/windows-check.yml",
-      "sha256": "160986703a239fb4e4d36d2856b1c2b3da5d2571cb34747c025d812f0e669ad4",
+      "sha256": "64e6110cd1a4f2503deb2bac599f13ed79765b2d160f7031e7925d0b00933622",
       "mode": 420
     },
     {
@@ -2170,7 +2170,7 @@
     },
     {
       "path": "tests/adodb/planner.php",
-      "sha256": "0d23ccaefde7d8ee51557eb53969f9613070aefb0071c1a9d5f92feea6023996",
+      "sha256": "1366adafbbcfbd73c74cf05c8e78beea29ff9a1dce1690ea27fc8a225484a77f",
       "mode": 420
     },
     {
