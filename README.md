@@ -42,7 +42,7 @@ $db->execute('INSERT INTO customers VALUES(?, ?)', [1, 'Customer 1']);
 print_r($db->query('SELECT * FROM customers')->rows);
 ```
 
-See the [quickstart](docs/QUICKSTART.md) for native API, CLI and official ADOdb integration. The proposed Composer package is not published; private installation and reproducible archives are covered in the [distribution guide](docs/DISTRIBUTION.md).
+See the [quickstart](docs/QUICKSTART.md) for native API, CLI and official ADOdb integration. The alpha is installed from Packagist with `composer require linkingtechnologies/grugletdb:0.1.0-alpha.35`; other installation methods and reproducible archives are covered in the [distribution guide](docs/DISTRIBUTION.md).
 
 ## Architecture and compatibility
 

@@ -1,6 +1,6 @@
 # Maintainer release runbook — public experimental alpha
 
-Proposed repository: `linkingtechnologies/grugletdb`; proposed Composer package of the same name; tag `v0.1.0-alpha.35`. These are proposals, not claims that the names are available, reserved or owned. The owner must approve and verify them before publishing. Repository existence does not imply authorization of a version tag, release or Packagist submission.
+Repository: `linkingtechnologies/grugletdb` (public); Composer package of the same name; tag `v0.1.0-alpha.35`. The owner approves every tag and publication. Repository existence does not imply authorization of a version tag, release or Packagist submission.
 
 ## Prepare privately
 
@@ -25,7 +25,7 @@ python3 tools/public-release-preflight.py \
 
 Create a reviewed signed or otherwise authenticated tag and a **prerelease**, not a stable release or beta. Use [release notes](PUBLIC_RELEASE_NOTES.md) and attach the Source ZIP, PHP ZIP and checksum files, plus approved signatures where applicable. Keep previous archives available. No automation in this tree creates tags or pushes or publishes a release. Verify downloaded artifacts match the reviewed local files. Enable issue templates and the private disclosure channel before announcing.
 
-After CI and actual Composer path/ZIP installs pass, optionally register the public repository URL at https://packagist.org/ and test the exact alpha constraint from a new consumer. See https://packagist.org/about . Do not publish a stable version or claim the VCS download is identical to the explicit PHP ZIP. The registry name remains proposed until verified. No auto-publish workflow is included.
+After CI and actual Composer path/ZIP installs pass, optionally register the public repository URL at https://packagist.org/ and test the exact alpha constraint from a new consumer. See https://packagist.org/about . Do not publish a stable version or claim the VCS download is identical to the explicit PHP ZIP. No auto-publish workflow is included.
 
 ## If the public release is wrong
 

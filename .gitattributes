@@ -1,3 +1,13 @@
 # RELEASE_MANIFEST.json records the exact bytes of every file, and shell scripts must
 # stay LF: never convert line endings, whatever core.autocrlf says.
 * -text
+
+# Not part of the Composer package: Composer installs the archive that Git makes of a tag.
+/.github export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/benchmarks export-ignore
+/python export-ignore
+/tests export-ignore
+/tools export-ignore
+/RELEASE_MANIFEST.json export-ignore
