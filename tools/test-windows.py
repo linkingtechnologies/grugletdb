@@ -50,34 +50,13 @@ python3 tests/conformance/sql_corpus.py --commit $C --report "$D/sql.json"
 python3 tests/conformance/join_regressions.py --commit $C --report "$D/join-regressions.json"
 python3 tests/conformance/qa0.py --report "$D/qa0.json"
 python3 tests/conformance/sqllogictest.py --report "$D/sqllogictest.json"
-php -n tests/sql/lexer.php
 php -n tests/sql/wide_join_limits.php
-php -n tests/sql/constraints.php "$D/constraints"
-php -n tests/sql/indexes.php "$D/indexes"
-php -n tests/sql/savepoints.php "$D/savepoints"
-php -n tests/sql/statistics.php "$D/statistics"
-php -n tests/sql/transactions.php "$D/transactions"
 php -n tests/sql/planner.php "$D/planner"
 python3 tests/sql/planner_differential.py
-python3 tests/sql/affinity.py
-php -n tests/sql/strict_tables.php "$D/strict"
-python3 tests/sql/strict_differential.py
-python3 tests/sql/outer_joins.py
-python3 tests/sql/multiprocess.py
-python3 tests/sql/index_multiprocess.py
-python3 tests/sql/alter_differential.py
-python3 tests/sql/alter_multiprocess.py
-python3 tests/sql/constraints_differential.py
-python3 tests/sql/constraints_multiprocess.py
-python3 tests/sql/frozen_reference_packed.py
 php -n -d memory_limit=256M tests/security/malicious_input.php
 php -n -d memory_limit=128M tests/security/sql_fuzz.php 11201 2000
-php -n tests/storage/binary.php "$D/binary"
-php -n tests/storage/compaction.php "$D/compaction"
 php -n tests/storage/compaction_rolling.php "$PWD/src/GrugletDB.php" "$D/compaction-rolling"
 php -n tests/storage/direct_commit.php "$D/direct"
-php -n tests/storage/faults.php "$D/faults"
-php -n tests/storage/maintenance.php "$D/maintenance"
 python3 tests/storage/crash.py
 python3 tests/storage/ledger.py --workers 8 --ops 80 --output "$D/ledger.json"
 python3 tests/storage/history_differential_long.py --seeds 5

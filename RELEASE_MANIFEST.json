@@ -3800,7 +3800,7 @@
     },
     {
       "path": "tools/test-core.sh",
-      "sha256": "c9495ed131b1d2cd8dafd0afbf23e27eb44d58a06c411e046fa3b15610e0fdfb",
+      "sha256": "1a2a05df5c429173ae3b837ec1eba1c025be3daddb1364d766dc3f1e8651d0e5",
       "mode": 493
     },
     {
@@ -3815,7 +3815,7 @@
     },
     {
       "path": "tools/test-windows.py",
-      "sha256": "20a3e5c3d8e19aa0b15c9bf501b8f9853c55890575d0a294a6b464a64b92ba6d",
+      "sha256": "16f5ceb64aaf1a208f133ace6c31adca5e521c6dbf781c26987307fc56f30124",
       "mode": 420
     },
     {

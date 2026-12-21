@@ -91,6 +91,27 @@ python3 tests/sql/application_concurrency.py
 python3 tests/sql/updatable_views.py
 python3 tests/sql/fk_keys.py
 python3 tests/sql/time_travel.py
+php -n tests/sql/lexer.php
+php -n tests/sql/constraints.php "$D/constraints"
+php -n tests/sql/indexes.php "$D/indexes"
+php -n tests/sql/savepoints.php "$D/savepoints"
+php -n tests/sql/statistics.php "$D/statistics"
+php -n tests/sql/transactions.php "$D/transactions"
+python3 tests/sql/affinity.py
+php -n tests/sql/strict_tables.php "$D/strict"
+python3 tests/sql/strict_differential.py
+python3 tests/sql/outer_joins.py
+python3 tests/sql/multiprocess.py
+python3 tests/sql/index_multiprocess.py
+python3 tests/sql/alter_differential.py
+python3 tests/sql/alter_multiprocess.py
+python3 tests/sql/constraints_differential.py
+python3 tests/sql/constraints_multiprocess.py
+python3 tests/sql/frozen_reference_packed.py
+php -n tests/storage/binary.php "$D/binary"
+php -n tests/storage/compaction.php "$D/compaction"
+php -n tests/storage/faults.php "$D/faults"
+php -n tests/storage/maintenance.php "$D/maintenance"
 php -n tests/package/extensions.php
 python3 tests/sql/fuzz.py --seeds 40 --first 1 --queries 40
 php -n tests/sql/isolation.php
