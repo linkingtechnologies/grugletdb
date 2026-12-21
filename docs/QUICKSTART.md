@@ -18,6 +18,21 @@ php -n bin/grugletdb integrity_check /path/printed/by/example/db
 
 This should report `ok: true`. Remove the **specific disposable directory** manually when done, after closing all clients. Never run other historical examples against existing data without reading them first; `examples/sql.php` deletes rows from its demo table.
 
+## Reading the past and recovering data
+
+```sh
+php -n bin/grugletdb history /path/to/db 10          # last commits, with snapshot ids
+php -n bin/grugletdb export /path/to/db /path/to/csv   # CSV export (see EXPORT_AND_SALVAGE.md)
+php -n bin/grugletdb salvage /path/to/damaged-db /path/to/csv   # recover what can be read
+php -n bin/grugletdb import /path/to/csv /path/to/new-db        # rebuild a database from an export
+```
+
+```sql
+SELECT * FROM customers FOR SYSTEM_TIME AS OF TIMESTAMP '2026-12-20T10:00:00Z';
+```
+
+See [time travel](API.md#time-travel-reading-a-past-snapshot), [export, import and salvage](EXPORT_AND_SALVAGE.md) and the optional [CSV journal](JOURNAL.md). Garbage collection limits how far back history reaches; see [operations](OPERATIONS.md).
+
 ## ADOdb 5.22.12
 
 Install official ADOdb separately. Load its entry point first, then the registration file in GrugletDB. Use a new private destination:

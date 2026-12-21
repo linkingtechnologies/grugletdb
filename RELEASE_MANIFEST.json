@@ -100,7 +100,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "ab51f74a441b812134ed9b5fa5aa593ffc4c38ac8c248a7fd3d04e83b07f9835",
+      "sha256": "47ba16b494a8238355f4e6c2bd215569176eb34e656169c2251722d748ade60e",
       "mode": 420
     },
     {
@@ -310,12 +310,12 @@
     },
     {
       "path": "docs/QUICKSTART.md",
-      "sha256": "613355f97a5ef392fb354ca8e6c5b394c8cddcb922b5599df44e78a5bb6370f1",
+      "sha256": "1b573d28c211eb13b94b65ae938a74dcc7b2f31d204178fede7e2cbe3b980bc6",
       "mode": 420
     },
     {
       "path": "docs/README.md",
-      "sha256": "866418faabd4cfc6202284134b3a55711bd920c1485c6dcd4862540afeb4e44b",
+      "sha256": "85e1a26f8e32bf20f5be0ef7ef28f65a425e2d1781bb2d28a733cd5cb37a1fc5",
       "mode": 420
     },
     {
@@ -335,7 +335,7 @@
     },
     {
       "path": "docs/SQL_COMPATIBILITY.md",
-      "sha256": "80722c6e2751f48604e01d4d54f99627301981a6d9fe0f4584d504da48e5adeb",
+      "sha256": "b1267b33ccf8591c2a394c979185014ea373929ffd72a789506269621ac801d3",
       "mode": 420
     },
     {
@@ -765,7 +765,7 @@
     },
     {
       "path": "python/README.md",
-      "sha256": "eaa3c2095c23cd36a5d3d48da6a28354c3e9848ebe39464ae744a04531370e41",
+      "sha256": "084937952652486bb895db35f1952313e46aeff7459ff014df24a743128c6ad4",
       "mode": 420
     },
     {
