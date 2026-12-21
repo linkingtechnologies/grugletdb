@@ -47,6 +47,24 @@ php -n bin/backup.php verify /data/customers-archive
 
 If a rotation reports uncertainty, do not overwrite or delete any key files; verify which KEK opens the active envelope and test database and archive restore. Retain the old credentials securely until restore is proven. This does not revoke a compromised master or remove old copies of envelopes. Offline key administration is not data-key rotation. The raw key CLI configuration remains `GRUGLETDB_KEY_FILE` alone; unset it before using the envelope.
 
+## Command line
+
+`php -n bin/grugletdb.php COMMAND DATABASE_DIR` (the Python port: `grugletdb-py COMMAND ...` or `python -m grugletdb COMMAND ...`, with the same commands, JSON output and exit codes):
+
+| Command | Purpose |
+|---|---|
+| `integrity_check` | Full check: storage objects, then the SQL level (rows, indexes, constraints). Detects corruption, never repairs it |
+| `quick_check` | Storage-level check only, without the SQL-level pass; faster on large stores |
+| `compact`, `repack`, `gc [N]`, `stats` | Explicit compaction, repack into a new snapshot, collection (keeping `N` manifests) and statistics |
+| `health`, `inspect`, `verify`, `verify-quick`, `tx-status DB TXID` | Redacted status reports, metadata probe, integrity and the outcome of one transaction |
+| `history DB [LIMIT]` | Commits with snapshot ids and times, for [time travel](API.md#time-travel-reading-a-past-snapshot) |
+| `export`, `import`, `salvage` | See [export, import and salvage](EXPORT_AND_SALVAGE.md) |
+| `journal-verify`, `journal-replay` | See the [CSV journal](JOURNAL.md) |
+
+Keys, rekeying, the GCM budget and backups have their own tools (`bin/key.php`, `bin/rekey.php`, `bin/gcm-budget.php`, `bin/backup.php`; in Python `grugletdb-py key|rekey|gcm-budget|backup`).
+
+Automatic compaction after a commit is governed by `compactThreshold` (runs) and by a byte budget (`LocalStore` option `compactionByteBudget`, default 8 MiB; Python `compaction_byte_budget`): one pass merges runs only up to that many bytes, so a commit never pays for rewriting a very large store; the rest is left for later passes or an explicit `compact`.
+
 ## Maintenance
 
 Perform online full/incremental archives via `bin/backup.php`; verify periodically and restore into a fresh private destination. Use named checkpoints to preserve history required for incremental capture: databases opened with `openSql` collect old snapshots automatically (see [API](API.md)), so either keep a checkpoint at the last captured snapshot or open them with `collectEvery: 0`. Monitor disk space, segment counts and archive retention. Run `integrity_check` before maintenance/migration and after restore; it detects corruption but does not repair it. There is no background daemon: `openSql` and the ADOdb driver compact and collect history inline after commits, on a best-effort basis that never fails a successful commit, and both operations can also be run explicitly. Do not retry an `UnknownCommit` blindly: reconcile by transaction ID. Ensure only compatible runtime versions write the same store. S3 remains append-only and experimental, without distributed GC.
