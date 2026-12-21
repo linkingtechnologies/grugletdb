@@ -3415,7 +3415,7 @@
     },
     {
       "path": "tests/storage/direct_commit_crash.py",
-      "sha256": "7b7de6d78b0180908d6100cb0d1247c10e2ebd539df4e93656c8dd3ae4065b3e",
+      "sha256": "b855ee086a91dc0964911d400f845164dc1aff2658e044fa3ebe863575b6fab0",
       "mode": 420
     },
     {
