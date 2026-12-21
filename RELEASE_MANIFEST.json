@@ -45,7 +45,7 @@
     },
     {
       "path": ".github/workflows/python.yml",
-      "sha256": "e94a1ac4f791e62ea58edcb30f349304a92695ffaa91d98b6ebb0e6ddacdd2e1",
+      "sha256": "c7cdfe5d97a2f509db848524b115f0356c57a7a53eba6324b3dcce075a959fac",
       "mode": 420
     },
     {
@@ -75,7 +75,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "7a617b50d649f51b5bd3db7d5b4f08633cd9e19ff0a61dc6bb48702d7fb7f588",
+      "sha256": "bd82470a8b27e4cd536ab170d4114b81417d27d1065af8f211b6f9a927bdc62a",
       "mode": 420
     },
     {
@@ -765,7 +765,7 @@
     },
     {
       "path": "python/README.md",
-      "sha256": "084937952652486bb895db35f1952313e46aeff7459ff014df24a743128c6ad4",
+      "sha256": "a2de14481f8a65875b4aa64e4ac509f28bb3c51a027fee6b4b6478518ae6c953",
       "mode": 420
     },
     {
@@ -1075,7 +1075,7 @@
     },
     {
       "path": "python/grugletdb/storage/writer.py",
-      "sha256": "8328f2e7e9ea8b4b43db382388b040b5c01ed5ac5af8541cb734497261c3e6f7",
+      "sha256": "87fc964f17a2858ea01c4e6e7b9127126999d395297830f0dba4d02fa0a865d5",
       "mode": 420
     },
     {
@@ -1647,6 +1647,11 @@
       "path": "spec/conformance/moto_shim.py",
       "sha256": "317397fab657e77d6fd76045c7cca70e719b5677aa0351b073ac271fdc899893",
       "mode": 420
+    },
+    {
+      "path": "spec/conformance/mutatekey_cross.py",
+      "mode": 420,
+      "sha256": "261dcc8bb6b001c905bd67ae37dad41c864e01c284a622aedb84b6d374e9b886"
     },
     {
       "path": "spec/conformance/ops_cross.py",
@@ -3800,7 +3805,7 @@
     },
     {
       "path": "tools/test-core.sh",
-      "sha256": "1a2a05df5c429173ae3b837ec1eba1c025be3daddb1364d766dc3f1e8651d0e5",
+      "sha256": "d94fb25d58962d73ae2fa5ab35315c11e76c4782d18ad752c496c687f1778212",
       "mode": 493
     },
     {

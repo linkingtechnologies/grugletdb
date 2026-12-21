@@ -41,6 +41,7 @@ python3 spec/conformance/integrity_cross.py
 python3 spec/conformance/csv_cross.py
 python3 spec/conformance/exportsalvage_cross.py
 python3 spec/conformance/journal_cross.py
+python3 spec/conformance/mutatekey_cross.py
 python3 spec/conformance/ops_cross.py
 python3 spec/conformance/backup_cross.py
 python3 spec/conformance/compaction_cross.py

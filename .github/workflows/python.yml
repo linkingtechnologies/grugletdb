@@ -61,7 +61,7 @@ jobs:
           set -eu
           for t in compaction_cross cross_write integrity_cross gc_cross encryption_cross sqlengine_cross \
                    sqldialect_cross explain_cross mixed_writers group_cross csv_cross exportsalvage_cross \
-                   journal_cross; do
+                   journal_cross mutatekey_cross; do
             echo "== $t"
             python spec/conformance/$t.py
           done
