@@ -73,6 +73,9 @@ class SystemClock:
     def random_bytes(self, n):
         return secrets.token_bytes(n)
 
+    def random_int(self, lo, hi):
+        return lo + secrets.randbelow(hi - lo + 1)
+
     def sleep_micros(self, us):
         time.sleep(us / 1e6)
 
@@ -94,6 +97,11 @@ class DeterministicClock:
             out += hashlib.sha256(('clock-bytes:%d' % self.counter).encode()).digest()
             self.counter += 1
         return out[:n]
+
+    def random_int(self, lo, hi):
+        value = int.from_bytes(hashlib.sha256(('clock-int:%d' % self.counter).encode()).digest()[:4], 'big')
+        self.counter += 1
+        return lo + value % (hi - lo + 1)
 
     def sleep_micros(self, us):
         self.slept += us
@@ -1238,6 +1246,28 @@ class Database:
     # -- operations
     def begin(self):
         return Transaction(self)
+
+    def mutate_key(self, key, mutate, max_retries=100):
+        """Single-key read/modify/write; `mutate` gets the current value (or None) and returns bytes or None to delete. It must be retry-safe."""
+        if max_retries < 0:
+            raise ValueError('maxRetries')
+        i = 0
+        while True:
+            t = self.begin()
+            value = mutate(t.get(key))
+            if value is None:
+                t.delete(key)
+            elif isinstance(value, (bytes, bytearray)):
+                t.put(key, bytes(value))
+            else:
+                raise ValueError('Mutator must return bytes or None')
+            try:
+                return t.commit()
+            except Conflict:
+                if i >= max_retries:
+                    raise
+                self.clock.sleep_micros(self.clock.random_int(50, min(5000, 100 * (i + 1))))
+                i += 1
 
     HISTORY_COLLECTED = 'Snapshot not available: history was collected (see checkpoints and collectEvery)'
 
