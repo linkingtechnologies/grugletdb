@@ -75,7 +75,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "bd82470a8b27e4cd536ab170d4114b81417d27d1065af8f211b6f9a927bdc62a",
+      "sha256": "5496eb5310ecf1a876ad14e52a895036b3f67f55f24c18d6a27899d442b501cf",
       "mode": 420
     },
     {
@@ -325,7 +325,7 @@
     },
     {
       "path": "docs/RELEASE_READINESS.md",
-      "sha256": "e840131c694e20673b63c2bf7f8e75237834b42aa0cb0a1cbf0f5e6686e5b13a",
+      "sha256": "8ef68ce0b385f5c37fbf95a9b47603a8c20ae85c7195bee02ea136b8b06667a7",
       "mode": 420
     },
     {
