@@ -27,6 +27,10 @@ $total = $db->transaction(function ($db) {
 
 `transaction(callable $work, int $maxRetries = 50)` commits what `$work` did and returns its result. On `Conflict` it rolls back, pauses briefly and runs `$work` again on a fresh snapshot, so `$work` must be safe to repeat. It must not commit or roll back itself, and cannot be nested. `UnknownCommit` is never retried. A single statement executed outside a transaction is retried in the same way (50 times). Transactions opened with `beginTransaction()` or `BEGIN` are not retried.
 
+### Automatic compaction
+
+`openSql(store, engine, compactThreshold: 32)` merges runs after a write commit once their number reaches `compactThreshold` (`0` disables it, `1` is refused; below 8 does nothing useful). Each pass is also limited by the byte budget of the store (`new LocalStore($path, compactionByteBudget: 8388608)`; Python `compaction_byte_budget`), so one commit never rewrites a very large store; `compact` from the [command line](OPERATIONS.md#command-line) runs a full pass. Like collection, compaction is best effort and never fails a commit.
+
 ### Automatic garbage collection
 
 `openSql(..., collectEvery: 256, retain: 64)` collects unreachable files of a `LocalStore` after a write commit, about every `collectEvery` commits (less often as the database grows). It keeps the newest `retain` snapshots and the history back to every checkpoint. It never blocks: while another transaction, backup or integrity check is active it is postponed. A failure is reported in `Database::$maintenanceError` and does not affect the commit.
