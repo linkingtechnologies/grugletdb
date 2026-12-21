@@ -171,11 +171,9 @@ def main():
                 print('PASS import %s store written by %s: integrity ok, re-export identical (both runtimes)' % (enc, w))
                 # point in time export
                 chain = []
-                oid = head(db)
+                oid = head(db) if enc == 'plain' else None
                 while oid:
-                    m = manifest(db, oid) if not enc == 'encrypted' else None
-                    if m is None:
-                        break
+                    m = manifest(db, oid)
                     chain.append(m)
                     oid = m['parent']
                 if enc == 'plain':
