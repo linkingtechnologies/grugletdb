@@ -3,7 +3,8 @@
 """One SQL workload on every storage profile and on SQLite WAL, with the results compared before the times.
 
 Both sides commit durably: GrugletDB syncs files and directories, SQLite runs WAL with synchronous=FULL.
-SQLite is driven from its Python binding, GrugletDB from PHP, so the comparison includes both front ends.
+SQLite is driven from its Python binding and GrugletDB from PHP, except o1-python, which runs the Python port
+with the settings of the PHP o1 profile. --source and --baseline apply to the PHP sources only.
 """
 import argparse, hashlib, json, math, os, pathlib, platform, random, shutil, sqlite3, subprocess, sys, tempfile, time
 
@@ -15,6 +16,7 @@ PROFILES = {
     'o1-packed': 'ordered indexes with block packing',
     'o1-group': 'ordered, packed, group commit (fixed window, no byte budget)',
     'o1': 'default lsm-o1',
+    'o1-python': 'default lsm-o1, Python port',
     'sqlite': 'SQLite WAL, synchronous=FULL',
 }
 SCHEMA = [
@@ -166,9 +168,83 @@ def sqlite_worker(action, directory, plan_path, extra):
         print(json.dumps({'digest': hashlib.sha256(canonical(rows, True).encode()).hexdigest()}))
 
 
+def python_import():
+    """Imports the port before any clock starts, as the PHP worker requires its sources first."""
+    sys.path.insert(0, str(ROOT / 'python'))
+    from grugletdb.sql.connection import Connection
+    from grugletdb.storage import writer
+    return Connection, writer
+
+
+def python_open(directory):
+    Connection, writer = python_import()
+    # What PHP openDatabase('lsm-o1', $store, 32, 256, 64) does in the o1 profile; group commit is on in both.
+    return Connection(writer.open_database(str(directory), compact_threshold=32, collect_every=256, retain=64))
+
+
+def python_execute(c, sql, params=()):
+    # TEXT is bytes in the Python port.
+    return c.execute(sql.encode(), [v.encode() if isinstance(v, str) else v for v in params])
+
+
+def python_rows(result):
+    return [[v.decode() if isinstance(v, bytes) else v for v in row] for row in result.rows]
+
+
+def python_worker(action, directory, plan_path, extra):
+    work = json.loads(pathlib.Path(plan_path).read_text())
+    python_import()
+    if action == 'load':
+        c = python_open(directory)
+        for sql in work['schema']:
+            python_execute(c, sql)
+        insert = c.prepare(work['insert'].encode())
+        start = time.perf_counter()
+        for i in range(0, len(work['rows']), 100):
+            python_execute(c, 'BEGIN')
+            for row in work['rows'][i:i + 100]:
+                insert.execute([v.encode() if isinstance(v, str) else v for v in row])
+            python_execute(c, 'COMMIT')
+        print(json.dumps({'seconds': time.perf_counter() - start, 'counters': None, 'peak_kib': peak_kib()}))
+    elif action == 'run':
+        start = time.perf_counter()
+        c = python_open(directory)
+        first = python_rows(python_execute(c, *work['first']))
+        opened = (time.perf_counter() - start) * 1000
+        classes = {}
+        for item in work['classes']:
+            latencies, digest = [], hashlib.sha256()
+            for params in item['statements']:
+                at = time.perf_counter()
+                result = python_execute(c, item['sql'], params)
+                latencies.append((time.perf_counter() - at) * 1000)
+                digest.update((f'{c.changes()}\n' if item['write']
+                               else canonical(python_rows(result), item['ordered'])).encode())
+            classes[item['name']] = {'latencies_ms': latencies, 'digest': digest.hexdigest(), 'counters': None}
+        print(json.dumps({'first_query_ms': opened, 'classes': classes, 'peak_kib': peak_kib(),
+                          'first_digest': hashlib.sha256(canonical(first, False).encode()).hexdigest()}))
+    elif action == 'worker':
+        barrier, worker = pathlib.Path(extra[0]), int(extra[1])
+        c = python_open(directory)
+        print('READY', flush=True)
+        while not barrier.exists():
+            time.sleep(.001)
+        latencies, start = [], time.perf_counter()
+        for sql, params in work[extra[2]][worker]:
+            at = time.perf_counter()
+            python_execute(c, sql, params)
+            latencies.append((time.perf_counter() - at) * 1000)
+        print(json.dumps({'latencies_ms': latencies, 'seconds': time.perf_counter() - start,
+                          'conflicts': None, 'peak_kib': peak_kib(), 'counters': None}))
+    else:
+        rows = python_rows(python_execute(python_open(directory), work['verify']))
+        print(json.dumps({'digest': hashlib.sha256(canonical(rows, True).encode()).hexdigest()}))
+
+
 def command(profile, action, directory, plan_path, *extra, source=None):
-    if profile == 'sqlite':
-        return [sys.executable, str(pathlib.Path(__file__).resolve()), '--sqlite-worker', action,
+    if profile in ('sqlite', 'o1-python'):
+        flag = '--sqlite-worker' if profile == 'sqlite' else '--python-worker'
+        return [sys.executable, str(pathlib.Path(__file__).resolve()), flag, action,
                 str(directory), str(plan_path), *map(str, extra)]
     return ['php', '-n', '-d', 'memory_limit=512M', str(ROOT / 'benchmarks/profiles_worker.php'), action, profile,
             str(directory), str(plan_path), *map(str, extra)]
@@ -218,9 +294,10 @@ def concurrent(profile, directory, plan_path, barrier, workers, source, phase):
     latencies = [x for r in results for x in r['latencies_ms']]
     summary = percentiles(latencies)
     summary['ops_s'] = round(len(latencies) / wall, 1)
-    summary['conflicts'] = None if profile == 'sqlite' else sum(r['conflicts'] for r in results)
-    summary['file_syncs'] = None if profile == 'sqlite' else sum(r['counters']['file_syncs'] for r in results)
-    summary['directory_syncs'] = None if profile == 'sqlite' else sum(r['counters']['directory_syncs'] for r in results)
+    counted = all(r['counters'] is not None for r in results)
+    summary['conflicts'] = sum(r['conflicts'] for r in results) if counted else None
+    summary['file_syncs'] = sum(r['counters']['file_syncs'] for r in results) if counted else None
+    summary['directory_syncs'] = sum(r['counters']['directory_syncs'] for r in results) if counted else None
     return summary
 
 
@@ -270,12 +347,12 @@ def report(result):
              f"{result['rows']} rows, {result['reads']} reads and {result['writes']} writes per class, "
              f"{result['workers']} concurrent processes, {result['inserts']} concurrent inserts per level, "
              f"median of {len(trials)} trials. "
-             f"PHP {result['php']}, SQLite {result['sqlite']}, {result['platform']}.", '',
+             f"PHP {result['php']}, Python {result['python']}, SQLite {result['sqlite']}, {result['platform']}.", '',
              'Every profile returned the same rows for every statement and the same final table.', '',
              *(f'- `{name}`: {text}' for name, text in result['profiles'].items()), '',
              'One machine, a virtual disk, short runs: the figures compare the profiles with each other and promise '
-             'nothing elsewhere. SQLite runs in the Python process, GrugletDB in PHP. `-` is a figure the side does '
-             'not expose.', '']
+             'nothing elsewhere. SQLite and o1-python run in Python, the other profiles in PHP (without opcache). '
+             '`-` is a figure the side does not expose.', '']
 
     def table(title, rows):
         lines.extend([f'## {title}', '', '| Measure | ' + ' | '.join(profiles) + ' |',
@@ -331,6 +408,8 @@ def report(result):
 def main():
     if sys.argv[1:2] == ['--sqlite-worker']:
         return sqlite_worker(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:])
+    if sys.argv[1:2] == ['--python-worker']:
+        return python_worker(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--rows', type=int, default=5000)
     parser.add_argument('--reads', type=int, default=100)
@@ -353,10 +432,10 @@ def main():
     args.output_dir.mkdir(parents=True, exist_ok=True)
     # One group per profile: its runs on the two sources are adjacent, so a slow spell of the machine hits both.
     groups = [[(p, p, args.source)] + ([(f'{p}@baseline', p, args.baseline)]
-              if args.baseline and p != 'sqlite' else []) for p in args.profiles]
+              if args.baseline and p not in ('sqlite', 'o1-python') else []) for p in args.profiles]
     result = {'rows': args.rows, 'reads': args.reads, 'writes': args.writes, 'workers': args.workers,
               'inserts': args.inserts,
-              'seed': args.seed, 'platform': platform.platform(), 'sqlite': sqlite3.sqlite_version,
+              'seed': args.seed, 'platform': platform.platform(), 'sqlite': sqlite3.sqlite_version, 'python': platform.python_version(),
               'php': subprocess.check_output(['php', '-n', '-r', 'echo PHP_VERSION;'], text=True),
               'source': 'working tree' if args.source is None else 'other revision',
               'profiles': {label: PROFILES[p] + (', baseline source' if label != p else '')
