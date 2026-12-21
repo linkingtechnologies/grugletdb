@@ -75,8 +75,8 @@ final class Values {
         if ($v instanceof Blob) $v = $v->bytes;
         if (!is_string($v)) throw new SqlError('Expected numeric value');
         $pattern = $prefix
-            ? '/\A[ \t\r\n\v\f]*([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)/'
-            : '/\A[ \t\r\n\v\f]*([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)[ \t\r\n\v\f]*\z/D';
+            ? '/\A[ \t\r\n\x0B\f]*([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)/'
+            : '/\A[ \t\r\n\x0B\f]*([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)[ \t\r\n\x0B\f]*\z/D';
         if (!preg_match($pattern, $v, $m)) return $prefix ? 0 : null;
         $n = $m[1] + 0;
         return $n;
@@ -104,7 +104,7 @@ final class Values {
             if (is_int($v)) return $v;
             if (is_string($v) || $v instanceof Blob) {
                 $s = self::text($v);
-                if (!preg_match('/\A[ \t\r\n\v\f]*([+-]?[0-9]+)/', $s, $m)) return 0;
+                if (!preg_match('/\A[ \t\r\n\x0B\f]*([+-]?[0-9]+)/', $s, $m)) return 0;
                 $v = $m[1] + 0;
             }
             if (is_int($v)) return $v;

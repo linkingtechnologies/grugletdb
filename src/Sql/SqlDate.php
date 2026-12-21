@@ -109,7 +109,7 @@ final class SqlDate {
 
     // sqlite3AtoF() > 0: the whole string, apart from surrounding spaces, is a number.
     private static function wholeNumber(string $z): ?float {
-        if (!preg_match('/\A[ \t\n\v\f\r]*([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)[ \t\n\v\f\r]*\z/D', $z, $m))
+        if (!preg_match('/\A[ \t\n\x0B\f\r]*([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)[ \t\n\x0B\f\r]*\z/D', $z, $m))
             return null;
         return (float) $m[1];
     }

@@ -1556,7 +1556,7 @@
     {
       "path": "spec/conformance/exportsalvage_cross.py",
       "mode": 420,
-      "sha256": "38b9e6d845f3e9fff73f4ca95c64fd707831d36e09d774c530dd1eb17c50cc16"
+      "sha256": "5fd8895c62c122149d44e2130604051d5cd01426accf2635aed24f28272b3979"
     },
     {
       "path": "spec/conformance/gc_cross.py",
@@ -2040,7 +2040,7 @@
     },
     {
       "path": "src/Sql/SqlDate.php",
-      "sha256": "271df99d96234c228bdd45d6546660d9cd781f90720c7830cc44a0eefc298264",
+      "sha256": "6d6c4322036d3a2fe4caeada67f9457153f973f969ad6e32bcbad0bf71faf23b",
       "mode": 420
     },
     {
@@ -2060,7 +2060,7 @@
     },
     {
       "path": "src/Sql/Values.php",
-      "sha256": "6d7c935e0b36fcc48a3324b1db45a27727c2b620dee0f9a98d59aff066e79740",
+      "sha256": "3293d9ab02bae9545f5e156538c36499d8ce9dd76746e399188a4f8b3fd9118e",
       "mode": 420
     },
     {
