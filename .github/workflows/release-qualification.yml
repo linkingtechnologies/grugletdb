@@ -24,7 +24,7 @@ jobs:
           python-version: '3.12'
       - name: Test-only dependencies
         run: |
-          python -m pip install botocore
+          python -m pip install cryptography botocore
           # Install in a separate directory; keep the source manifest intact.
           mkdir -p "$RUNNER_TEMP/grugletdb-deps"
           composer --working-dir="$RUNNER_TEMP/grugletdb-deps" require adodb/adodb-php:5.22.12 --no-interaction --prefer-dist
