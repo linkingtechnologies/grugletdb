@@ -71,7 +71,7 @@ Perform online full/incremental archives via `bin/backup.php`; verify periodical
 
 ## Composer
 
-The included composer.json declares package `linkingtechnologies/grugletdb`, PHP >=8.3 <9, 64-bit, with optional ADOdb and OpenSSL. For local testing, add a Composer path repository pointing to the unpacked GrugletDB directory, require `linkingtechnologies/grugletdb` at a development constraint and load `vendor/autoload.php`. Alternatively require `src/Sql.php` directly, as above. CI installs the package from a path repository and from the PHP ZIP on PHP 8.3, 8.4 and 8.5 (see [distribution](DISTRIBUTION.md)). The published alpha is installed with `composer require linkingtechnologies/grugletdb:0.1.0-alpha.35`.
+The included composer.json declares package `linkingtechnologies/grugletdb`, PHP >=8.3 <9, 64-bit, with optional ADOdb and OpenSSL. For local testing, add a Composer path repository pointing to the unpacked GrugletDB directory, require `linkingtechnologies/grugletdb` at a development constraint and load `vendor/autoload.php`. Alternatively require `src/Sql.php` directly, as above. CI installs the package from a path repository and from the PHP ZIP on PHP 8.3, 8.4 and 8.5 (see [distribution](DISTRIBUTION.md)). The published alpha is installed with `composer require linkingtechnologies/grugletdb:0.1.0-alpha.37`.
 
 ## M9d.2 — New master key migration (local)
 

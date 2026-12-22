@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0-alpha.36",
+  "version": "0.1.0-alpha.37",
   "base": "GrugletDB 0.1.0-alpha.35",
   "milestone": "ADOdb sequence blocks for bulk loads",
   "files": [
@@ -75,7 +75,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "02bd2edb0ecb95a6f2cbf0e548d24c02d9a0332e5287836d79f97db837056952",
+      "sha256": "f06bd930e7b87a3f194eb60993c29f384eff63ff2b7f1b9957b886df9f84dfa2",
       "mode": 420
     },
     {
@@ -100,7 +100,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "46d8798b1d84ccce123d37e4073133c7b18a7eddc531d9f09f377bbf43c3044a",
+      "sha256": "f4eb62dfc63d426b7e32a55d192cf1d9f1dbc89a4de05dfc38e39829b122f4fa",
       "mode": 420
     },
     {
@@ -115,7 +115,7 @@
     },
     {
       "path": "VERSION",
-      "sha256": "18ce58c071d5e4777d3c8cb6c5521d1dbce1d7e5c7525c2469c38ca03de282c2",
+      "sha256": "5dac1ce1fe11674cbc23ddeabab8b842b50ab5d3f8a029c86675a4cdcd8e8602",
       "mode": 420
     },
     {
@@ -265,7 +265,7 @@
     },
     {
       "path": "docs/DISTRIBUTION.md",
-      "sha256": "7ff1d3c77d636bfaeca59e97ec9066cb44c9fe5210539de25f687fe5aeb79997",
+      "sha256": "f2d2d935209ea357bcfd6cf42d21165694def394d914baebdea0349c48d9296d",
       "mode": 420
     },
     {
@@ -290,12 +290,12 @@
     },
     {
       "path": "docs/MAINTAINER_RELEASE.md",
-      "sha256": "cf13b524a2e8b69b6a85b50eb4781437812a6f697a27ec39d1a5eca335850f1f",
+      "sha256": "7be51180f5b406e8ca81e96133637b9b84c6b11947c93ca404dc66f072c85a88",
       "mode": 420
     },
     {
       "path": "docs/OPERATIONS.md",
-      "sha256": "abe16aaa72ed8893be16edd53333884e0179ba1cbfae4efc5f3c3a3d0f53da3e",
+      "sha256": "8e3674ccc4ecf8be6700ffd129aa24b3856532299cde516a203b71b8e4c3fac6",
       "mode": 420
     },
     {
@@ -305,7 +305,7 @@
     },
     {
       "path": "docs/PUBLIC_RELEASE_NOTES.md",
-      "sha256": "ca4765b2a502c13b2dab14c690989c69863b50af1d14c451069db0a4e479c631",
+      "sha256": "b33ce9a9e86da1a05711150eeff7899978587ba0b0c2195ece2cb37be5795545",
       "mode": 420
     },
     {
@@ -320,12 +320,12 @@
     },
     {
       "path": "docs/RELEASE_CHECKLIST.md",
-      "sha256": "0b9dd4e49df8338fe44f878cd1acca1a57ece4da3ce30f5ef5b5702e5405a1ad",
+      "sha256": "29b33899756c732bfdfbb8ae4bc47e07ce3aa7edbc21e7c7ac6d35a3ebe535d1",
       "mode": 420
     },
     {
       "path": "docs/RELEASE_READINESS.md",
-      "sha256": "2784955cd50ebfc95dc58c2e64a9f4ba587edc4edabec38f0deb63da4fbc7234",
+      "sha256": "04c226cc4aeeb62b8c5a7541cf64a4355d17d70fdfa2019dc184d4718e8a95bd",
       "mode": 420
     },
     {
