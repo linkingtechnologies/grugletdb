@@ -1,6 +1,8 @@
 # GrugletDB
 
-**A serverless relational database built through software archaeology.**
+**A serverless embedded SQL database for PHP, with SQLite semantics.**
+
+It began as a software-archaeology experiment; the recovered code is documented in [CODE_PROVENANCE.md](CODE_PROVENANCE.md).
 
 *Preserving the past. Engineering the future.*
 

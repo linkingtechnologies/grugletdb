@@ -100,7 +100,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "51f8fb2a25a2c3aed1115926c54c791855c809cb997b52bc0dc1223dd210178d",
+      "sha256": "46d8798b1d84ccce123d37e4073133c7b18a7eddc531d9f09f377bbf43c3044a",
       "mode": 420
     },
     {
@@ -250,7 +250,7 @@
     },
     {
       "path": "composer.json",
-      "sha256": "a33eb13197fb8ff030e4b9a9e3ba112854f73f2b3b35f384d79a01d1a3e903af",
+      "sha256": "9b625220b5e03c45fdcdbc27dfff69fa71568071528ec66e5bf4021c7a4df1ea",
       "mode": 420
     },
     {

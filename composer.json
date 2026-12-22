@@ -1,6 +1,6 @@
 {
   "name": "linkingtechnologies/grugletdb",
-  "description": "Serverless relational database built through software archaeology, for local storage",
+  "description": "Serverless embedded SQL database for PHP, with SQLite semantics",
   "type": "library",
   "license": "LGPL-3.0-only",
   "require": {
