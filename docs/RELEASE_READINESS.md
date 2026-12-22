@@ -1,4 +1,4 @@
-# Release readiness — 0.1.0-alpha.35
+# Release readiness — 0.1.0-alpha.36
 
 The PHP reference implementation is an experimental public-alpha candidate, not an authorized beta or production release. The local test suites have been run by hand on Windows and Linux (including the Python port, `spec/conformance/` and the SQLite 3.40.1 differentials); on GitHub the Core, Distribution, Python and Windows workflows pass at commit `4a7b8be`. This records no result for the path-filtered SQL, application, storage and Camila performance workflows. The manual experimental release qualification has no recorded run. A pass applies only to the tested commit, configuration and fault model. Requalify each release candidate.
 

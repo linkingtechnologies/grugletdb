@@ -1,6 +1,6 @@
 # Experimental distribution
 
-GrugletDB is LGPL-3.0-only (`LICENSE`, with `COPYING`) with retained donor notices. Neither edition is production-qualified. The Composer package is `linkingtechnologies/grugletdb`: `composer require linkingtechnologies/grugletdb:0.1.0-alpha.35`. PHP >=8.3 <9, 64-bit Linux; tested locally on 8.4.24 and 8.3.31, and installed by CI on 8.3, 8.4 and 8.5. OpenSSL is optional for unencrypted use and required for encrypted databases. ADOdb 5.22.12 is optional and separately installed. No Composer plugins or mandatory external PHP libraries.
+GrugletDB is LGPL-3.0-only (`LICENSE`, with `COPYING`) with retained donor notices. Neither edition is production-qualified. The Composer package is `linkingtechnologies/grugletdb`: `composer require linkingtechnologies/grugletdb:0.1.0-alpha.36`. PHP >=8.3 <9, 64-bit Linux; tested locally on 8.4.24 and 8.3.31, and installed by CI on 8.3, 8.4 and 8.5. OpenSSL is optional for unencrypted use and required for encrypted databases. ADOdb 5.22.12 is optional and separately installed. No Composer plugins or mandatory external PHP libraries.
 
 ## Editions
 
@@ -17,10 +17,10 @@ Extract the PHP archive outside the application's public document root (e.g. `/o
 {
   "name": "example/grugletdb-consumer",
   "repositories": [
-    {"type": "path", "url": "/opt/grugletdb", "options": {"symlink": false, "versions": {"linkingtechnologies/grugletdb": "0.1.0-alpha.35"}}},
+    {"type": "path", "url": "/opt/grugletdb", "options": {"symlink": false, "versions": {"linkingtechnologies/grugletdb": "0.1.0-alpha.36"}}},
     {"packagist.org": false}
   ],
-  "require": {"linkingtechnologies/grugletdb": "0.1.0-alpha.35"}
+  "require": {"linkingtechnologies/grugletdb": "0.1.0-alpha.36"}
 }
 ```
 
@@ -30,7 +30,7 @@ A download from Packagist is the Git archive of the tag: `export-ignore` in `.gi
 
 ## Qualification
 
-`python3 tests/package/packaging.py --dist /tmp/grugletdb-dist/grugletdb-0.1.0-alpha.35-php.zip --adodb /path/to/adodb.inc.php` validates the extracted distribution without Composer. Add `--composer` to exercise real path and ZIP installs in fresh consumer projects with no registry/network access, generated autoloaders (including authoritative classmap), and vendor binary proxies. The GitHub workflow `distribution.yml` is a PHP 8.3/8.4/8.5 matrix. It fetches ADOdb only for tests. The older `ci.yml` and manual `release-qualification.yml` cover engine regressions. None of these workflows were executed on GitHub in this session. ADOdb is not embedded in either archive.
+`python3 tests/package/packaging.py --dist /tmp/grugletdb-dist/grugletdb-0.1.0-alpha.36-php.zip --adodb /path/to/adodb.inc.php` validates the extracted distribution without Composer. Add `--composer` to exercise real path and ZIP installs in fresh consumer projects with no registry/network access, generated autoloaders (including authoritative classmap), and vendor binary proxies. The GitHub workflow `distribution.yml` is a PHP 8.3/8.4/8.5 matrix. It fetches ADOdb only for tests. The older `ci.yml` and manual `release-qualification.yml` cover engine regressions. None of these workflows were executed on GitHub in this session. ADOdb is not embedded in either archive.
 
 ## Publication gates
 

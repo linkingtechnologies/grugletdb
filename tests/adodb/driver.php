@@ -78,6 +78,16 @@ try {
         $db->FailTrans();
         $db->CompleteTrans();
         eq($db->GenID('s1'), 6, "$backend sequence survives failed smart transaction");
+        eq($db->GenIDBlock('s4', 5, 100), 100, "$backend GenIDBlock creates the sequence");
+        eq($db->GenIDBlock('s4', 3), 105, "$backend GenIDBlock follows the previous block");
+        eq($db->GenID('s4'), 108, "$backend GenID after a block");
+        eq($db->GenIDBlock('s4', 0), false, "$backend GenIDBlock refuses an empty block");
+        eq($db->GenIDBlock('plain_missing;', 2), false, "$backend GenIDBlock invalid name");
+        $first = $db->GenIDBlock('s4', 10);
+        $db->BeginTrans();
+        check($db->Execute('CREATE TABLE block_t(id INTEGER PRIMARY KEY)') !== false, "$backend block table");
+        check($db->Execute('INSERT INTO block_t VALUES(?)', [$first]) !== false, "$backend block insert");
+        check($db->CommitTrans() === true, "$backend transaction using a reserved block commits");
         check($db->DropSequence('s3') === true, "$backend DropSequence");
         check($db->DropSequence('s3') === false, "$backend DropSequence twice fails");
         eq($db->GenID('s3', 5), 5, "$backend sequence recreated after drop");

@@ -1,4 +1,6 @@
-# GrugletDB 0.1.0-alpha.35 — proposed first public alpha
+# GrugletDB 0.1.0-alpha.36 — proposed public alpha
+
+New since 0.1.0-alpha.35: the ADOdb driver has `GenIDBlock($name, $count, $startID = 1)`, which reserves consecutive sequence numbers in one commit for bulk loads.
 
 GrugletDB is an experimental serverless relational database built through software archaeology. It embeds the engine into application processes and uses a storage abstraction instead of requiring a dedicated database server. PHP is the reference implementation; a Python port in `python/` reads and writes the same stores byte for byte. The longer-term architecture is intended to be language-independent.
 

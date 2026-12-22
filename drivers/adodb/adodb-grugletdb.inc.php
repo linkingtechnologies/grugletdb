@@ -624,6 +624,39 @@ class ADODB_grugletdb extends ADOConnection {
         }
     }
 
+    /**
+     * Takes $count consecutive numbers of the sequence in one commit and returns the first one, or false. For
+     * bulk loads: reserve before BeginTrans(), then the transaction never has to ask for a number. Numbers that
+     * are not used are lost, as after a rollback.
+     */
+    function GenIDBlock($seqname, $count, $startID = 1) {
+        $this->ensureKnown();
+        $this->clearError();
+        try {
+            $q = $this->sequenceName((string) $seqname);
+            $start = (int) $startID;
+            $count = (int) $count;
+            if ($count < 1) throw new \GrugletDB\Sql\SqlError('A sequence block needs at least one number');
+            $last = $this->sequence(function ($c) use ($q, $seqname, $start, $count) {
+                if (!$this->sequenceExists($c, (string) $seqname)) {
+                    $c->execute("CREATE TABLE $q (id INTEGER)");
+                    $c->execute("INSERT INTO $q VALUES (?)", [$start - 1]);
+                }
+                $c->execute("UPDATE $q SET id = id + ?", [$count]);
+                $rows = $c->query("SELECT id FROM $q")->rows;
+                if (count($rows) !== 1 || !is_int($rows[0][0]))
+                    throw new \GrugletDB\Sql\SqlError('Not a sequence table: ' . $seqname);
+                return $rows[0][0];
+            });
+            $this->genID = $last;
+            return $last - $count + 1;
+        } catch (\GrugletDB\UnknownCommit $e) {
+            $this->unknown($e);
+        } catch (\Exception $e) {
+            return $this->failure($e);
+        }
+    }
+
     // ---- dates -----------------------------------------------------------------------------
 
     /** $d as 'Y-m-d' / 'Y-m-d H:i:s' text, null for an empty value. SQLite compares dates as text, so the layout is fixed. */
