@@ -1,6 +1,6 @@
 # Maintainer release runbook — public experimental alpha
 
-Repository: `linkingtechnologies/grugletdb` (public); Composer package of the same name; tag `v0.1.0-alpha.35`. The owner approves every tag and publication. Repository existence does not imply authorization of a version tag, release or Packagist submission.
+Repository: `linkingtechnologies/grugletdb` (public); Composer package of the same name; tag `v0.1.0-alpha.36`. The owner approves every tag and publication. Repository existence does not imply authorization of a version tag, release or Packagist submission.
 
 ## Prepare privately
 
@@ -14,8 +14,8 @@ Local structural verification (Source Edition):
 
 ```sh
 python3 tools/public-release-preflight.py \
-  --source /tmp/grugletdb-dist/grugletdb-0.1.0-alpha.35-source.zip \
-  --php /tmp/grugletdb-dist/grugletdb-0.1.0-alpha.35-php.zip \
+  --source /tmp/grugletdb-dist/grugletdb-0.1.0-alpha.36-source.zip \
+  --php /tmp/grugletdb-dist/grugletdb-0.1.0-alpha.36-php.zip \
   --output /tmp/grugletdb-preflight.json
 ```
 

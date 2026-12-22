@@ -1,4 +1,4 @@
-# Release checklist — 0.1.0-alpha.35 candidate
+# Release checklist — 0.1.0-alpha.36 candidate
 
 Re-evaluate against the exact release commit. A pass is not an approval of a subsequent tree.
 

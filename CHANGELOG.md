@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased — first public alpha (0.1.0-alpha.35)
+## 0.1.0-alpha.36
+
+- ADOdb driver: `GenIDBlock($name, $count, $startID = 1)` reserves consecutive sequence numbers in one commit, so a bulk load does not pay one commit per row.
+
+## First public alpha (0.1.0-alpha.35)
 
 First entry of the changelog: the earlier development history was dropped when the repository was prepared for publication. This is the state being published.
 

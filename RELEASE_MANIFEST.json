@@ -1,7 +1,7 @@
 {
-  "version": "0.1.0-alpha.35",
-  "base": "GrugletDB 0.1.0-alpha.34",
-  "milestone": "SQLite-compatible SQL for Camila, clean reference (unpublished)",
+  "version": "0.1.0-alpha.36",
+  "base": "GrugletDB 0.1.0-alpha.35",
+  "milestone": "ADOdb sequence blocks for bulk loads",
   "files": [
     {
       "path": ".gitattributes",
@@ -75,7 +75,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "5496eb5310ecf1a876ad14e52a895036b3f67f55f24c18d6a27899d442b501cf",
+      "sha256": "892fa6e8c201b3c9d4ed1c28d3c680e847fc42a6b948dd8bae1b74b20a6d142c",
       "mode": 420
     },
     {
@@ -115,7 +115,7 @@
     },
     {
       "path": "VERSION",
-      "sha256": "80296b95e62cb7666b30f353f0799e1fc58c261ebc45c255b9b827dd330c6bd1",
+      "sha256": "18ce58c071d5e4777d3c8cb6c5521d1dbce1d7e5c7525c2469c38ca03de282c2",
       "mode": 420
     },
     {
@@ -255,7 +255,7 @@
     },
     {
       "path": "docs/API.md",
-      "sha256": "5fa733a43d1cfa7963dc44ee45efef64bc5f75d3a6257263a08bacd5b28cfbef",
+      "sha256": "94e8f12b1c0f156c05e835f9507a1408448a16c4fa1d3896360a45b7e259b508",
       "mode": 420
     },
     {
@@ -265,7 +265,7 @@
     },
     {
       "path": "docs/DISTRIBUTION.md",
-      "sha256": "46b34333bc477f74a5bea4442e40526cb7dbb8db21e2aa821acd396de1f4b203",
+      "sha256": "7ff1d3c77d636bfaeca59e97ec9066cb44c9fe5210539de25f687fe5aeb79997",
       "mode": 420
     },
     {
@@ -290,7 +290,7 @@
     },
     {
       "path": "docs/MAINTAINER_RELEASE.md",
-      "sha256": "810ceb764c025a9cf1606a5036241157dc91aab10aca828efdfc320d34fb8710",
+      "sha256": "cf13b524a2e8b69b6a85b50eb4781437812a6f697a27ec39d1a5eca335850f1f",
       "mode": 420
     },
     {
@@ -305,7 +305,7 @@
     },
     {
       "path": "docs/PUBLIC_RELEASE_NOTES.md",
-      "sha256": "3039c30f4b6e45051a3bc9428264fcb52cf2ee1ecc87d0329a4714d9ce1b5607",
+      "sha256": "ca4765b2a502c13b2dab14c690989c69863b50af1d14c451069db0a4e479c631",
       "mode": 420
     },
     {
@@ -320,12 +320,12 @@
     },
     {
       "path": "docs/RELEASE_CHECKLIST.md",
-      "sha256": "796da6ad5b0a26b59b0bc6852ac30204fdec11e9f0134e32e0714d43d4406314",
+      "sha256": "0b9dd4e49df8338fe44f878cd1acca1a57ece4da3ce30f5ef5b5702e5405a1ad",
       "mode": 420
     },
     {
       "path": "docs/RELEASE_READINESS.md",
-      "sha256": "8ef68ce0b385f5c37fbf95a9b47603a8c20ae85c7195bee02ea136b8b06667a7",
+      "sha256": "2784955cd50ebfc95dc58c2e64a9f4ba587edc4edabec38f0deb63da4fbc7234",
       "mode": 420
     },
     {
@@ -685,7 +685,7 @@
     },
     {
       "path": "drivers/adodb/adodb-grugletdb.inc.php",
-      "sha256": "5f053fc0234a9e514074f4287f9ad0fa016cc1755e36a12b012d49cf45e918eb",
+      "sha256": "3a43a69a7c43c894c6ca845d8ff8092c2211c3a017fd8ec6c350a2efec86d6f5",
       "mode": 420
     },
     {
@@ -2140,7 +2140,7 @@
     },
     {
       "path": "tests/adodb/driver.php",
-      "sha256": "9b2325375f8892ac6ae8f4de75528e837da17d967acfbc7c60a2bcf594c94354",
+      "sha256": "b5ec28b324cb2f322934a31598b0a8ef8e86636b8f661b505d8e6164a2671e28",
       "mode": 420
     },
     {
