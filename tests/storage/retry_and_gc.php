@@ -112,6 +112,20 @@ $old = new GrugletDB\Transaction(openDatabase('lsm-o1', $store, 0), $pinned);
 check(iterator_count($old->rows()) > 0, 'checkpointed snapshot is still readable');
 $old->rollback();
 
+// Collection reads each run descriptor once, however many retained snapshots share it.
+$store = new LocalStore("$root/on", durable: false);
+$db = openDatabase('lsm-o1', $store, 0);
+$refs = [];
+for ($id = $store->head(), $i = 0; $id !== null && $i < 8; $i++) {
+    $manifest = GrugletDB\Codec::decode($store->get($id));
+    array_push($refs, ...$manifest['state']['run_refs']);
+    $id = $manifest['parent'];
+}
+$reads = $db->metadata->metrics['descriptor_reads'];
+check(!$db->collect(8)['busy'], 'collection runs');
+check(count(array_unique($refs)) < count($refs), 'retained snapshots share runs');
+check($db->metadata->metrics['descriptor_reads'] - $reads === count(array_unique($refs)), 'each run descriptor is read once');
+
 // The low-level API keeps every snapshot unless asked otherwise.
 check(openDatabase('lsm-o1', $store)->collectEvery === 0, 'openDatabase does not collect by default');
 

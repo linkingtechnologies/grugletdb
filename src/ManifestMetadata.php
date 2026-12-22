@@ -13,6 +13,7 @@ require_once __DIR__ . '/RunDescriptor.php';
 final class ManifestMetadata {
     private array $cache = [];
     private int $bytes = 0;
+    private ?array $verified = null;
     public array $metrics = ['descriptor_reads' => 0, 'descriptor_hits' => 0, 'descriptor_puts' => 0];
 
     public function __construct(
@@ -30,8 +31,19 @@ final class ManifestMetadata {
         $this->bytes = 0;
     }
 
+    // Fresh reads inside $work verify each immutable descriptor once, not once per manifest.
+    public function verifyingOnce(callable $work): mixed {
+        $this->verified = [];
+        try {
+            return $work();
+        } finally {
+            $this->verified = null;
+        }
+    }
+
     private function descriptor(string $id, bool $fresh = false): array {
         Codec::checkId($id);
+        if ($fresh && isset($this->verified[$id])) return $this->verified[$id];
         if (!$fresh && isset($this->cache[$id])) {
             $this->metrics['descriptor_hits']++;
             $entry = $this->cache[$id];
@@ -47,6 +59,7 @@ final class ManifestMetadata {
             throw new StorageError('Invalid immutable run descriptor');
         RunDescriptor::fromArray($r, true);
         $r['_ref'] = $id;
+        if ($fresh && $this->verified !== null) $this->verified[$id] = $r;
         // Bound by encoded size and entry count; decoded PHP arrays can occupy more.
         $n = strlen($raw);
         if (!$fresh && $n <= $this->limit) {

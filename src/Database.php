@@ -262,7 +262,8 @@ final class Database {
         if ($retain < 1) throw new \InvalidArgumentException('retain');
         if (!$this->objects instanceof MaintenanceStore || $this->objects !== $this->commits)
             throw new \LogicException('GC requires coordinated maintenance backend');
-        return $this->objects->collect(function (?string $head, array $ids) use ($retain): array {
+        // Retained snapshots share most runs: verify each run descriptor once per collection.
+        $mark = function (?string $head, array $ids) use ($retain): array {
             $pins = $this->objects instanceof LocalStore ? $this->objects->checkpoints() : [];
             $roots = CheckpointRoots::readReferencedManifests(
                 $head,
@@ -291,7 +292,8 @@ final class Database {
             }
             if ($pending) throw new StorageError('Checkpoint not in current lineage');
             return $live;
-        });
+        };
+        return $this->metadata->verifyingOnce(fn () => $this->objects->collect($mark));
     }
 
     /** Non-destructive verified inventory; preserves all history, never authorizes deletion. */

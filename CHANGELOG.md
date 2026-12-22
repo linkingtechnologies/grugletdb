@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Performance: garbage collection reads each run descriptor once instead of once per retained snapshot, so the automatic collection run after a commit is about twice as fast. No format change.
+
 ## 0.1.0-alpha.36
 
 - ADOdb driver: `GenIDBlock($name, $count, $startID = 1)` reserves consecutive sequence numbers in one commit, so a bulk load does not pay one commit per row.
